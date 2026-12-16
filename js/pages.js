@@ -3,6 +3,8 @@ import {t,pick} from './i18n.js';
 import {prefs} from './prefs.js';
 import {esc} from './ui.js';
 import {VERSION} from './version.js';
+import {gatePage,securityBody} from './auth.js';
+import {isOpen} from './vault.js';
 export const view={arrange:false};
 const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
 const tiles=g=>`<ul class="tiles">${g.items.map(s=>tile(g,s)).join('')}</ul>`;
@@ -31,6 +33,7 @@ const look=()=>`<section class="panel">
   <section class="panel"><h2>${t('about')}</h2><div class="set"><b>${t('version')}</b><span dir="ltr">${VERSION}</span></div><p class="mut" id="off">${navigator.serviceWorker?.controller?t('offlineOk'):t('offlineNo')}</p><button class="btn" data-act="checkUpdate">${t('checkUpdate')}</button></section>`;
 const head=(g,title,icon,sub='')=>`<div class="crumb"><a href="#/">${t('home')}</a>${sub?'':`<span aria-hidden="true">/</span><a href="#/${g.id}">${esc(pick(g.name))}</a>`}</div><div class="banner c-${g.id}"><i class="ic">${icon}</i><div><h1>${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div></div>`;
 export function page([gid,sid,extra]){
+  if(!isOpen())return gatePage();
   if(!gid)return home();
   const g=groupOf(gid);
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
@@ -38,5 +41,6 @@ export function page([gid,sid,extra]){
   if(!s)return {title:t('notFound'),html:`<section class="panel empty"><h1>${t('notFound')}</h1><p>${t('notFoundText')}</p><a class="btn p" href="#/">${t('home')}</a></section>`};
   const title=pick(s.name);
   if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};
+  if(gid==='settings'&&sid==='users'){const b=securityBody();return {group:gid,title,key:b.key,html:head(g,title,s.icon)+b.html}}
   return {group:gid,title,html:head(g,title,s.icon)+`<section class="panel empty c-${gid}"><ol class="steps" aria-label="${esc(t('stageOf',{n:s.stage}))}">${[1,2,3,4,5].map(n=>`<li class="${n===s.stage?'on':''}">${n}</li>`).join('')}</ol><h2>${t('soonTitle')}</h2><p>${t('soonText',{n:s.stage})}</p></section>`};
 }
