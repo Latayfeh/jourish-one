@@ -4,7 +4,7 @@ import {$,toast,actions} from './ui.js';
 import {isOpen} from './vault.js';
 let reg,wait,last=0;
 /* على شاشة الدخول وما في إشي مكتوب: التحديث لحاله بدون سؤال */
-const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&!p.value&&$('#bioBtn')?.dataset.s!=='wait'};
+const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&!p.value&&!['wait','ok'].includes($('#bioBtn')?.dataset.s)};
 function ready(w){wait=w;if(idle())return actions.updateNow();$('#update').innerHTML=`<span>${t('newVersion')}</span><button class="btn p" data-act="updateNow">${t('updateNow')}</button>`}
 function watch(w){w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ready(w)})}
 actions.updateNow=()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});wait?.postMessage('go')};
