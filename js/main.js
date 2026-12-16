@@ -1,0 +1,47 @@
+import {GROUPS,ordered} from './map.js';
+import {t,pick} from './i18n.js';
+import {prefs,setPref,applyPrefs,isDark,onSystemTheme} from './prefs.js';
+import {$,esc,toast,actions,listen} from './ui.js';
+import {page,view} from './pages.js';
+import {openSearch} from './search.js';
+import {startUpdates} from './update.js';
+const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria-current="page"':''}><i>${icon}</i><span>${esc(name)}</span></a>`;
+const QUICK=['daily','accounts','people'];
+function chrome(group,isHome){
+  $('#skip').textContent=t('skip');
+  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}">J</a><button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button><span class="sp"></span><button class="ib" data-act="lang" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLang')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>`;
+  const g=$('#groups');g.setAttribute('role','navigation');g.setAttribute('aria-label',t('mainMenu'));
+  g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.name))).join('');
+  g.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  const b=$('#bottom');b.setAttribute('role','navigation');b.setAttribute('aria-label',t('quickMenu'));
+  b.innerHTML=link('#/','',isHome,'🏠',t('home'))+GROUPS.filter(k=>QUICK.includes(k.id)).map(k=>link('#/'+k.id,'',group===k.id,k.icon,pick(k.name))).join('')+`<button data-act="more" ${group&&!QUICK.includes(group)?'class="cur"':''}><i>☰</i><span>${t('more')}</span></button>`;
+}
+function render(moved){
+  applyPrefs();const P=path(),p=page(P),a=document.activeElement,key=a?.dataset?.act&&[a.dataset.act,a.dataset.v];
+  chrome(p.group,!P.length);$('#main').innerHTML=p.html;document.title=p.title+' · Jourish One';
+  if(moved){scrollTo(0,0);$('#main').focus({preventScroll:true})}
+  else if(key)[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act===key[0]&&b.dataset.v===key[1]&&!b.disabled)?.focus();
+}
+actions.lang=()=>{setPref('lang',prefs.lang==='ar'?'en':'ar');render()};
+actions.dark=()=>{setPref('theme',isDark()?'light':'dark');render()};
+actions.pref=v=>{const [k,x]=v.split(':');setPref(k,x);render()};
+const flip=(k,v)=>{setPref(k,prefs[k].includes(v)?prefs[k].filter(x=>x!==v):[...prefs[k],v]);render()};
+actions.cardOpen=v=>flip('open',v);
+actions.cardHide=v=>flip('hidden',v);
+actions.arrange=()=>{view.arrange=!view.arrange;render()};
+function move(v,d){const L=ordered(prefs.order).map(g=>g.id),i=L.indexOf(v),j=i+d;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];setPref('order',L);render()}
+actions.cardUp=v=>move(v,-1);
+actions.cardDown=v=>move(v,1);
+actions.more=()=>{
+  const d=$('#dlg');d.className='sheet';d.setAttribute('aria-label',t('allGroups'));
+  d.innerHTML=`<div class="dh"><b>${t('allGroups')}</b><button class="ib" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div><div class="grid">${GROUPS.map(g=>`<a href="#/${g.id}" class="c-${g.id}" data-act="closeDlgGo" data-v="#/${g.id}"><i>${g.icon}</i><span>${esc(pick(g.name))}</span></a>`).join('')}</div>`;
+  d.showModal();
+};
+listen();onSystemTheme(()=>render());
+$('#skip').addEventListener('click',e=>{e.preventDefault();$('#main').focus()});
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+addEventListener('hashchange',()=>{view.arrange=false;if($('#dlg').open)$('#dlg').close();render(true)});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();openSearch()}});
+addEventListener('offline',()=>toast(t('offline')));
+render();startUpdates();
