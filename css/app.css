@@ -108,12 +108,12 @@ form{display:grid;gap:14px;text-align:start;margin-top:14px;max-width:440px}
 .err:empty{display:none}
 .wide{width:100%}
 /* زر البصمة: عادي ← بينبض وهو بيستنى ← أخضر مع ✓ */
-.bio{border:0;background:none;padding:26px;margin:6px auto 0;display:block;border-radius:50%}
-.ring{position:relative;display:grid;place-items:center;width:124px;height:124px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 24%,#a53350,#7a1f35 55%,#54111f);box-shadow:0 0 0 9px color-mix(in srgb,var(--pri) 13%,transparent),0 14px 30px rgb(100 23 41/.32);transition:transform .15s,background-color .2s}
+.bio{border:0;background:none;padding:20px;margin:0 auto;display:block;border-radius:50%}
+.ring{position:relative;display:grid;place-items:center;width:108px;height:108px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 24%,#a53350,#7a1f35 55%,#54111f);box-shadow:0 0 0 9px color-mix(in srgb,var(--pri) 13%,transparent),0 14px 30px rgb(100 23 41/.32);transition:transform .15s,background-color .2s}
 .ring::before,.ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--pri);opacity:0}
 .bio:hover .ring{transform:scale(1.04)}
 .bio:active .ring{transform:scale(.96)}
-.ring svg{grid-area:1/1;width:72px;height:72px;transition:opacity .2s,transform .25s}
+.ring svg{grid-area:1/1;width:64px;height:64px;transition:opacity .2s,transform .25s}
 .tick{opacity:0;transform:scale(.4)}
 .bio[data-s=wait] .ring::before,.bio[data-s=wait] .ring::after{animation:ping 1.800s ease-out infinite}
 .bio[data-s=wait] .ring::after{animation-delay:.900s}
@@ -152,6 +152,42 @@ details.panel[open] .chev{transform:rotate(-135deg)}
 dialog.ask{padding:22px;text-align:center}
 .ask p{margin:0 0 18px;text-align:start}
 
+/* صورة المستخدم وحالة الربط */
+.av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#fff;color:#641729;font-weight:700}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.lg,.av.xl{background:color-mix(in srgb,var(--pri) 14%,var(--card));color:var(--ink);font-size:1.6rem}
+.av.lg{width:64px;height:64px}
+.av.xl{width:92px;height:92px;font-size:2.300rem;margin:0 auto 10px;border:3px solid var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 45%,var(--card))}
+.mebox{flex:none;position:relative;display:flex;gap:9px;align-items:center;min-height:44px;color:#fff;text-decoration:none;font-weight:600}
+.mebox .av{border:2px solid rgb(255 255 255/.75)}
+.mebox .nm{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mebox .dot{display:none}
+.who b{font-size:1.1rem}
+.btn:focus-within:has(.vh),label.lk:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+label.btn,label.lk{position:relative;cursor:pointer}
+label.lk{display:inline-flex;align-items:center}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;background:#8a8a8a}
+.dot.s-ok{background:#2fa866}.dot.s-busy{background:#3b82f6}.dot.s-wait,.dot.s-offline{background:#e2a017}.dot.s-err{background:#e04545}
+#top .cloud{position:relative;display:grid;place-items:center;text-decoration:none}
+#top .cloud .dot{position:absolute;top:5px;inset-inline-end:5px;border:2px solid var(--bar)}
+.stat{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding-bottom:10px}
+.row.start{justify-content:flex-start}
+.row.col{margin-top:14px}
+.alt{display:grid;justify-items:center;border-top:1px solid var(--line);margin-top:16px;padding-top:6px}
+.orr{display:flex;gap:10px;align-items:center;color:var(--mut);margin-top:8px}
+.orr::before,.orr::after{content:"";flex:1;border-top:1px solid var(--line)}
+.warn{border:2px solid #e2a017}
+.conf{display:flex;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.conf .btn{flex-direction:column;align-items:flex-start}
+.conf small{color:var(--mut)}
+.tries form{display:flex;gap:8px;flex-wrap:wrap;max-width:none;margin-top:8px}
+.tries input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:6px 12px}
+.tries{margin-top:12px}
+.devs li{display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line)}
+.devs li:first-child{border-top:0}
+.devs .btn{margin-inline-start:auto}
+#bkSay:empty{display:none}
+
 #bottom{display:none}
 #update:not(:empty){display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;background:var(--info);color:var(--infoink)}
 #toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#231f20;color:#fff;border-radius:12px;z-index:30}
@@ -175,7 +211,9 @@ dialog.find{margin-top:9vh}
   /* الليلي عالجوال من الإعدادات، حتى تضل خانة البحث واسعة */
   #groups,.srch kbd,[data-act=dark]{display:none}
   .srch{flex:1}
-  .logo span,.tiles .go{display:none}
+  /* عالجوال: حالة الربط نقطة على الصورة، واللغة من الإعدادات */
+  .logo span,.tiles .go,.cloud,.mebox .nm,body:not(.locked) [data-act=lang]{display:none!important}
+  .mebox .dot{display:block;position:absolute;bottom:0;inset-inline-end:-2px;border:2px solid var(--bar)}
   .locked [data-act=dark]{display:block}
   .card .tiles{padding:10px}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(min(8.6rem,100%),1fr));gap:8px}

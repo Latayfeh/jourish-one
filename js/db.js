@@ -1,7 +1,23 @@
-/* تخزين الجهاز (IndexedDB). كل اللي بينحط هون يا مشفّر يا مفتاح ما بينقرا. */
-let p;
-const open=()=>p||=new Promise((ok,no)=>{const r=indexedDB.open('j1-vault',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();p=null};ok(r.result)};r.onerror=()=>{p=null;no(r.error)}});
-async function run(mode,f){const d=await open();return new Promise((ok,no)=>{const x=d.transaction('kv',mode),r=f(x.objectStore('kv'));x.oncomplete=()=>ok(r?.result);x.onerror=x.onabort=()=>no(x.error)})}
-export const get=k=>run('readonly',s=>s.get(k));
-export const set=(k,v)=>run('readwrite',s=>s.put(v,k));
-export const del=(...k)=>run('readwrite',s=>{k.forEach(x=>s.delete(x))});
+/* تخزين الجهاز (IndexedDB). البيانات فيه مشفّرة.
+   kv = إعدادات وحساب · batches = دفعات التعديلات (key = جهاز/رقم) · pend = تعديلات لسا ما انجمعت بدفعة */
+const ALL=['kv','batches','pend'];
+export function make(name){
+  let p;
+  const open=()=>p||=new Promise((ok,no)=>{
+    const r=indexedDB.open(name,2);
+    r.onupgradeneeded=()=>{for(const s of ALL)if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s)};
+    r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();p=null};ok(r.result)};
+    r.onerror=()=>{p=null;no(r.error)};
+  });
+  /* tx: كل اللي جوّا f يا بينحفظ كله يا ولا شي */
+  const tx=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{const x=d.transaction(ALL,mode),r=f(s=>x.objectStore(s));x.oncomplete=()=>ok(r?.result);x.onerror=x.onabort=()=>no(x.error)})};
+  return {name,tx,
+    get:k=>tx('readonly',s=>s('kv').get(k)),
+    set:(k,v)=>tx('readwrite',s=>s('kv').put(v,k)),
+    del:(...k)=>tx('readwrite',s=>{k.forEach(x=>s('kv').delete(x))}),
+    all:async store=>{let k;const v=await tx('readonly',s=>{const q=s(store).getAllKeys();q.onsuccess=()=>{k=q.result};return s(store).getAll()});return v.map((x,i)=>[k[i],x])},
+    clear:()=>tx('readwrite',s=>{ALL.forEach(x=>s(x).clear())})};
+}
+const D=make('j1-vault');
+export default D;
+export const {get,set,del}=D;
