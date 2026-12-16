@@ -34,7 +34,7 @@ export class Engine{
   async pack(k,ops){const parts={};for(const o of ops)(parts[o.g]||=[]).push(o);for(const g in parts)parts[g]=await sealJson(this.keys[g],parts[g],`ops|${k}|${g}`);return JSON.stringify({v:1,parts})}
   /* الحفظ: [{g,c,id,f}]. بيرجع بعد ما ينحفظ على الجهاز */
   async put(list){
-    const ops=list.filter(x=>Object.keys(x.f).length).map(({g,c,id,f})=>{if(!this.keys[g])throw new Error('no key '+g);const k=c+'/'+id,b={};for(const x in f){const h=this.log.heads(k,x).map(y=>y.i);if(h.length)b[x]=h}return {i:newId(),t:this.log.tick(),d:this.dev,u:this.uid,g,k,f,b}});
+    const ops=list.filter(x=>Object.keys(x.f).length).map(({g,c,id,f,b:seen})=>{if(!this.keys[g])throw new Error('no key '+g);const k=c+'/'+id,b={};for(const x in f){const h=seen?.[x]||this.log.heads(k,x).map(y=>y.i);if(h.length)b[x]=h}return {i:newId(),t:this.log.tick(),d:this.dev,u:this.uid,g,k,f,b}});
     if(!ops.length)return;
     const key='p'+String(ops[0].t).padStart(15,'0')+newId(),text=await this.pack(key,ops);
     await this.db.tx('readwrite',s=>{s('pend').put(text,key)});

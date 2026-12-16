@@ -3,15 +3,28 @@ import db from './db.js';
 import * as dbx from './dbx.js';
 import * as V from './vault.js';
 import {Engine} from './sync.js';
-/* كل نوع سجل لأي مجموعة تشفير */
-export const KINDS={dev:'main',user:'main',test:'main'};
-let E=null,timer,faces={},onData=()=>{},onStatus=()=>{};
+import {KINDS} from './kinds.js';
+import {sealJson,unsealJson} from './crypto.js';
+let E=null,timer,faces={},drafts=new Map(),coin='JOD',onData=()=>{},onStatus=()=>{};
 const chan=new BroadcastChannel('j1-data');
 chan.onmessage=()=>E?.refresh();
 export const engine=()=>E;
 export const face=uid=>faces[uid]||'';
-export function listen(d,s){onData=d;onStatus=s}
+export let redraw=()=>{};
+export function listen(d,s,r){onData=d;onStatus=s;redraw=r}
+export const ready=()=>!!E?.ok;
 export async function boot(){faces=await db.get('faces')||{}}
+/* آخر عملة انستعملت على هالجهاز */
+export const lastCoin=()=>coin;
+export const setCoin=c=>{coin=c;return db.set('coin',c)};
+/* المسودات: مشفّرة، وعلى هالجهاز بس */
+export const draftKey=kind=>E?.keys[KINDS[kind].g];
+export const draft=k=>drafts.get(k)||null;
+export async function putDraft(k,d,enc){
+  if(E)d?drafts.set(k,d):drafts.delete(k);
+  if(d)await db.set('draft|'+k,await sealJson(enc,d,'draft|'+k));else await db.del('draft|'+k);
+}
+async function loadDrafts(){const M=new Map();for(const [k,x] of await db.all('kv'))if(String(k).startsWith('draft|')){const n=k.slice(6),key=draftKey(n.split('|')[0]);if(key)try{M.set(n,await unsealJson(key,x,k))}catch(e){console.warn('draft:',e?.name)}}return M}
 export const soon=(ms=1500)=>{clearTimeout(timer);timer=setTimeout(()=>E?.sync(),ms)};
 const devName=()=>{const a=navigator.userAgent;return /iPhone/.test(a)?'iPhone':/iPad/.test(a)||(/Mac/.test(a)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(a)?'Android':/Windows/.test(a)?'Windows':/Mac/.test(a)?'Mac':'Linux'};
 /* صورة المستخدم: الأصل مشفّر مع البيانات، ونسخة على الجهاز لشاشة الدخول */
@@ -27,13 +40,20 @@ export async function start(){
     chan.postMessage(k);
   }});
   await e.start();if(E!==e)return;
+  const D=await loadDrafts();coin=await db.get('coin')||coin;if(E!==e)return;drafts=D;e.ok=true;
   if(!e.log.recs.has('dev/'+e.dev))await save('dev',e.dev,{name:devName()});
   onData();onStatus();soon(0);
 }
-export function stop(){clearTimeout(timer);E?.stop();E=null}
+export function stop(){clearTimeout(timer);E?.stop();E=null;drafts=new Map()}
 export const list=c=>E?E.log.list(c):[];
+export const deleted=c=>E?E.log.list(c,true):[];
+export const heads=(c,id,f)=>E?E.log.heads(c+'/'+id,f).map(h=>h.i):[];
+export const history=(c,id)=>E?E.log.history(c+'/'+id):[];
+export const before=(o,f)=>E?.log.before(o,f);
+export const recent=n=>E?[...E.log.ops.values()].sort((a,b)=>b.t-a.t).slice(0,n):[];
 export const get=(c,id)=>E?.log.get(c+'/'+id)||null;
-export async function save(c,id,f){if(!E)throw new Error('closed');await E.put([{g:KINDS[c],c,id,f}])}
+/* base = التعديلات اللي كانت ظاهرة لما انفتحت شاشة التعديل */
+export async function save(c,id,f,base){if(!E)throw new Error('closed');await E.put([{g:KINDS[c].g,c,id,f,b:base}])}
 /* الحذف علامة بس، والسجل بيضل بالمحذوفات */
 export const remove=(c,id)=>save(c,id,{_del:true});
 export const conflicts=()=>E?E.log.conflicts().filter(x=>!x.k.startsWith('dev/')):[];

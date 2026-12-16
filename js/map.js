@@ -1,8 +1,8 @@
 /* خريطة الموقع: المجموعات والأقسام. stage = بأي مرحلة بينفتح. القسم الجديد بينضاف هون وبس. */
-const s=(id,icon,ar,en,stage)=>({id,icon,name:[ar,en],stage});
+const s=(id,icon,ar,en,stage,kind)=>({id,icon,name:[ar,en],stage,kind});
 export const GROUPS=[
  {id:'daily',icon:'💸',name:['اليومية','Daily'],items:[
-  s('moves','📥','الحركات','Transactions',2),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2),s('notes','📝','المذكرة','Notebook',2)]},
+  s('moves','📥','الحركات','Transactions',2),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2),s('notes','📝','المذكرة','Notebook',1,'note')]},
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
   s('banks','🏦','البنوك','Banks',2),s('deposits','📈','الودائع','Deposits',2),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2),s('safe','🔐','الخزنة','Safe',2)]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
@@ -16,7 +16,7 @@ export const GROUPS=[
  {id:'reports',icon:'📊',name:['التقارير','Reports'],items:[
   s('center','🖨','مركز التقارير','Report centre',5),s('stats','📊','الإحصائيات','Statistics',5),s('checks','🔎','النواقص والتكرار','Gaps & duplicates',5)]},
  {id:'settings',icon:'⚙️',name:['الإعدادات','Settings'],items:[
-  s('look','🎨','الشكل واللغة','Look & language',0),s('lists','🗂️','الدول والعملات والبنود','Countries, currencies & items',1),s('sync','☁️','الربط والنسخ الاحتياطية','Sync & backups',1),s('users','🔑','المستخدمين والأمان','Users & security',1),s('import','⬇️','استيراد من إكسل','Import from Excel',1),s('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1)]}
+  s('look','🎨','الشكل واللغة','Look & language',0),s('lists','🗂️','الدول والعملات والبنود','Countries, currencies & items',1),s('sync','☁️','الربط والنسخ الاحتياطية','Sync & backups',1),s('users','🔑','المستخدمين والأمان','Users & security',1),s('import','⬇️','استيراد من إكسل','Import from Excel',1),s('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1),s('try','🧪','تجربة شاشة الإدخال','Try the entry screen',1,'test')]}
 ];
 export const groupOf=id=>GROUPS.find(g=>g.id===id);
 export const sectionOf=(g,id)=>groupOf(g)?.items.find(x=>x.id===id);

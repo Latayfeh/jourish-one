@@ -9,11 +9,12 @@ import {startAuth,leave,avatar} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';
 import {paint} from './syncui.js';
+import {startForm,mounted,check,close as closeForm,dirty,flush} from './form.js';
 const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
 const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria-current="page"':''}><i>${icon}</i><span>${esc(name)}</span></a>`;
 const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
-  const open=isOpen();document.body.classList.toggle('locked',!open);
+  const open=isOpen();if(!open)closeForm();document.body.classList.toggle('locked',!open);
   $('#skip').textContent=t('skip');
   $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(me().name)}">${avatar(me())}<span class="dot" data-dot></span><span class="nm">${esc(me().name)}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
@@ -23,17 +24,18 @@ function chrome(group,isHome){
   const b=$('#bottom');b.setAttribute('role','navigation');b.setAttribute('aria-label',t('quickMenu'));
   b.innerHTML=link('#/','',isHome,'🏠',t('home'))+GROUPS.filter(k=>QUICK.includes(k.id)).map(k=>link('#/'+k.id,'',group===k.id,k.icon,pick(k.short||k.name))).join('')+`<button data-act="more" ${group&&!QUICK.includes(group)?'class="cur"':''}><i>☰</i><span>${t('more')}</span></button>`;
 }
-let shown,live,errNow=null;
+let shown,live,forming=false,errNow=null;const pos={};
 function render(moved){
   applyPrefs();const P=path(),p=page(P),a=document.activeElement,key=a?.dataset?.act&&[a.dataset.act,a.dataset.v];
   /* تبديل اللغة أو اللون بنص التعبئة ما بيمسح المكتوب */
-  const at=P.join('/')+'|'+p.key,keep=p.key&&at===shown&&!moved?[...document.querySelectorAll('#main input[id]')].filter(i=>i.type!=='file'&&i.value!==i.defaultValue).map(i=>[i.id,i.value]):[],opened=keep.length||!moved?[...document.querySelectorAll('#main details[open][id]')].map(d=>d.id):[];shown=at;live=p.live;
+  const at=P.join('/')+'|'+p.key,keep=p.key&&at===shown&&!moved?[...document.querySelectorAll('#main input[id]')].filter(i=>i.type!=='file'&&i.value!==i.defaultValue).map(i=>[i.id,i.value]):[],opened=keep.length||!moved?[...document.querySelectorAll('#main details[open][id]')].map(d=>d.id):[];shown=at;live=p.live;if(!p.form)closeForm();document.body.classList.toggle('forming',!!p.form);forming=!!p.form;
   const fid=!moved&&a?.id&&a.matches('#main input')?a.id:'',sel=fid&&a.type!=='file'?[a.selectionStart,a.selectionEnd]:null;
   chrome(p.group,!P.length);$('#main').innerHTML=p.html;document.title=p.title+' · Jourish One';
   for(const [i,v] of keep){const e=document.getElementById(i);if(e)e.value=v}
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
   if(isOpen())paint();
-  if(moved){scrollTo(0,0);$('#main').focus({preventScroll:true})}
+  if(forming)mounted();
+  if(moved){scrollTo(0,moved===true?0:moved);if(!forming||!document.activeElement?.closest('#rec'))$('#main').focus({preventScroll:true})}
   else if(fid){const e=document.getElementById(fid);e?.focus();try{e?.setSelectionRange(...sel)}catch{}}
   else if(key)[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act===key[0]&&b.dataset.v===key[1]&&!b.disabled)?.focus();
 }
@@ -55,8 +57,11 @@ actions.more=()=>{
 listen();onSystemTheme(()=>render());
 $('#skip').addEventListener('click',e=>{e.preventDefault();$('#main').focus()});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
-addEventListener('hashchange',()=>{leave();view.arrange=false;if($('#dlg').open)$('#dlg').close();render(true)});
+addEventListener('hashchange',e=>{
+  leave();const old=new URL(e.oldURL).hash,now=location.hash;pos[old]=scrollY;
+  if(forming&&dirty()){flush();toast(t('draftKept'))}
+  const y=old.startsWith(now+'/')&&pos[now]||true;view.arrange=false;if($('#dlg').open)$('#dlg').close();render(y)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();if(isOpen())openSearch()}});
 addEventListener('offline',()=>toast(t('offline')));
-data.listen(()=>{if(!isOpen())return;if(live)render();else chrome(path()[0],!path().length),paint()},()=>{if(isOpen()){paint();if(live&&shown!==undefined&&location.hash.startsWith('#/settings/sync')&&errNow!==data.engine()?.err){errNow=data.engine()?.err;render()}}});
+data.listen(()=>{if(!isOpen())return;if(live)render();else{chrome(path()[0],!path().length);paint();if(forming)check()}},()=>{if(isOpen()){paint();if(live&&shown!==undefined&&location.hash.startsWith('#/settings/sync')&&errNow!==data.engine()?.err){errNow=data.engine()?.err;render()}}},render);startForm();
 startAuth(render).catch(e=>{console.error(e);toast(t('noStorage'))}).then(()=>{render();startUpdates()});

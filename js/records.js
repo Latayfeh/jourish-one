@@ -1,0 +1,74 @@
+/* القائمة وعرض السجل والمحذوفات والتذكيرات: وحدة لكل الأنواع */
+import {KINDS,fieldsOf,nextDue,today} from './kinds.js';
+import {showField,isEmpty,items,itemName,dateText} from './fields.js';
+import * as data from './data.js';
+import {when,ago} from './fmt.js';
+import {conflictBox} from './syncui.js';
+import {t,pick} from './i18n.js';
+import {$,esc,norm,toast,ask,actions,changes} from './ui.js';
+const L={},st=k=>L[k]||={q:'',tag:'',from:'',to:'',arc:false,n:60};
+const titleOf=(k,r)=>showField(fieldsOf(k)[KINDS[k].title],r[KINDS[k].title]);
+const has=r=>k=>Array.isArray(r[k])?r[k]:r[k]?[r[k]]:[];
+function rows(k){
+  const K=KINDS[k],s=st(k),F=fieldsOf(k),w=norm(s.q);
+  return data.list(k).filter(r=>!!r._arc===s.arc&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
+    .sort((a,b)=>K.sort?String(b[K.sort]||'').localeCompare(String(a[K.sort]||''))||b._t-a._t:b._t-a._t);
+}
+const count=s=>[s.q,s.tag,s.from,s.to].filter(Boolean).length;
+function body(k){
+  const K=KINDS[k],s=st(k),R=rows(k),F=fieldsOf(k),n=count(s),sub=Object.keys(F).filter(f=>f!==K.title&&!['long','yes','time'].includes(F[f].t));
+  return `<div class="lbar"><b>${t('nRecords',{n:R.length})}</b><button class="btn ${n?'hot':''}" data-act="rClear" data-v="${k}" ${n?'':'disabled'}>🧹 ${t('clearFilter',{n})}</button></div>`+
+   (R.length?`<ul class="recs">${R.slice(0,s.n).map(r=>`<li><a href="${K.home}/${esc(r.id)}"><span class="ic">${K.icon}</span><span class="tx"><b>${esc(titleOf(k,r))}</b><small>${sub.filter(f=>!isEmpty(r[f])&&(!F[f].when||F[f].when(r))).slice(0,3).map(f=>esc(showField(F[f],r[f]))).join(' · ')}</small></span>${r.remind&&!r.done?`<span class="badge ${r.due<=today()?'late':''}">⏰ ${esc(dateText(r.due||today()))}</span>`:r.remind?'<span class="badge">✓</span>':''}<b class="go" aria-hidden="true"></b></a></li>`).join('')}</ul>${R.length>s.n?`<button class="btn wide" data-act="rMore" data-v="${k}">${t('more')}</button>`:''}`
+   :`<p class="none">${t(n?'noneFilter':s.arc?'noneArc':'noneYet')}</p>`);
+}
+export function listPage(k){
+  const K=KINDS[k],s=st(k),tags=K.filter?items(fieldsOf(k)[K.filter].list):[],d=data.draft(k+'|new');
+  return `<div class="tools"><a class="btn p" href="${K.home}/new">＋ ${t('newX',{x:pick(K.one)})}</a><input type="search" id="rq" data-k="${k}" value="${esc(s.q)}" placeholder="${esc(t('filterHint'))}" aria-label="${esc(t('filterHint'))}"><button class="btn" data-act="rArc" data-v="${k}" aria-pressed="${s.arc}">🗄️ ${t('archived')}</button></div>
+   ${d?`<p class="info">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/new">${t('draftGo')}</a></p>`:''}
+   ${tags.length?`<div class="seg chipsf">${tags.map(x=>`<button data-act="rTag" data-v="${k}:${esc(x.id)}" aria-pressed="${s.tag===x.id}">${esc(itemName(x))}</button>`).join('')}</div>`:''}
+   ${K.dates?`<div class="range"><label>${t('from')} <input type="date" id="rfrom" data-change="rDate" data-k="${k}" value="${s.from}"></label><label>${t('to')} <input type="date" id="rto" data-change="rDate" data-k="${k}" value="${s.to}"></label></div>`:''}
+   <div id="rl">${body(k)}</div>`;
+}
+const redo=k=>{const e=$('#rl');if(e)e.innerHTML=body(k)};
+document.addEventListener('input',e=>{if(e.target.id==='rq'){const k=e.target.dataset.k;st(k).q=e.target.value;st(k).n=60;redo(k)}});
+changes.rDate=i=>{st(i.dataset.k)[i.id==='rfrom'?'from':'to']=i.value;redo(i.dataset.k)};
+actions.rTag=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);st(k).tag=st(k).tag===x?'':x;data.redraw()};
+actions.rClear=k=>{Object.assign(st(k),{q:'',tag:'',from:'',to:''});$('#rq').value='';data.redraw()};
+actions.rArc=k=>{st(k).arc=!st(k).arc;data.redraw()};
+actions.rMore=k=>{st(k).n+=100;redo(k)};
+
+/* ---- عرض سجل ---- */
+const fieldName=(k,f)=>f==='_del'?t('fDel'):f==='_arc'?t('fArc'):fieldsOf(k)[f]?pick(fieldsOf(k)[f].n):f;
+export const valueText=(k,f,v)=>f[0]==='_'?t(v?'yes':'no'):KINDS[k].sections&&fieldsOf(k)[f]?showField(fieldsOf(k)[f],v):isEmpty(v)?t('empty'):String(v).startsWith('data:')?t('photo'):String(v);
+const history=(k,id)=>data.history(k,id).slice().reverse().map((o,i,A)=>`<li><small>${when(o.t)} · ${esc(data.deviceName(o.d))}</small>${Object.keys(o.f).map(f=>{const b=data.before(o,f);return `<div><b>${esc(fieldName(k,f))}:</b> ${b===undefined?'':`<del>${esc(valueText(k,f,b))}</del> `}<ins>${esc(valueText(k,f,o.f[f]))}</ins></div>`}).join('')}${i<A.length-1?`<button class="btn" data-act="rUndo" data-v="${k}/${esc(id)}/${esc(o.i)}">↩ ${t('undoThis')}</button>`:''}</li>`).join('');
+export function viewPage(k,id){
+  const K=KINDS[k],r=data.get(k,id);if(!r)return null;
+  const F=fieldsOf(k),d=data.draft(k+'|'+id),v=`${k}/${id}`,H=conflictBox(`${k}/${id}`);
+  return {title:titleOf(k,r),html:`<div class="fhead"><a class="ib" href="${K.home}" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></a><span class="ic">${K.icon}</span><h1>${esc(titleOf(k,r))}</h1>${r._del?`<span class="badge late">${t('inTrash')}</span>`:r._arc?`<span class="badge">${t('archived')}</span>`:''}</div>
+   ${d&&!r._del?`<p class="info">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/${esc(id)}/edit">${t('draftGo')}</a></p>`:''}${H}
+   ${K.sections.map(s=>{const f=Object.keys(s.f).filter(f=>f!==K.title&&!isEmpty(r[f])&&(!F[f].when||F[f].when(r)));return f.length?`<section class="panel"><h2>${s.icon} ${esc(pick(s.n))}</h2><dl class="dl">${f.map(f=>`<div class="${F[f].wide?'wide2':''}"><dt>${esc(pick(F[f].n))}</dt><dd ${F[f].t==='long'?'dir="auto"':''}><bdi>${esc(showField(F[f],r[f]))}</bdi></dd></div>`).join('')}</dl></section>`:''}).join('')}
+   <div class="row start acts">${r._del?`<button class="btn p" data-act="rBack" data-v="${v}">↩ ${t('restoreIt')}</button>`:`<a class="btn p" href="${K.home}/${esc(id)}/edit">✏️ ${t('edit')}</a>${r.remind&&!r.done?`<button class="btn" data-act="rDone" data-v="${esc(id)}">✓ ${t('done')}</button>`:''}<a class="btn" href="${K.home}/${esc(id)}/copy">📄 ${t('copyNew')}</a><button class="btn" data-act="rArchive" data-v="${v}">🗄️ ${t(r._arc?'unarchive':'archive')}</button><button class="btn" data-act="rDel" data-v="${v}">🗑 ${t('del')}</button>`}</div>
+   <details class="panel" id="hist"><summary><i>🕘</i><b>${t('histTitle')}</b><span class="chev" aria-hidden="true"></span></summary><ul class="hist">${history(k,id)}</ul></details>`};
+}
+const cut=v=>{const i=v.indexOf('/');return [v.slice(0,i),v.slice(i+1)]};
+const undoTo=(k,id,f)=>({label:t('undo'),fn:()=>data.save(k,id,f)});
+const safe=f=>async v=>{try{await f(v)}catch(e){console.error(e);toast(t('saveFail'))}};
+actions.rDel=safe(async v=>{const [k,id]=cut(v);if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove(k,id);location.hash=KINDS[k].home;toast(t('deleted'),undoTo(k,id,{_del:false}))});
+actions.rBack=safe(async v=>{const [k,id]=cut(v);await data.save(k,id,{_del:false});toast(t('restored'))});
+actions.rArchive=safe(async v=>{const [k,id]=cut(v),a=!data.get(k,id)._arc;await data.save(k,id,{_arc:a});toast(t(a?'archivedNow':'unarchivedNow'),undoTo(k,id,{_arc:!a}))});
+actions.rUndo=safe(async v=>{const [k,r]=cut(v),[id,op]=cut(r),o=data.history(k,id).find(x=>x.i===op);if(!o||!await ask(t('undoAsk'),t('undoThis'),t('cancel')))return;const f={};for(const x in o.f)f[x]=data.before(o,x)??(x[0]==='_'?false:'');await data.save(k,id,f);toast(t('undone'))});
+actions.rDone=safe(async id=>{const r=data.get('note',id),was={done:!!r.done,due:r.due},f=r.repeat?{due:nextDue(r.due,r.repeat)}:{done:true};await data.save('note',id,f);toast(r.repeat?t('doneNext',{x:dateText(f.due)}):t('doneIt'),undoTo('note',id,was))});
+
+/* ---- الرئيسية ---- */
+export function reminders(){
+  const R=data.list('note').filter(r=>r.remind&&!r.done&&!r._arc&&r.due&&r.due<=today()).sort((a,b)=>(a.due+(a.time||'')).localeCompare(b.due+(b.time||'')));
+  const c=data.conflicts().length;
+  return (c?`<p class="info warnbox">⚠ ${t('homeConf',{n:c})} <a href="#/settings/sync">${t('homeConfGo')}</a></p>`:'')+(R.length?`<section class="panel remind"><h2>🔔 ${t('remToday')} <span class="num">${R.length}</span></h2><ul>${R.slice(0,8).map(r=>`<li><a href="#/daily/notes/${esc(r.id)}"><b>${esc(r.title)}</b><small class="${r.due<today()?'late':''}">${r.due<today()?t('lateSince',{x:dateText(r.due)}):t('today')}${r.time?' · '+esc(r.time):''}</small></a><button class="btn" data-act="rDone" data-v="${esc(r.id)}">✓ ${t('done')}</button></li>`).join('')}</ul></section>`:'');
+}
+/* ---- المحذوفات وسجل التعديلات ---- */
+export function trashPage(){
+  const M=30*864e5,shown=Object.keys(KINDS).filter(k=>KINDS[k].sections),D=shown.flatMap(k=>data.deleted(k).map(r=>({k,r}))).filter(x=>Date.now()-x.r._t<M).sort((a,b)=>b.r._t-a.r._t);
+  const E=data.recent(40).filter(o=>shown.includes(o.k.split('/')[0]));
+  return `<section class="panel"><h2>🗑 ${t('trashTitle')}</h2><p class="mut">${t('trashText')}</p>${D.length?`<ul class="devs">${D.map(({k,r})=>`<li>${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a><small class="mut">${t('daysLeft',{n:Math.max(1,Math.ceil((M-Date.now()+r._t)/864e5))})}</small><button class="btn" data-act="rBack" data-v="${k}/${esc(r.id)}">↩ ${t('restoreIt')}</button></li>`).join('')}</ul>`:`<p class="none">${t('trashNone')}</p>`}</section>
+   <section class="panel"><h2>🕘 ${t('logTitle')}</h2>${E.length?`<ul class="hist">${E.map(o=>{const [k,id]=cut(o.k),r=data.get(k,id);return `<li><small>${when(o.t)} · ${esc(data.deviceName(o.d))}</small><div>${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(id)}">${esc(titleOf(k,r))}</a>: ${Object.keys(o.f).map(f=>esc(fieldName(k,f))).join(t('comma'))}</div></li>`}).join('')}</ul>`:`<p class="none">${t('logNone')}</p>`}</section>`;
+}

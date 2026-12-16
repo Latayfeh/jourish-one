@@ -1,0 +1,62 @@
+/* أنواع الحقول. raw = اللي بالشاشة (وبالمسودة)، وvalue = اللي بينحفظ.
+   المبالغ بتنحفظ عدد صحيح من أصغر وحدة {n,c}، فما في كسور بتضيع. */
+import {t,pick} from './i18n.js';
+import {prefs} from './prefs.js';
+import {esc,norm} from './ui.js';
+import * as data from './data.js';
+export class Bad extends Error{constructor(k,v){super(k);this.vars=v}}
+export const west=s=>String(s??'').replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0).replace(/\u066B/g,'.').replace(/\u066C/g,'');
+const loc=()=>prefs.lang==='ar'?'ar':'en',names={};
+const dn=(type,c)=>{const k=loc()+type;try{return (names[k]||=new Intl.DisplayNames(loc(),{type})).of(c)||c}catch{return c}};
+const front=(L,a)=>[...a,...L.filter(x=>!a.includes(x))];
+const REG='AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NZ OM PA PE PG PH PK PL PS PT PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW'.split(' ');
+const COUNTRIES=front(REG,['JO','KW','SA','AE','QA','BH','OM','EG','PS','SY','LB','IQ','TR']);
+const COINS=front(Intl.supportedValuesOf('currency'),['JOD','KWD','SAR','AED','QAR','BHD','OMR','EGP','USD','EUR','GBP','TRY']);
+const flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+export const decimals=c=>new Intl.NumberFormat('en',{style:'currency',currency:c}).resolvedOptions().maximumFractionDigits;
+export function parseMoney(a,c){
+  const s=west(a).replace(/[,\s]/g,'');if(!s)return null;
+  if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s))throw new Bad('badNumber');
+  if(!c)throw new Bad('needCur');
+  const d=decimals(c),[i,f='']=s.replace('-','').split('.');if(f.replace(/0+$/,'').length>d)throw new Bad('badDecimals',{n:d});
+  const n=Number((i||'0')+f.slice(0,d).padEnd(d,'0'));if(!Number.isSafeInteger(n))throw new Bad('badNumber');
+  return {n:s[0]==='-'?-n:n,c};
+}
+export const moneyText=v=>{const d=decimals(v.c),s=String(Math.abs(v.n)).padStart(d+1,'0'),i=d?s.slice(0,-d):s;return (v.n<0?'-':'')+i.replace(/\B(?=(\d{3})+$)/g,',')+(d?'.'+s.slice(-d):'')};
+export const dateText=v=>{const [y,m,d]=v.split('-');return `${d}/${m}/${y}`};
+/* القوائم (بنود، وسوم…): سجلات من نوع list */
+export const itemName=r=>r?(prefs.lang==='en'?r.en||r.ar:r.ar||r.en)||'?':'?';
+export const items=list=>data.list('list').filter(r=>r.list===list&&!r._arc).sort((a,b)=>itemName(a).localeCompare(itemName(b)));
+export function options(f,q=''){
+  const w=norm(q);let L;
+  if(f.t==='country')L=COUNTRIES.map(c=>({v:c,l:dn('region',c),i:flag(c),s:c}));
+  else if(f.t==='coin')L=COINS.map(c=>({v:c,l:c,d:dn('currency',c),s:c}));
+  else L=items(f.list).map(r=>({v:r.id,l:itemName(r),s:(r.ar||'')+' '+(r.en||'')}));
+  const hit=L.filter(o=>!w||norm(o.l+' '+(o.d||'')+' '+o.s).includes(w));
+  return w?hit.sort((a,b)=>norm(b.l).startsWith(w)-norm(a.l).startsWith(w)):hit;
+}
+export const labelOf=(f,v)=>!v?'':f.t==='country'?dn('region',v):f.t==='coin'?v:itemName(data.get('list',v));
+export const canAdd=f=>f.t==='pick'||f.t==='tags';
+export async function addItem(list,name,id){const x=west(name).trim().replace(/\s+/g,' ');await data.save('list',id,{list,[/[\u0600-\u06FF]/.test(x)?'ar':'en']:x});return id}
+
+const inp=(id,f,v,a='')=>`<input id="${id}" value="${esc(v)}" ${a}>`,id0=x=>x;
+const combo=(id,f,v)=>`<div class="combo"><input id="${id}" role="combobox" aria-expanded="false" aria-controls="${id}_l" aria-autocomplete="list" autocomplete="off" spellcheck="false" value="${esc(labelOf(f,v))}" placeholder="${esc(t(canAdd(f)?'pickOrAdd':'pickSearch'))}"><ul id="${id}_l" role="listbox" hidden></ul></div>`;
+const text={raw:v=>v??'',value:r=>west(r).trim(),show:id0};
+export const TYPES={
+  text:{...text,html:(id,f,v)=>inp(id,f,v,'autocomplete="off" dir="auto"')},
+  long:{...text,html:(id,f,v)=>`<textarea id="${id}" rows="5" dir="auto">${esc(v)}</textarea>`},
+  email:{...text,html:(id,f,v)=>inp(id,f,v,'type="email" dir="ltr" autocomplete="off" inputmode="email"'),value:r=>{const s=r.trim();if(s&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s))throw new Bad('badEmail');return s}},
+  phone:{...text,html:(id,f,v)=>inp(id,f,v,'type="tel" dir="ltr" autocomplete="off" placeholder="+962…"'),value:r=>{const s=west(r).replace(/[\s()\-.]/g,'').replace(/^00/,'+');if(s&&!/^\+?\d{6,15}$/.test(s))throw new Bad('badPhone');return s}},
+  number:{raw:v=>v==null||v===''?'':String(v),html:(id,f,v)=>inp(id,f,v,'inputmode="decimal" dir="ltr" autocomplete="off"'),value:r=>{const s=west(r).replace(/[,\s]/g,'');if(!s)return '';if(!/^-?\d+(\.\d+)?$/.test(s))throw new Bad('badNumber');return Number(s)},show:v=>v.toLocaleString('en',{maximumFractionDigits:6})},
+  money:{raw:v=>v?{a:moneyText(v),c:v.c}:{a:'',c:data.lastCoin()},html:(id,f,v)=>`<div class="money">${inp(id,f,v.a,'inputmode="decimal" dir="ltr" autocomplete="off"')}${combo(id+'_c',{t:'coin'},v.c)}</div>`,value:r=>parseMoney(r.a,r.c)??'',show:v=>moneyText(v)+' '+v.c},
+  date:{raw:v=>v??'',html:(id,f,v)=>inp(id,f,v,'type="date" min="1800-01-01" max="2200-12-31"'),value:r=>r,show:dateText},
+  time:{raw:v=>v??'',html:(id,f,v)=>inp(id,f,v,'type="time"'),value:r=>r,show:id0},
+  yes:{raw:v=>!!v,html:(id,f,v)=>`<button type="button" class="sw" id="${id}" role="switch" aria-checked="${v}" aria-labelledby="${id}_n"><span></span></button>`,value:id0,show:v=>t(v?'yes':'no')},
+  select:{raw:v=>v??'',html:(id,f,v)=>`<div class="seg" id="${id}" role="group" aria-labelledby="${id}_n">${f.o.map(([k,n])=>`<button type="button" data-k="${k}" aria-pressed="${k===v}">${esc(pick(n))}</button>`).join('')}</div>`,value:id0,show:(v,f)=>pick(f.o.find(o=>o[0]===v)?.[1]||['?','?'])},
+  pick:{raw:v=>v??'',html:combo,value:id0,show:(v,f)=>labelOf(f,v)},
+  country:{raw:v=>v??'',html:combo,value:id0,show:(v,f)=>flag(v)+' '+labelOf(f,v)},
+  tags:{raw:v=>[...(v||[])],html:(id,f,v)=>`<div class="tags" id="${id}_t">${chips(id,f,v)}</div>${combo(id,{...f,t:'tags'},'')}`,value:r=>r.length?[...r].sort():'',show:(v,f)=>v.map(x=>itemName(data.get('list',x))).join(t('comma'))}
+};
+export const chips=(id,f,v)=>v.map(x=>`<span class="tag">${esc(itemName(data.get('list',x)))}<button type="button" data-untag="${esc(x)}" aria-label="${esc(t('untag',{x:itemName(data.get('list',x))}))}">✕</button></span>`).join('');
+export const isEmpty=v=>v==null||v===''||v===false||(Array.isArray(v)&&!v.length);
+export const showField=(f,v)=>{if(isEmpty(v))return '—';try{return TYPES[f.t].show(v,f)}catch{return '?'}};

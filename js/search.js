@@ -1,9 +1,12 @@
 import {GROUPS} from './map.js';
 import {t,pick} from './i18n.js';
+import {KINDS} from './kinds.js';
+import * as data from './data.js';
 import {$,esc,norm,actions} from './ui.js';
 export function find(q){
   const w=norm(q),all=GROUPS.flatMap(g=>[{href:'#/'+g.id,icon:g.icon,name:g.name,sub:null},...g.items.map(s=>({href:`#/${g.id}/${s.id}`,icon:s.icon,name:s.name,sub:g.name}))]);
-  return w?all.filter(x=>norm(x.name.join(' ')).includes(w)):all.filter(x=>!x.sub);
+  const recs=w?Object.entries(KINDS).filter(([,K])=>K.sections).flatMap(([k,K])=>data.list(k).filter(r=>norm(r[K.title]).includes(w)).slice(0,15).map(r=>({href:K.home+'/'+r.id,icon:K.icon,name:[r[K.title],r[K.title]],sub:K.one}))):[];
+  return w?[...all.filter(x=>norm(x.name.join(' ')).includes(w)),...recs]:all.filter(x=>!x.sub);
 }
 let cur=0;
 function draw(){
