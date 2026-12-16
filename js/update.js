@@ -4,10 +4,13 @@ import {$,toast,actions} from './ui.js';
 import {isOpen} from './vault.js';
 let reg,wait,last=0;
 /* على شاشة الدخول وما في إشي مكتوب: التحديث لحاله بدون سؤال */
-const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&!p.value&&!['wait','ok'].includes($('#bioBtn')?.dataset.s)};
+const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&(!p.value||p.matches(':autofill'))&&!['wait','ok'].includes($('#bioBtn')?.dataset.s)};
 function ready(w){wait=w;if(idle())return actions.updateNow();$('#update').innerHTML=`<span>${t('newVersion')}</span><button class="btn p" data-act="updateNow">${t('updateNow')}</button>`}
 function watch(w){w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ready(w)})}
-actions.updateNow=()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});wait?.postMessage('go')};
+/* تبويب ثاني ممكن يكون فعّل النسخة قبلنا، فبيكفي إعادة تحميل. وإذا ما رد خلال 4 ثواني بنعيد التحميل كمان */
+let going=false;
+const reload=()=>{if(going!=='done'){going='done';location.reload()}};
+actions.updateNow=()=>{if(going)return;going=true;if(wait?.state!=='installed')return reload();wait.postMessage('go');setTimeout(reload,4000)};
 actions.checkUpdate=async()=>{
   if(!reg)return toast(t('checkFail'));
   try{await reg.update();if(!reg.installing&&!reg.waiting)toast(t('upToDate'))}catch{toast(t('checkFail'))}
@@ -16,6 +19,8 @@ export async function startUpdates(){
   if(!('serviceWorker' in navigator))return;
   try{
     reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+    const had=!!navigator.serviceWorker.controller;let first=!had;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(first){first=false;return}if(going||idle())reload();else ready(navigator.serviceWorker.controller)});
     if(reg.waiting&&navigator.serviceWorker.controller)ready(reg.waiting);
     watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
     /* الموقع المفتوح بيشيّك كل ما ترجعله، وكل نص ساعة */
