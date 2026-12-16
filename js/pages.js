@@ -4,22 +4,23 @@ import {prefs} from './prefs.js';
 import {esc} from './ui.js';
 import {VERSION} from './version.js';
 export const view={arrange:false};
-const row=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i>${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
-const list=g=>`<ul class="list">${g.items.map(s=>row(g,s)).join('')}</ul>`;
+const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
+const tiles=g=>`<ul class="tiles">${g.items.map(s=>tile(g,s)).join('')}</ul>`;
+const dateNow=()=>new Intl.DateTimeFormat(prefs.lang==='ar'?'ar-JO-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 function arrangeCard(g,i,n){
   const x=pick(g.name),hid=prefs.hidden.includes(g.id);
-  return `<section class="card c-${g.id} ${hid?'hid':''}"><div class="ar"><i>${g.icon}</i><b>${esc(x)}${hid?`<small>${t('hiddenNow')}</small>`:''}</b>
+  return `<section class="card c-${g.id} ${hid?'hid':''}"><div class="ar"><i class="ic">${g.icon}</i><b>${esc(x)}${hid?`<small>${t('hiddenNow')}</small>`:''}</b>
     <button class="ib" data-act="cardUp" data-v="${g.id}" aria-label="${esc(t('up',{x}))}" ${i?'':'disabled'}>↑</button>
     <button class="ib" data-act="cardDown" data-v="${g.id}" aria-label="${esc(t('down',{x}))}" ${i<n-1?'':'disabled'}>↓</button>
     <button class="ib" data-act="cardHide" data-v="${g.id}">${hid?t('show'):t('hide')}</button></div></section>`;
 }
 function card(g){
   const open=prefs.open.includes(g.id);
-  return `<section class="card c-${g.id}"><h2><button data-act="cardOpen" data-v="${g.id}" aria-expanded="${open}"><i>${g.icon}</i><span>${esc(pick(g.name))}<small>${t('sectionCount',{n:g.items.length})}</small></span><b class="chev" aria-hidden="true"></b></button></h2>${open?list(g):''}</section>`;
+  return `<section class="card c-${g.id} ${open?'open':''}"><h2><button data-act="cardOpen" data-v="${g.id}" aria-expanded="${open}"><i class="ic">${g.icon}</i><span>${esc(pick(g.name))}<small>${t('sectionCount',{n:g.items.length})}</small></span><b class="chev" aria-hidden="true"></b></button></h2>${open?tiles(g):''}</section>`;
 }
 function home(){
   const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id));
-  return {title:t('home'),html:`<div class="ph"><h1>${t('welcome')}</h1><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
+  return {title:t('home'),html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
     <p class="info">${t('stageNow')}</p><div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
 }
 const choice=(k,opts)=>`<div class="seg" role="group" aria-labelledby="l_${k}">${opts.map(([v,l])=>`<button data-act="pref" data-v="${k}:${v}" aria-pressed="${prefs[k]===v}">${esc(l)}</button>`).join('')}</div>`;
@@ -28,14 +29,14 @@ const look=()=>`<section class="panel">
   <div class="set"><b id="l_theme">${t('theme')}</b>${choice('theme',[['auto',t('themeAuto')],['light',t('themeLight')],['dark',t('themeDark')]])}</div>
   <div class="set"><b id="l_size">${t('size')}</b>${choice('size',[['s',t('sizeS')],['m',t('sizeM')],['l',t('sizeL')]])}</div><p class="mut">${t('lookNote')}</p></section>
   <section class="panel"><h2>${t('about')}</h2><div class="set"><b>${t('version')}</b><span dir="ltr">${VERSION}</span></div><p class="mut" id="off">${navigator.serviceWorker?.controller?t('offlineOk'):t('offlineNo')}</p><button class="btn" data-act="checkUpdate">${t('checkUpdate')}</button></section>`;
-const head=(g,title)=>`<div class="crumb"><a href="#/${g?g.id:''}">${g?esc(pick(g.name)):t('home')}</a></div><div class="ph"><h1>${esc(title)}</h1></div>`;
+const head=(g,title,icon,sub='')=>`<div class="crumb"><a href="#/">${t('home')}</a>${sub?'':`<span aria-hidden="true">/</span><a href="#/${g.id}">${esc(pick(g.name))}</a>`}</div><div class="banner c-${g.id}"><i class="ic">${icon}</i><div><h1>${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div></div>`;
 export function page([gid,sid,extra]){
   if(!gid)return home();
   const g=groupOf(gid);
-  if(g&&!sid)return {group:gid,title:pick(g.name),html:head(null,pick(g.name))+`<section class="panel">${list(g)}</section>`};
+  if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   const s=g&&!extra&&sectionOf(gid,sid);
   if(!s)return {title:t('notFound'),html:`<section class="panel empty"><h1>${t('notFound')}</h1><p>${t('notFoundText')}</p><a class="btn p" href="#/">${t('home')}</a></section>`};
   const title=pick(s.name);
-  if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title)+look()};
-  return {group:gid,title,html:head(g,title)+`<section class="panel empty"><div class="big">${s.icon}</div><h2>${t('soonTitle')}</h2><p>${t('soonText',{n:s.stage})}</p></section>`};
+  if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};
+  return {group:gid,title,html:head(g,title,s.icon)+`<section class="panel empty c-${gid}"><ol class="steps" aria-label="${esc(t('stageOf',{n:s.stage}))}">${[1,2,3,4,5].map(n=>`<li class="${n===s.stage?'on':''}">${n}</li>`).join('')}</ol><h2>${t('soonTitle')}</h2><p>${t('soonText',{n:s.stage})}</p></section>`};
 }

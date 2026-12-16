@@ -2,14 +2,14 @@
 const s=(id,icon,ar,en,stage)=>({id,icon,name:[ar,en],stage});
 export const GROUPS=[
  {id:'daily',icon:'💸',name:['اليومية','Daily'],items:[
-  s('moves','📥','الحركات','Transactions',2),s('transfers','⇄','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2),s('notes','📝','المذكرة','Notebook',2)]},
+  s('moves','📥','الحركات','Transactions',2),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2),s('notes','📝','المذكرة','Notebook',2)]},
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
   s('banks','🏦','البنوك','Banks',2),s('deposits','📈','الودائع','Deposits',2),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2),s('safe','🔐','الخزنة','Safe',2)]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
   s('units','🏢','العقارات','Properties',3),s('leases','📜','العقود والإيجارات','Leases & rent',3),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('shop','🏪','المحل','Shop',3),s('cars','🚗','السيارات','Cars',3)]},
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[
   s('stages','🧱','المراحل','Stages',4),s('workers','👷','المعلمين والموردين','Contractors & suppliers',4),s('deals','🤝','الاتفاقيات','Agreements',4),s('materials','📦','المواد','Materials',4)]},
- {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],items:[
+ {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],short:['الأشخاص','People'],items:[
   s('all','👤','كل الأشخاص','All people',1),s('tree','🌲','شجرة العائلة','Family tree',4),s('parties','📇','كشوف الجهات','Statements',4),s('events','🎉','المناسبات','Occasions',4),s('trips','✈️','السفرات','Trips',4),s('deaths','🕊️','سجل الوفيات','Memorial record',4)]},
  {id:'docs',icon:'📄',name:['الوثائق','Documents'],items:[
   s('papers','🪪','الوثائق الشخصية','Personal papers',4),s('archive','🗄️','الأرشيف','Archive',4),s('will','🖋️','الوصية والطوارئ','Will & emergency',4)]},

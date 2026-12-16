@@ -15,6 +15,7 @@ export const TEXT={
   hiddenNow:['مخفية','Hidden'],
   soonTitle:['هالقسم لسا ما انفتح','This section is not open yet'],
   soonText:['بييجي بالمرحلة {n}. لحد ما يجهز، كمّل شغلك على الموقع الحالي.','It arrives in stage {n}. Until then, keep using your current site.'],
+  stageOf:['المرحلة {n} من 5','Stage {n} of 5'],
   notFound:['الصفحة مش موجودة','Page not found'],notFoundText:['يمكن الرابط قديم. ارجع للرئيسية.','The link may be old. Go back to Home.'],
   lang:['اللغة','Language'],theme:['الألوان','Colours'],
   themeAuto:['حسب الجهاز','Match device'],themeLight:['نهاري','Light'],themeDark:['ليلي','Dark'],

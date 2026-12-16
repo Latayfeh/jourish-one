@@ -10,12 +10,12 @@ const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria
 const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
   $('#skip').textContent=t('skip');
-  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}">J</a><button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button><span class="sp"></span><button class="ib" data-act="lang" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLang')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>`;
+  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button><span class="sp"></span><button class="ib" data-act="lang" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLang')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>`;
   const g=$('#groups');g.setAttribute('role','navigation');g.setAttribute('aria-label',t('mainMenu'));
   g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.name))).join('');
   g.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   const b=$('#bottom');b.setAttribute('role','navigation');b.setAttribute('aria-label',t('quickMenu'));
-  b.innerHTML=link('#/','',isHome,'🏠',t('home'))+GROUPS.filter(k=>QUICK.includes(k.id)).map(k=>link('#/'+k.id,'',group===k.id,k.icon,pick(k.name))).join('')+`<button data-act="more" ${group&&!QUICK.includes(group)?'class="cur"':''}><i>☰</i><span>${t('more')}</span></button>`;
+  b.innerHTML=link('#/','',isHome,'🏠',t('home'))+GROUPS.filter(k=>QUICK.includes(k.id)).map(k=>link('#/'+k.id,'',group===k.id,k.icon,pick(k.short||k.name))).join('')+`<button data-act="more" ${group&&!QUICK.includes(group)?'class="cur"':''}><i>☰</i><span>${t('more')}</span></button>`;
 }
 function render(moved){
   applyPrefs();const P=path(),p=page(P),a=document.activeElement,key=a?.dataset?.act&&[a.dataset.act,a.dataset.v];
