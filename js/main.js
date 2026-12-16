@@ -1,7 +1,7 @@
 import {GROUPS,ordered} from './map.js';
 import {t,pick} from './i18n.js';
 import {prefs,setPref,applyPrefs,isDark,onSystemTheme} from './prefs.js';
-import {$,esc,toast,actions,listen} from './ui.js';
+import {$,esc,toast,actions,changes,listen} from './ui.js';
 import {page,view} from './pages.js';
 import {openSearch} from './search.js';
 import {startUpdates} from './update.js';
@@ -10,7 +10,8 @@ import {isOpen,me} from './vault.js';
 import * as data from './data.js';
 import {paint} from './syncui.js';
 import {paintThumbs,closeViewer,startViewer} from './viewer.js';
-import {startForm,mounted,check,close as closeForm,dirty,flush} from './form.js';
+import {addCode,mayClose} from './lists.js';
+import {startForm,hopping,mounted,check,close as closeForm,dirty,flush} from './form.js';
 const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
 const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria-current="page"':''}><i>${icon}</i><span>${esc(name)}</span></a>`;
 const QUICK=['daily','accounts','people'];
@@ -59,10 +60,12 @@ actions.more=()=>{
 new ResizeObserver(()=>document.documentElement.style.setProperty('--head',$('#head').offsetHeight+'px')).observe($('#head'));
 listen();onSystemTheme(()=>render());
 $('#skip').addEventListener('click',e=>{e.preventDefault();$('#main').focus()});
-$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg')&&mayClose())$('#dlg').close()});
+$('#dlg').addEventListener('cancel',e=>{if(!mayClose())e.preventDefault()});
+changes.lCode=addCode;
 addEventListener('hashchange',e=>{
   leave();const old=new URL(e.oldURL).hash,now=location.hash;pos[old]=scrollY;
-  if(forming&&dirty()){flush();toast(t('draftKept'))}
+  const hop=hopping();if(forming&&dirty()){flush();if(!hop)toast(t('draftKept'))}
   const y=old.startsWith(now+'/')&&pos[now]||true;view.arrange=false;closeViewer();if($('#dlg').open)$('#dlg').close();render(y)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();if(isOpen())openSearch()}});
 addEventListener('offline',()=>toast(t('offline')));

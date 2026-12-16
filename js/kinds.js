@@ -1,14 +1,22 @@
+/* قوائم جاهزة: بتظهر لحالها، وبتنحفظ أول ما تتعدّل. الرقم ثابت فما بتتكرر بين جهازين. */
+const seed=(list,L)=>L.map(([k,ar,en])=>({id:list+'-'+k,list,ar,en,seed:true})),codes=(list,p,L)=>L.map(c=>({id:p+'-'+c,list,code:c,seed:true}));
+export const SEEDS=[
+  ...seed('rel',[['self','أنا','Me'],['father','أب','Father'],['mother','أم','Mother'],['wife','زوجة','Wife'],['husband','زوج','Husband'],['son','ابن','Son'],['daughter','ابنة','Daughter'],['brother','أخ','Brother'],['sister','أخت','Sister'],['gfather','جد','Grandfather'],['gmother','جدة','Grandmother'],['gson','حفيد','Grandson'],['gdaughter','حفيدة','Granddaughter'],['uncle','عم','Paternal uncle'],['aunt','عمة','Paternal aunt'],['muncle','خال','Maternal uncle'],['maunt','خالة','Maternal aunt'],['cousin','ابن أو بنت عم/خال','Cousin'],['inlaw','نسيب','In-law']]),
+  ...seed('trade',[['elec','كهرباء','Electrical'],['plumb','مواسير','Plumbing'],['tile','بلاط','Tiling'],['plaster','قصارة','Plastering'],['alum','ألمنيوم','Aluminium'],['steel','حديد','Steel'],['dig','حفر','Excavation'],['build','بناء','Masonry'],['ac','تكييف','Air conditioning'],['marble','شايش','Marble'],['supply','مواد بناء','Building materials'],['paint','دهان','Painting'],['wood','نجارة','Carpentry']]),
+  ...seed('noteTag',[['me','شخصي','Personal'],['family','عائلة','Family'],['build','بناء','Building'],['custody','عهد','Custody funds']]),
+  ...codes('country','cc',['AE','JO','PS','SA']),...codes('coin','cm',['AED','JOD','ILS','USD','EUR','SAR'])];
 /* وصف كل نوع سجل. الشاشات (القائمة، العرض، الإدخال، المحذوفات) بتنبني من هون لحالها.
    g = مجموعة التشفير. الحقل: t نوعه · n اسمه · req إجباري · def قيمة البداية · when متى بيظهر · list قائمته · dup نبّه إذا مكرر · ar بيتحوّل لعربي إذا الكيبورد غلط */
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export {today};
 export const KINDS={
   dev:{g:'main'},user:{g:'main'},list:{g:'main'},
-  note:{g:'main',home:'#/daily/notes',icon:'📝',one:['مذكرة','Note'],title:'title',sort:'date',filter:'tags',dates:'date',sections:[
+  note:{g:'main',home:'#/daily/notes',icon:'📝',one:['مذكرة','Note'],title:'title',person:'person',sort:'date',filter:'tags',dates:'date',sections:[
     {icon:'📝',n:['المذكرة','Note'],f:{
       title:{t:'text',n:['العنوان','Title'],req:1,ar:1,wide:1},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
       tags:{t:'tags',n:['الوسوم','Tags'],list:'noteTag'},
+      person:{t:'person',n:['بتخص مين؟','About whom?']},
       body:{t:'long',n:['النص','Text'],ar:1,wide:1}}},
     {icon:'⏰',n:['التذكير','Reminder'],f:{
       remind:{t:'yes',n:['ذكّرني','Remind me']},
@@ -17,6 +25,48 @@ export const KINDS={
       repeat:{t:'select',n:['التكرار','Repeat'],when:v=>v.remind,o:[['',['مرة وحدة','Once']],['d',['كل يوم','Daily']],['w',['كل أسبوع','Weekly']],['m',['كل شهر','Monthly']]]},
       done:{t:'yes',n:['تم','Done'],when:v=>v.remind}}},
     {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
+  person:{g:'main',home:'#/people/all',icon:'👤',one:['شخص','Person'],title:'name',titleEn:'en',sort:'name',asc:1,filter:'roles',find:['name','nick','en','phone'],sections:[
+    {icon:'👤',n:['الأساسيات','Basics'],f:{
+      name:{t:'text',n:['الاسم الكامل','Full name'],req:1,ar:1,dup:1},
+      nick:{t:'text',n:['الاسم الشائع أو الكنية','Known as'],ar:1},
+      en:{t:'text',n:['الاسم بالإنجليزي','Name in English'],en:1},
+      g:{t:'select',n:['الجنس','Gender'],req:1,o:[['m',['ذكر','Male']],['f',['أنثى','Female']]]},
+      roles:{t:'flags',n:['شو هالشخص؟','Who is this?'],wide:1,o:[['fam',['👪 عائلة','👪 Family']],['friend',['🙂 صديق','🙂 Friend']],['party',['📇 جهة تعامل','📇 Contact']],['worker',['👷 معلم','👷 Contractor']],['sup',['📦 مورّد','📦 Supplier']],['ten',['🔑 مستأجر','🔑 Tenant']],['cus',['💼 معه عهدة','💼 Holds custody']],['dead',['🕊 متوفى','🕊 Deceased']]]},
+      rel:{t:'pick',n:['صلة القرابة','Relationship'],list:'rel',when:v=>v.roles?.includes('fam')},
+      trade:{t:'pick',n:['الشغل أو المهنة','Trade'],list:'trade',when:v=>v.roles?.some(x=>x==='worker'||x==='sup'||x==='party')}}},
+    {icon:'👪',n:['العائلة والميلاد','Family & birth'],f:{
+      fa:{t:'person',g:'m',n:['الأب','Father']},
+      mo:{t:'person',g:'f',n:['الأم','Mother']},
+      ord:{t:'int',n:['ترتيبه بين إخوته','Birth order']},
+      dob:{t:'date',n:['تاريخ الميلاد','Date of birth']},
+      doby:{t:'year',n:['سنة الميلاد إذا مش متذكر التاريخ','Birth year, if the date is unknown'],when:v=>!v.dob},
+      pob:{t:'text',n:['مكان الميلاد','Birthplace'],ar:1},
+      mar:{t:'select',n:['الحالة الاجتماعية','Marital status'],wide:1,o:[['',['مش محدد','Not set']],['s',['أعزب/عزباء','Single']],['m',['متزوج/ة','Married']],['d',['مطلق/ة','Divorced']],['w',['أرمل/ة','Widowed']]]}}},
+    {icon:'🕊',n:['الوفاة','Death'],f:{
+      dod:{t:'date',n:['تاريخ الوفاة','Date of death'],when:v=>v.roles?.includes('dead')},
+      dplace:{t:'text',n:['مكان الوفاة','Place of death'],ar:1,when:v=>v.roles?.includes('dead')},
+      dcause:{t:'text',n:['السبب','Cause'],ar:1,when:v=>v.roles?.includes('dead')},
+      burial:{t:'text',n:['مكان الدفن','Burial place'],ar:1,when:v=>v.roles?.includes('dead')},
+      obit:{t:'url',n:['رابط النعي','Obituary link'],when:v=>v.roles?.includes('dead')}}},
+    {icon:'📞',n:['التواصل','Contact'],f:{
+      phone:{t:'phone',n:['الهاتف','Phone']},
+      phone2:{t:'phone',n:['هاتف ثاني','Second phone']},
+      email:{t:'email',n:['الإيميل','Email']},
+      country:{t:'country',n:['الدولة','Country']},
+      addr:{t:'text',n:['العنوان','Address'],ar:1}}},
+    {icon:'📷',n:['الصورة والملاحظات','Photo & notes'],f:{
+      photo:{t:'files',one:1,n:['صورته','Photo']},
+      bio:{t:'long',n:['نبذة للعائلة','Short biography'],ar:1,wide:1,when:v=>v.roles?.includes('fam')},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['مرفقات','Attachments'],wide:1}}}]},
+  marriage:{g:'main',home:'#/people/marriages',icon:'💍',one:['زواج','Marriage'],pair:['h','w'],title:'h',sort:'date',filter:'st',sections:[
+    {icon:'💍',n:['الزواج','Marriage'],f:{
+      h:{t:'person',g:'m',n:['الزوج','Husband'],req:1},
+      w:{t:'person',g:'f',n:['الزوجة','Wife'],req:1},
+      st:{t:'select',n:['الحالة','Status'],def:()=>'cur',o:[['cur',['قائم','Current']],['div',['طلاق','Divorced']],['dead',['انتهى بالوفاة','Ended by death']]]},
+      date:{t:'date',n:['تاريخ الزواج','Marriage date']},
+      end:{t:'date',n:['تاريخ الانتهاء','End date'],when:v=>v.st!=='cur'},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   test:{g:'main',home:'#/settings/try',icon:'🧪',one:['تجربة','Test entry'],title:'text',filter:'cat',sections:[
     {icon:'⚙️',n:['الأساسيات','Basics'],f:{
       text:{t:'text',n:['الاسم','Name'],req:1,ar:1,dup:1},

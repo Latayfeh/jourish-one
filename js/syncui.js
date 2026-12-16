@@ -8,6 +8,7 @@ import {t,pick} from './i18n.js';
 import {when} from './fmt.js';
 import {KINDS,fieldsOf} from './kinds.js';
 import {valueText} from './records.js';
+import {titleOf} from './fields.js';
 import {join,paintUp} from './viewer.js';
 import {$,esc,toast,ask,actions} from './ui.js';
 import {form,Say,val,define,reasons} from './auth.js';
@@ -19,7 +20,7 @@ export function paint(){const e=$('#syncStat');if(e)e.innerHTML=line();for(const
 /* only = سجل واحد، أو فاضي = الكل */
 export function conflictBox(only){
   const C=data.conflicts().map((c,i)=>({...c,i})).filter(c=>!only||c.k===only);if(!C.length)return '';
-  return `<section class="panel warn"><h2>${t('confTitle')}</h2><p>${t('confText')}</p>${C.map(c=>{const k=c.k.split('/')[0],F=KINDS[k].sections&&fieldsOf(k),r=F&&data.get(k,c.k.slice(k.length+1));return `<div class="conf"><p>${F?`${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(r.id)}">${esc(valueText(k,KINDS[k].title,r[KINDS[k].title]))}</a> · `:''}${esc(c.f==='_del'?t('fDel'):c.f==='_arc'?t('fArc'):F?.[c.f]?pick(F[c.f].n):c.f==='photo'?t('photo'):c.f)}</p>${c.heads.map((h,j)=>`<button class="btn" data-act="pickOne" data-v="${c.i}:${j}"><b>${esc(valueText(k,c.f,h.v))}</b><small>${esc(data.deviceName(h.d))} · ${when(h.t)}</small></button>`).join('')}${F?.[c.f]?.t==='files'?`<button class="btn p" data-act="joinFiles" data-v="${c.i}">📎 ${t('joinFiles')}</button>`:''}</div>`}).join('')}</section>`;
+  return `<section class="panel warn"><h2>${t('confTitle')}</h2><p>${t('confText')}</p>${C.map(c=>{const k=c.k.split('/')[0],F=KINDS[k].sections&&fieldsOf(k),r=F&&data.get(k,c.k.slice(k.length+1));return `<div class="conf"><p>${F?`${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a> · `:''}${esc(c.f==='_del'?t('fDel'):c.f==='_arc'?t('fArc'):F?.[c.f]?pick(F[c.f].n):c.f==='photo'?t('photo'):c.f)}</p>${c.heads.map((h,j)=>`<button class="btn" data-act="pickOne" data-v="${c.i}:${j}"><b>${esc(valueText(k,c.f,h.v))}</b><small>${esc(data.deviceName(h.d))} · ${when(h.t)}</small></button>`).join('')}${F?.[c.f]?.t==='files'?`<button class="btn p" data-act="joinFiles" data-v="${c.i}">📎 ${t('joinFiles')}</button>`:''}</div>`}).join('')}</section>`;
 }
 export function syncBody(){
   const E=data.engine(),L=dbx.linked(),dev=data.list('dev').sort((a,b)=>a.name.localeCompare(b.name));

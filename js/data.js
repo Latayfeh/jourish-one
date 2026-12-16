@@ -3,7 +3,7 @@ import db from './db.js';
 import * as dbx from './dbx.js';
 import * as V from './vault.js';
 import {Engine} from './sync.js';
-import {KINDS} from './kinds.js';
+import {KINDS,fieldsOf} from './kinds.js';
 import {sealJson,unsealJson} from './crypto.js';
 import {Files} from './files.js';
 let E=null,X=null,timer,faces={},drafts=new Map(),coin='JOD',onData=()=>{},onStatus=()=>{};
@@ -61,6 +61,16 @@ export const recent=n=>E?[...E.log.ops.values()].sort((a,b)=>b.t-a.t).slice(0,n)
 export const get=(c,id)=>E?.log.get(c+'/'+id)||null;
 /* base = التعديلات اللي كانت ظاهرة لما انفتحت شاشة التعديل */
 export async function save(c,id,f,base){if(!E)throw new Error('closed');await E.put([{g:KINDS[c].g,c,id,f,b:base}])}
+/* عدة سجلات مرة وحدة: يا كلها بتنحفظ يا ولا وحدة */
+export async function saveAll(L){if(!E)throw new Error('closed');if(L.length)await E.put(L.map(([c,id,f])=>({g:KINDS[c].g,c,id,f})))}
+/* كم سجل مربوط بكل شخص أو بند أو دولة أو عملة. اللي عليه روابط ما بينحذف */
+export function uses(){
+  const M=new Map(),add=x=>x&&M.set(x,(M.get(x)||0)+1);
+  for(const k in KINDS)if(KINDS[k].sections){const F=fieldsOf(k);for(const r of list(k))for(const f in F){const v=r[f];if(!v)continue;const x=F[f].t;if(x==='person'||x==='pick')add(v);else if(x==='tags')v.forEach(add);else if(x==='country')add('cc-'+v);else if(x==='money')add('cm-'+v.c)}}
+  for(const r of list('list'))add(r.cat);
+  return M;
+}
+export const drafts4=k=>[...drafts].filter(([x])=>x===k+'|new'||x.startsWith(k+'|new|')).map(([x,d])=>({tok:x.slice(k.length+5),t:d.t}));
 /* الحذف علامة بس، والسجل بيضل بالمحذوفات */
 export const remove=(c,id)=>save(c,id,{_del:true});
 export const conflicts=()=>E?E.log.conflicts().filter(x=>!x.k.startsWith('dev/')):[];

@@ -313,6 +313,39 @@ label.lk{display:inline-flex;align-items:center}
 .vbar .ib{min-width:48px;min-height:48px}
 .vbar [hidden]{display:none}
 
+/* الأشخاص والقوائم */
+.fsec[hidden],.fsecs [hidden]{display:none}
+.pv{background:color-mix(in srgb,var(--pri) 12%,var(--card));color:var(--pri)}
+[data-theme=dark] .pv{color:#f0a3b5}
+.pv img{width:100%;height:100%;object-fit:cover}
+.pv img.r1{transform:rotate(90deg)}.pv img.r2{transform:rotate(180deg)}.pv img.r3{transform:rotate(270deg)}
+.pv.xl{width:96px;height:96px;font-size:2.4rem}
+.pbtn{border:0;background:none;padding:0;border-radius:50%;cursor:zoom-in}
+.pcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.pcard .tx{min-width:200px}
+.pcard h2{margin:0;font-size:1.4rem;overflow-wrap:anywhere}
+.pcard p{margin:2px 0}
+.rel h3{margin:14px 0 8px;font-size:1rem;color:var(--mut)}
+.prss{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:8px}
+.prs{display:flex;gap:10px;align-items:center;min-height:60px;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--field);text-decoration:none}
+.prs:hover{border-color:var(--mut)}
+.prs .tx b{white-space:normal}
+.links li{padding:8px 0}
+.files.one .gal.ed{grid-template-columns:minmax(0,200px)}
+.files.one [data-ft],.files.one [data-fa=prev],.files.one [data-fa=next]{display:none}
+.note .btn{margin-top:4px}
+.ltabs{margin-bottom:10px}
+.lst li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.lst li .tx{min-width:130px}
+.lst.top li{border-top:0;font-weight:700}
+.lst li:first-child{border-top:0}
+@media(max-width:560px){.lst li .tx{flex:1 0 100%}}
+details .lst:not(.top){margin-inline-start:18px}
+dialog.edit form,dialog.edit .err{padding:0 18px}
+dialog.edit form{padding-bottom:18px;max-width:none}
+select{width:100%;min-height:48px;border:1px solid var(--mut);border-radius:12px;background:var(--field);color:inherit;font:inherit;padding:8px 12px}
+.tools .f{flex:1;min-width:220px;margin:0}
+
 #bottom{display:none}
 #update:not(:empty){display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;background:var(--info);color:var(--infoink)}
 #toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#231f20;color:#fff;border-radius:12px;z-index:30}
@@ -363,5 +396,5 @@ dialog.find{margin-top:9vh}
   dialog.sheet{margin-bottom:0;width:100vw;max-width:100vw;border-radius:18px 18px 0 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-@media print{:root,:root[data-theme=dark]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#ccc;--field:#fff}#head,#bottom,#update,#toast,.crumb{display:none!important}body{background:#fff}
+@media print{.acts,.np,.tools,.chipsf,.range,.lbar .btn,.go,#hist,#viewer,.fhead .ib,.info,.crumb,.prs .go,[data-fup]{display:none!important}.fgrid,.dl{grid-template-columns:repeat(2,minmax(0,1fr))!important}.panel,.recs a,.prs{break-inside:avoid}.av{print-color-adjust:exact}:root,:root[data-theme=dark]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#ccc;--field:#fff}#head,#bottom,#update,#toast,.crumb{display:none!important}body{background:#fff}
   .gate>:not(.keycard){display:none}.gate,.panel{border:0;box-shadow:none}.keycard .pr{display:block}body:has(.keycard) .banner{display:none}}

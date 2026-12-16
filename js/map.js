@@ -10,7 +10,7 @@ export const GROUPS=[
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[
   s('stages','🧱','المراحل','Stages',4),s('workers','👷','المعلمين والموردين','Contractors & suppliers',4),s('deals','🤝','الاتفاقيات','Agreements',4),s('materials','📦','المواد','Materials',4)]},
  {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],short:['الأشخاص','People'],items:[
-  s('all','👤','كل الأشخاص','All people',1),s('tree','🌲','شجرة العائلة','Family tree',4),s('parties','📇','كشوف الجهات','Statements',4),s('events','🎉','المناسبات','Occasions',4),s('trips','✈️','السفرات','Trips',4),s('deaths','🕊️','سجل الوفيات','Memorial record',4)]},
+  s('all','👤','كل الأشخاص','All people',1,'person'),s('marriages','💍','الزواج','Marriages',1,'marriage'),s('tree','🌲','شجرة العائلة','Family tree',4),s('parties','📇','كشوف الجهات','Statements',4),s('events','🎉','المناسبات','Occasions',4),s('trips','✈️','السفرات','Trips',4),s('deaths','🕊️','سجل الوفيات','Memorial record',4)]},
  {id:'docs',icon:'📄',name:['الوثائق','Documents'],items:[
   s('papers','🪪','الوثائق الشخصية','Personal papers',4),s('archive','🗄️','الأرشيف','Archive',4),s('will','🖋️','الوصية والطوارئ','Will & emergency',4)]},
  {id:'reports',icon:'📊',name:['التقارير','Reports'],items:[

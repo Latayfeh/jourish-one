@@ -1,7 +1,8 @@
 /* شاشة الإدخال الموحّدة. كل الشاشات بتنبني من وصفها بـ kinds.js.
    المسودة: كل كتابة بتنحفظ مشفّرة على الجهاز خلال ثلث ثانية، وبترجع لحالها لما تفتح نفس الشاشة. */
 import {KINDS,fieldsOf} from './kinds.js';
-import {TYPES,Bad,west,options,labelOf,canAdd,addItem,chips,items,itemName,isEmpty} from './fields.js';
+import {TYPES,Bad,west,options,labelOf,canAdd,addItem,chips,items,itemName,isEmpty,titleOf} from './fields.js';
+import {check as checkRec,after,isAncestor,fullName} from './people.js';
 import {flip} from './keys.js';
 import * as data from './data.js';
 import {newId} from './crypto.js';
@@ -11,21 +12,29 @@ import {ago} from './fmt.js';
 import {tiles,paintThumbs,openViewer,isViewing} from './viewer.js';
 import {$,esc,norm,toast,ask,actions} from './ui.js';
 let S=null,timer,queue=Promise.resolve();
+/* ret: شاشة بتستنى شخص جديد · pre: قيم أولية · give: الشخص اللي انضاف */
+const ret=new Map(),pre=new Map(),give=new Map();
+let hop=false;
+/* انتقال لإضافة شخص مش خروج من الشاشة */
+export const hopping=()=>{const h=hop;hop=false;return h};
 const J=JSON.stringify,fid=f=>'f_'+f,go=h=>{location.hash=h};
 const visible=f=>!S.F[f].when||S.F[f].when(S.raw);
 const changed=f=>J(S.raw[f])!==S.orig[f];
 export const dirty=()=>!!S&&Object.keys(S.F).some(f=>changed(f)||S.loose[f]);
-function open(kind,id,copy){
-  const key=kind+'|'+(copy?'new':id||'new'),way=key+(copy?id:'');if(S?.way===way)return true;
+function open(kind,id,copy,tok=''){
+  const key=kind+'|'+(copy?'new':id||'new')+(tok?'|'+tok:''),way=key+(copy?id:'');if(S?.way===way)return true;
   flush();const F=fieldsOf(kind),rec=id?data.get(kind,id):null;if(id&&(!rec||rec._del))return false;
-  S={kind,key,way,F,id:copy?null:id,raw:{},orig:{},base:{},err:{},loose:{},en:{},from:0,enc:data.draftKey(kind)};
+  const links=Object.fromEntries(tok.split(',').map(x=>{const i=x.indexOf(':');return [x.slice(0,i),x.slice(i+1)]}).filter(([f,v])=>F[f]?.t==='person'&&data.get('person',v)));
+  S={kind,key,way,F,tok,home:Object.values(links)[0]||'',id:copy?null:id,raw:{},orig:{},base:{},err:{},loose:{},en:{},from:0,enc:data.draftKey(kind)};
   const blank={};
   for(const f in F){
     const T=TYPES[F[f].t],v=rec&&!(copy&&F[f].t==='date')?rec[f]:undefined;
-    blank[f]=T.raw(F[f].def&&!S.id?F[f].def():undefined);S.raw[f]=v===undefined?structuredClone(blank[f]):T.raw(v);
+    blank[f]=T.raw(F[f].def&&!S.id?F[f].def():undefined);S.raw[f]=v===undefined?structuredClone(blank[f]):T.raw(v);if(links[f])S.raw[f]=links[f];if(tok&&f==='roles'&&kind==='person'&&(links.fa||links.mo))S.raw[f]=['fam'];
     S.orig[f]=J(copy?blank[f]:S.raw[f]);if(S.id)S.base[f]=data.heads(kind,S.id,f);
   }
   const d=!copy&&data.draft(key);if(d){for(const f in d.raw)if(F[f])S.raw[f]=d.raw[f];Object.assign(S.loose,d.loose);if(d.base)S.base=d.base;S.from=d.t}
+  const P=pre.get(tok);if(P&&!d){for(const f in P)if(F[f])S.raw[f]=P[f];later()}
+  if(give.has(key)){const {f,v}=give.get(key);give.delete(key);S.raw[f]=v;delete S.loose[f];later()}
   if(copy)later();
   return true;
 }
@@ -41,50 +50,74 @@ export function flush(){
 }
 function mark(){const e=$('#fstate');if(!e)return;const k=dirty()?'stDraft':S.id?'stEdit':'stNew';e.textContent=t(k);e.className='badge '+k}
 /* ---- الرسم ---- */
-const label=(f,x)=>`<span class="lb"><label ${['yes','select','files'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}</span>`;
+const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}</span>`;
 const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide?'wide2':''}" data-f="${f}" ${visible(f)?'':'hidden'}>${label(f,x)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
-export function formPage(kind,id,copy){
-  const K=KINDS[kind];if(!open(kind,id,copy))return null;
+export function formPage(kind,id,copy,tok){
+  const K=KINDS[kind];if(!open(kind,id,copy,tok))return null;S.up=false;
   const secs=K.sections,title=S.id?t('editX',{x:pick(K.one)}):t('newX',{x:pick(K.one)});
   return {title,form:true,key:'',html:`<div class="fhead"><button class="ib" data-act="fBack" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></button><span class="ic">${K.icon}</span><h1>${esc(title)}</h1><span id="fstate"></span></div>
-   ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
+   ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:kind==='marriage'&&S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
    ${secs.length>1?`<div class="fsecs" role="group" aria-label="${esc(t('sections'))}">${secs.map((s,i)=>`<button data-act="fSec" data-v="${i}">${s.icon} ${esc(pick(s.n))}<span class="reddot" data-sd="${i}" hidden></span></button>`).join('')}</div>`:''}
    <form id="rec" novalidate>${secs.map((s,i)=>`<section class="panel fsec" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}</h2><div class="fgrid">${Object.keys(s.f).map(one).join('')}</div></section>`).join('')}</form>
-   <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button><button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>`}</div>`};
+   <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button><button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>${S.home||ret.has(tok)?`<button class="btn" data-act="fBack">${t(ret.has(tok)?'cancel':'laterBtn')}</button>`:''}`}</div>`};
 }
 /* بعد ما تنرسم الشاشة */
-export function mounted(){if(!S||!$('#rec'))return;mark();for(const f in S.F){kbMark(f);if(S.loose[f])looseText(f);if(S.err[f])err(f,S.err[f]);dup(f)}check();if(!S.id&&!dirty()&&matchMedia('(pointer:fine)').matches)$('#rec input')?.focus()}
+export function mounted(){if(!S||!$('#rec'))return;S.up=true;mark();show();for(const f in S.F){kbMark(f);if(S.loose[f])looseText(f);if(S.err[f])err(f,S.err[f]);dup(f)}check();if(!S.id&&!dirty()&&matchMedia('(pointer:fine)').matches)$('#rec input')?.focus()}
 export function check(){const e=$('#fnew');if(S?.id&&e)e.hidden=!Object.keys(S.F).some(f=>J(data.heads(S.kind,S.id,f))!==J(S.base[f]||[]))}
 const kbLang=f=>S.F[f].en?(S.en[f]?'':'en'):S.F[f].ar?(S.en[f]?'':'ar'):'';
 function kbMark(f){const b=$(`[data-kb="${f}"]`);if(b){b.textContent=kbLang(f)==='ar'?t('kbAr'):kbLang(f)==='en'?'EN':t('kbOff');b.classList.toggle('off',!kbLang(f))}}
 function err(f,e){S.err[f]=e;const p=$('#'+fid(f)+'_e'),i=$('#'+fid(f));if(!p)return;p.textContent=e?t(e.message,e.vars):'';i?.toggleAttribute('aria-invalid',!!e);dots()}
 function dots(){KINDS[S.kind].sections.forEach((s,i)=>{const d=$(`[data-sd="${i}"]`);if(d)d.hidden=!Object.keys(s.f).some(f=>S.err[f]&&visible(f))})}
-function dup(f){if(!S.F[f].dup)return;const w=norm(S.raw[f]),r=w&&data.list(S.kind).find(r=>r.id!==S.id&&norm(r[f])===w),p=$('#'+fid(f)+'_w');if(p)p.innerHTML=r?`⚠ ${t('dupWarn')} <a href="${KINDS[S.kind].home}/${esc(r.id)}">${esc(r[f])}</a>`:''}
-function set(f,v){S.raw[f]=v;if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);dots();dup(f);later()}
+function dup(f){
+  if(!S.F[f].dup)return;const w=norm(S.raw[f]),r=w&&data.list(S.kind).find(r=>r.id!==S.id&&norm(r[f])===w),p=$('#'+fid(f)+'_w'),full=S.kind==='person'?fullName(S.raw[f],S.raw.fa):'';if(!p)return;
+  p.innerHTML=r?`⚠ ${t('dupWarn')} <a href="${KINDS[S.kind].home}/${esc(r.id)}">${esc(r[f])}</a>${!S.id&&S.kind==='person'&&(ret.has(S.tok)||S.home)?` <button type="button" class="btn" data-fh="same:${esc(r.id)}">✓ ${t('samePut')}</button>`:''}`:full?`<button type="button" class="btn" data-fh="full">💡 ${t('makeFull',{x:esc(full)})}</button>`:'';
+}
+/* الشخص موجود أصلاً: بينربط هون بدل ما ينعمل مرة ثانية */
+async function same(id){
+  const s=S,R=ret.get(s.tok);
+  if(R){await drop(s);ret.delete(s.tok);give.set(R.key,{f:R.f,v:id});return go(R.hash)}
+  const L=Object.fromEntries(['fa','mo'].filter(f=>s.tok.includes(f+':')).map(f=>[f,s.raw[f]]).filter(x=>x[1])),r=data.get('person',id),was={};
+  for(const f in L){if(isAncestor(id,L[f]))return toast(t('cycle'));was[f]=r[f]||''}
+  if(Object.keys(L).some(f=>was[f]&&was[f]!==L[f])&&!await ask(t('otherParent',{x:titleOf('person',r)}),t('change'),t('cancel')))return;
+  try{await data.save('person',id,L)}catch(e){console.error(e);return toast(t('saveFail'))}
+  await drop(s);go(KINDS.person.home+'/'+s.home);toast(t('linkedX',{x:titleOf('person',r)}),{label:t('undo'),fn:()=>data.save('person',id,was)});
+}
+/* اسم مش موجود بحقل شخص: بتنفتح بطاقته كاملة، وبعدها بنرجع لنفس المكان */
+async function nest(f,name,d){
+  const s=S,tok='n:'+newId();delete s.loose[f];later();await flush();if(S!==s)return;
+  ret.set(tok,{hash:location.hash,key:s.key,f});pre.set(tok,{name,...(d.g?{g:d.g}:{})});hop=true;go(KINDS.person.home+'/new/'+tok);
+}
+/* أقسام كل حقولها مخفية بتختفي كمان */
+function show(){KINDS[S.kind].sections.forEach((s,i)=>{const off=!Object.keys(s.f).some(visible),a=$('#sec'+i),b=$(`.fsecs [data-v="${i}"]`);if(a)a.hidden=off;if(b)b.hidden=off})}
+function set(f,v){S.raw[f]=v;if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);if(f==='fa'&&S.F.name)dup('name');later()}
 /* ---- الحفظ ---- */
 async function save(again){
   if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));const s=S,vals={};let first=null;
   for(const f in s.F){
     if(!visible(f))continue;let e=null,v;
-    try{if(s.loose[f])throw new Bad(canAdd(s.F[f])?'looseAdd':'loosePick');v=TYPES[s.F[f].t].value(s.raw[f]);if(s.F[f].req&&isEmpty(v))throw new Bad('required')}catch(x){if(!(x instanceof Bad))throw x;e=x}
+    try{if(s.loose[f])throw new Bad(canAdd(s.F[f])?'looseAdd':'loosePick');v=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);if(s.F[f].req&&isEmpty(v))throw new Bad('required')}catch(x){if(!(x instanceof Bad))throw x;e=x}
     err(f,e);if(e){first||=f;continue}
     if(s.id?changed(f):!isEmpty(v))vals[f]=v;
   }
+  if(!first){const now={};for(const f in s.F)if(visible(f))now[f]=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);const bad=checkRec(s.kind,now,s.id);for(const f in bad){err(f,new Bad(bad[f]));first||=f}}
   if(first){const i=$('#'+fid(first));(i.matches('input,textarea,button')?i:$('button',i)).focus({preventScroll:true});i.closest('.fld').scrollIntoView({block:'center'});return toast(t('fixFields'))}
-  const id=s.id||newId(),home=KINDS[s.kind].home;s.busy=true;
+  const id=s.id||newId(),home=KINDS[s.kind].home;let A={};s.busy=true;
   try{
     const ids=Object.keys(vals).filter(f=>s.F[f].t==='files').flatMap(f=>(vals[f]||[]).map(x=>x.i));if(ids.length)await data.files().keep(ids);
     if(Object.keys(vals).length)await data.save(s.kind,id,vals,s.base);
     s.done=true;clearTimeout(timer);await queue;await data.putDraft(s.key,null,s.enc);
     for(const f in vals)if(s.F[f].t==='money'&&vals[f])data.setCoin(vals[f].c);
+    A=await after(s.kind,id,vals,!s.id).catch(e=>{console.error(e);return {}});
   }catch(e){console.error(e);s.busy=false;s.done=false;return toast(t('saveFail'))}
   if(S===s)S=null;
-  toast(t('savedX',{x:String(vals[KINDS[s.kind].title]??data.get(s.kind,id)?.[KINDS[s.kind].title]??'')}),!again&&!s.id?{label:t('addAnother'),fn:()=>go(home+'/new')}:null);
-  if(again){if(location.hash===home+'/new')data.redraw(true);else go(home+'/new')}else go(home+'/'+id);
+  const R=ret.get(s.tok),name=titleOf(s.kind,data.get(s.kind,id));pre.delete(s.tok);
+  if(R){ret.delete(s.tok);give.set(R.key,{f:R.f,v:id});hop=true;toast(t('savedX',{x:name}));return go(R.hash)}
+  toast(t('savedX',{x:name})+(A.say?' · '+t(A.say):''),!again&&!s.id&&!s.tok?{label:t('addAnother'),fn:()=>go(home+'/new')}:null);
+  if(again){if(location.hash.startsWith(home+'/new'))data.redraw(true);else go(home+'/new')}else go(A.go&&!s.tok?A.go:s.home?KINDS.person.home+'/'+s.home:home+'/'+id);
 }
 actions.fSave=()=>save(false);
 actions.fSaveNew=()=>save(true);
-actions.fBack=()=>{const h=KINDS[S.kind].home+(S.id?'/'+S.id:'');go(h)};
+actions.fBack=()=>{const k=S.tok,R=ret.get(k);if(R){hop=true;return drop(S).then(()=>{ret.delete(k);pre.delete(k);go(R.hash)})}go(S.home?KINDS.person.home+'/'+S.home:KINDS[S.kind].home+(S.id?'/'+S.id:''))};
 actions.fSec=i=>$('#sec'+i).scrollIntoView({block:'start',behavior:'smooth'});
 async function drop(s){s.done=true;await queue;await data.putDraft(s.key,null,s.enc);if(S===s)S=null}
 actions.fDrop=async()=>{const s=S;if(dirty()&&!await ask(t('dropAsk'),t('dropYes'),t('keepEdit')))return;await drop(s);s.id?go(KINDS[s.kind].home+'/'+s.id):data.redraw(true)};
@@ -95,19 +128,19 @@ actions.fClear=()=>{
 /* ---- القائمة مع البحث والإضافة ---- */
 const fieldOf=e=>e.closest?.('[data-f]')?.dataset.f;
 const coinOf=i=>i.id.endsWith('_c')&&S.F[fieldOf(i)].t==='money';
-const defOf=i=>coinOf(i)?{t:'coin'}:S.F[fieldOf(i)];
+const defOf=i=>{if(coinOf(i))return {t:'coin'};const d=S.F[fieldOf(i)];return d.t==='person'&&S.kind==='person'?{...d,not:S.id}:d};
 let cur=0,opts=[];
 function menu(i,q){
   const d=defOf(i),f=fieldOf(i),ul=$('#'+i.id+'_l'),w=norm(q);
   opts=options(d,q).filter(o=>d.t!=='tags'||!S.raw[f].includes(o.v)).slice(0,60);
-  if(canAdd(d)&&w&&!items(d.list).some(r=>[r.ar,r.en].some(x=>x&&norm(x)===w)))opts.push({add:west(q).trim()});
+  if(d.t==='person'?w:canAdd(d)&&w&&!items(d.list).some(r=>[r.ar,r.en].some(x=>x&&norm(x)===w)))opts.push({add:west(q).trim()});
   cur=Math.min(cur,Math.max(0,opts.length-1));
-  ul.innerHTML=opts.map((o,n)=>`<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add?'class="addo"':''}>${o.add?`＋ ${esc(t('addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
+  ul.innerHTML=opts.map((o,n)=>`<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add?'class="addo"':''}>${o.add?`＋ ${esc(t(d.t==='person'?'newPerson':'addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
   ul.hidden=false;i.setAttribute('aria-expanded','true');i.setAttribute('aria-activedescendant',opts.length?`${i.id}_o${cur}`:'');$('[aria-selected=true]',ul)?.scrollIntoView({block:'nearest'});
 }
 function shut(i){const ul=$('#'+i.id+'_l');if(ul&&!ul.hidden){ul.hidden=true;i.setAttribute('aria-expanded','false');i.removeAttribute('aria-activedescendant')}}
 async function choose(i,o){
-  const f=fieldOf(i),d=defOf(i);let v=o.v;if(o.add){v=newId();const s=S;await addItem(d.list,o.add,v);if(S!==s||!i.isConnected)return}
+  const f=fieldOf(i),d=defOf(i);let v=o.v;if(o.add&&d.t==='person')return nest(f,o.add,d);if(o.add){v=newId();const s=S;await addItem(d.list,o.add,v);if(S!==s||!i.isConnected)return}
   delete S.loose[f];
   if(d.t==='tags'){i.value='';if(!S.raw[f].includes(v))set(f,[...S.raw[f],v]);$('#'+fid(f)+'_t').innerHTML=chips(fid(f),d,S.raw[f]);cur=0;menu(i,'')}
   else{i.value=labelOf(d,v);set(f,coinOf(i)?{...S.raw[f],c:v}:v);shut(i)}
@@ -126,10 +159,10 @@ function settle(i){
 const filesF=()=>Object.keys(S?.F||{}).filter(f=>S.F[f].t==='files'&&visible(f));
 function redrawFiles(f){const g=$('#'+fid(f)+'_g');if(g){g.innerHTML=tiles(S.raw[f]);paintThumbs()}}
 async function addFiles(f,list){
-  const L=[...list];if(!L.length||!S)return;const s=S;let bad='';s.adding=(s.adding||0)+L.length;const all=s.adding;navigator.storage?.persist?.();
+  const L=[...list].slice(0,S?.F[f].one?1:undefined);if(!L.length||!S)return;const s=S;let bad='';s.adding=(s.adding||0)+L.length;const all=s.adding;navigator.storage?.persist?.();
   for(const x of L){
     const p=$('#'+fid(f)+'_p');if(S===s&&p)p.textContent=t('preparing',{a:all-s.adding+1,n:all});
-    try{const it=await data.addFile(s.kind,x);if(S!==s){toast(t('filesStopped'));return}set(f,[...S.raw[f],it]);redrawFiles(f);if(it.t==='file'&&/^hei[cf]$/.test(it.e))bad=t('heicNote')}
+    try{const it=await data.addFile(s.kind,x);if(S!==s){toast(t('filesStopped'));return}set(f,S.F[f].one?[it]:[...S.raw[f],it]);redrawFiles(f);if(it.t==='file'&&/^hei[cf]$/.test(it.e))bad=t('heicNote')}
     catch(e){if(S!==s)return;console.warn('files:',e?.message);bad=t(e?.kind||(e?.name==='QuotaExceededError'?'fileQuota':'fileBad'),{x:x.name||''})}
     finally{s.adding--}
   }
@@ -174,10 +207,12 @@ export function startForm(){
     e.preventDefault();i.setRangeText(x,i.selectionStart,i.selectionEnd,'end');i.dispatchEvent(new Event('input',{bubbles:true}));
   });
   on('focusin',(e,i)=>{flipped=false;if(i.matches('[role=combobox]')){cur=0;i.select();menu(i,'')}});
-  on('focusout',(e,i)=>{if(i.matches('[role=combobox]'))settle(i)});
+  on('focusout',(e,i)=>{if(S.up&&i.matches('[role=combobox]'))settle(i)}); /* up: حقل الشاشة القديمة ما بيكتب بالجديدة */
   on('pointerdown',(e,i)=>{const o=i.closest('[role=listbox]');if(o)e.preventDefault()}); /* حتى ما يضيع التركيز */
   on('click',(e,i)=>{
-    const f=fieldOf(i),o=i.closest('[data-o]'),u=i.closest('[data-untag]'),k=i.closest('[data-kb]'),b=i.closest('[data-k]'),w=i.closest('.sw'),a=i.closest('[data-fa]');
+    const f=fieldOf(i),o=i.closest('[data-o]'),u=i.closest('[data-untag]'),k=i.closest('[data-kb]'),b=i.closest('[data-k]'),w=i.closest('.sw'),a=i.closest('[data-fa]'),h=i.closest('[data-fh]'),g=i.closest('[data-flag]');
+    if(h){if(h.dataset.fh==='full'){const n=fullName(S.raw.name,S.raw.fa);if(n){$('#f_name').value=n;set('name',n)}return}return same(h.dataset.fh.slice(5))}
+    if(g){const k=g.dataset.flag,on=!S.raw[f].includes(k);set(f,on?[...S.raw[f],k]:S.raw[f].filter(x=>x!==k));return g.setAttribute('aria-pressed',on)}
     if(a)return fileOp(f,a.dataset.fa,a.closest('[data-fid]')?.dataset.fid);
     if(o)choose($('[role=combobox]',o.closest('.combo')),opts[o.dataset.o]);
     else if(u){set(f,S.raw[f].filter(x=>x!==u.dataset.untag));$('#'+fid(f)+'_t').innerHTML=chips(fid(f),S.F[f],S.raw[f]);$('#'+fid(f)).focus()}
@@ -196,7 +231,7 @@ export function startForm(){
     if(e.key==='Backspace'&&i.matches('[role=combobox]')&&!i.value&&defOf(i).t==='tags'){const f=fieldOf(i);if(S.raw[f].length){set(f,S.raw[f].slice(0,-1));$('#'+fid(f)+'_t').innerHTML=chips(fid(f),S.F[f],S.raw[f]);menu(i,'')}return}
     if(e.key==='Enter'&&i.matches('#rec input')){
       e.preventDefault();if(cb&&opts.length&&(i.value.trim()||cur)&&(S.loose[fieldOf(i)]||cur))return choose(i,opts[cur]);
-      const L=[...document.querySelectorAll('#rec input:not([type=file]),#rec textarea,#rec .sw,#rec .seg')].filter(x=>x.offsetParent),n=L[L.indexOf(i)+1];n?(n.matches('.seg')?$('button',n):n).focus():$('[data-act=fSave]').focus();
+      const L=[...document.querySelectorAll('#rec input:not([type=file]):not([data-ft]),#rec textarea,#rec .sw,#rec .seg')].filter(x=>x.offsetParent),n=L[L.indexOf(i)+1];n?(n.matches('.seg')?$('button',n):n).focus():$('[data-act=fSave]').focus();
     }
   });
   addEventListener('pagehide',()=>flush());

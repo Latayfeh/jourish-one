@@ -1,0 +1,58 @@
+/* الإعدادات ← القوائم: الأقسام والبنود، الوسوم، المهن، صلة القرابة، الدول، العملات */
+import * as data from './data.js';
+import {item,itemName,items,allCodes,west} from './fields.js';
+import {newId} from './crypto.js';
+import {t,pick} from './i18n.js';
+import {$,esc,norm,toast,ask,actions,forms} from './ui.js';
+const TABS=[['cat','🗂️','lCats'],['noteTag','🏷️','lTags'],['trade','🔧','lTrades'],['rel','👪','lRels'],['country','🌍','lCountries'],['coin','💱','lCoins']],CODE=['country','coin'];
+let tab='cat',arc=false,D=null;
+const TYPE={out:'tOut',in:'tIn',both:'tBoth'};
+function row(r,U,i,n){
+  const c=CODE.includes(r.list),u=U.get(r.id)||0,id=esc(r.id),x=itemName(r);
+  return `<li><span class="tx"><b><bdi>${esc(x)}</bdi></b><small>${c?esc(r.code):r.ar&&r.en?esc(pick([r.en,r.ar])):`<span class="late">${t(r.ar?'noEn':'noAr')}</span>`}${r.type?' · '+t(TYPE[r.type]):''}${u?' · '+t('usedN',{n:u}):''}</small></span>${arc?`<button class="btn" data-act="lArc" data-v="${id}">↩ ${t('restoreIt')}</button>`:`<button class="ib" data-act="lUp" data-v="${id}" aria-label="${esc(t('up',{x}))}" ${i?'':'disabled'}>↑</button><button class="ib" data-act="lDown" data-v="${id}" aria-label="${esc(t('down',{x}))}" ${i<n-1?'':'disabled'}>↓</button>${c?'':`<button class="ib" data-act="lEdit" data-v="${id}" aria-label="${esc(t('edit')+' '+x)}">✏️</button>`}${u||r.seed||c?`<button class="ib" data-act="lArc" data-v="${id}" aria-label="${esc(t('archive')+' '+x)}" title="${esc(t('archive'))}">🗄️</button>`:`<button class="ib" data-act="lDel" data-v="${id}" aria-label="${esc(t('del')+' '+x)}" title="${esc(t('del'))}">🗑</button>`}`}</li>`;
+}
+const group=(list,cat)=>items(list,arc).filter(r=>!cat||r.cat===cat);
+const rows=(L,U)=>L.length?`<ul class="lst">${L.map((r,i)=>row(r,U,i,L.length)).join('')}</ul>`:`<p class="none">${t(arc?'noneArc':'noneYet')}</p>`;
+export function listsBody(){
+  const U=data.uses();let b;
+  if(tab==='cat'&&!arc){
+    const C=group('cat');
+    b=(C.length?C.map((c,i)=>{const I=group('item',c.id);return `<details class="panel" id="c_${esc(c.id)}"><summary><i>🗂️</i><b>${esc(itemName(c))} <small class="mut">${t('nItems',{n:I.length})}</small></b><span class="chev" aria-hidden="true"></span></summary><ul class="lst top">${row(c,U,i,C.length)}</ul>${I.length?rows(I,U):''}<button class="btn" data-act="lAdd" data-v="item:${esc(c.id)}">＋ ${t('addItem')}</button></details>`}).join(''):`<p class="none">${t('noCats')}</p>`);
+  }else b=`<section class="panel">${tab==='cat'?rows([...group('cat'),...group('item')],U):rows(group(tab),U)}</section>`;
+  const add=arc?'':CODE.includes(tab)?`<div class="f"><label for="lnew">${t(tab==='country'?'addCountry':'addCoin')}</label><select id="lnew" data-change="lCode"><option value="">${t('choose')}</option>${allCodes(tab).filter(x=>!items(tab).some(r=>r.code===x.v)).map(x=>`<option value="${x.v}">${esc(x.l)}${tab==='coin'?' · '+x.v:''}</option>`).join('')}</select></div>`:`<button class="btn p" data-act="lAdd" data-v="${tab}">＋ ${t(tab==='cat'?'addCat':'addOne')}</button>`;
+  return {key:'lists',live:true,html:`<div class="seg ltabs" role="group" aria-label="${esc(t('sections'))}">${TABS.map(([k,i,n])=>`<button data-act="lTab" data-v="${k}" aria-pressed="${k===tab}">${i} ${t(n)}</button>`).join('')}</div><p class="mut">${t(CODE.includes(tab)?'lCodeNote':'lNote')}</p><div class="tools">${add}<button class="btn" data-act="lShowArc" aria-pressed="${arc}">🗄️ ${t('archived')}</button></div>${b}`};
+}
+actions.lTab=k=>{tab=k;arc=false;data.redraw()};
+actions.lShowArc=()=>{arc=!arc;data.redraw()};
+const safe=f=>async v=>{try{await f(v)}catch(e){console.error(e);toast(t('saveFail'))}};
+/* سجل جاهز (seed) لسا مش محفوظ: بينحفظ كامل أول مرة */
+const base=r=>r.seed&&!data.get('list',r.id)?{list:r.list,...(r.code?{code:r.code}:{ar:r.ar,en:r.en})}:{};
+actions.lArc=safe(async id=>{const r=item(id),a=!r._arc;await data.save('list',id,{...base(r),_arc:a});toast(t(a?'archivedNow':'unarchivedNow'),{label:t('undo'),fn:()=>data.save('list',id,{_arc:!a})})});
+actions.lDel=safe(async id=>{if(data.uses().get(id))return toast(t('lockedDel'));if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove('list',id);toast(t('deleted'),{label:t('undo'),fn:()=>data.save('list',id,{_del:false})})});
+const move=d=>safe(async id=>{const r=item(id),L=group(r.list,r.list==='item'?r.cat:''),i=L.findIndex(x=>x.id===id),j=i+d;if(!L[j])return;[L[i],L[j]]=[L[j],L[i]];await data.saveAll(L.map((x,n)=>x.o===n?null:['list',x.id,{...base(x),o:n}]).filter(Boolean))});
+actions.lUp=move(-1);actions.lDown=move(1);
+export const addCode=safe(async i=>{const v=i.value,k=tab;if(!v)return;const id=k[0]+(k==='coin'?'m':'c')+'-'+v;await data.save('list',id,{list:k,code:v,_arc:false,o:items(k).length});toast(t('savedX',{x:itemName(item(id))}))});
+/* ---- إضافة وتعديل ---- */
+function open(d){
+  D=d;const r=d.r||{},c=d.list==='item'?item(d.cat):null,el=$('#dlg'),f=(k,n,dir)=>`<div class="f"><label for="l_${k}">${t(n)}</label><input id="l_${k}" dir="${dir}" autocomplete="off" maxlength="80" value="${esc(r[k]||'')}"></div>`;
+  el.className='edit';const h=t(d.r?'edit':d.list==='item'?'addItem':d.list==='cat'?'addCat':'addOne')+(c?' · '+itemName(c):'');el.setAttribute('aria-label',h);
+  el.innerHTML=`<div class="dh"><b>${esc(h)}</b><button class="ib" type="button" data-act="lClose" aria-label="${esc(t('close'))}">✕</button></div><form data-form="listEdit" novalidate>${f('ar','nameAr','rtl')}${f('en','nameEn','ltr')}${['cat','item'].includes(d.list)?`<div class="f"><label for="l_type">${t('itemType')}</label><select id="l_type">${Object.entries(TYPE).map(([k,n])=>`<option value="${k}" ${(r.type||c?.type||'out')===k?'selected':''}>${t(n)}</option>`).join('')}</select></div>`:''}<p class="err" id="l_err" role="alert"></p><div class="row"><button class="btn p">💾 ${t('save')}</button>${d.r?'':`<button class="btn" type="button" data-act="lMore">${t('saveNew')}</button>`}</div></form>`;
+  if(!el.open)el.showModal();$('#l_ar').focus();
+}
+const read=()=>({ar:west($('#l_ar').value).trim().replace(/\s+/g,' '),en:west($('#l_en').value).trim().replace(/\s+/g,' '),...($('#l_type')?{type:$('#l_type').value}:{})});
+const typed=()=>{const v=read(),r=D?.r||{};return v.ar!==(r.ar||'')||v.en!==(r.en||'')};
+async function store(again){
+  const v=read(),d=D,bad=k=>{$('#l_err').textContent=t(k)};
+  if(!v.ar&&!v.en)return bad('nameOne');
+  const same=items(d.list).concat(items(d.list,true)).find(r=>r.id!==d.r?.id&&(d.list!=='item'||r.cat===d.cat)&&[r.ar,r.en].some(x=>x&&[v.ar,v.en].some(y=>y&&norm(x)===norm(y))));
+  if(same)return bad(same._arc?'nameArc':'nameDup');
+  try{await data.save('list',d.r?.id||newId(),{...(d.r?base(d.r):{list:d.list,o:group(d.list,d.cat).length,...(d.cat?{cat:d.cat}:{})}),...v})}catch(e){console.error(e);return bad('saveFail')}
+  toast(t('savedX',{x:pick([v.ar||v.en,v.en||v.ar])}));if(d.cat){const e=document.getElementById('c_'+d.cat);if(e)e.open=true}
+  if(again)open({list:d.list,cat:d.cat});else{D=null;$('#dlg').close()}
+}
+forms.listEdit=()=>store(false);actions.lMore=()=>store(true);
+actions.lAdd=v=>{const [list,cat]=v.split(':');open({list,cat})};
+actions.lEdit=id=>{const r=item(id);open({list:r.list,cat:r.cat,r})};
+/* ما بتتسكّر بالغلط وفيها كتابة: أول مرة بتنبّه */
+export const mayClose=()=>{if($('#dlg').className!=='edit'||!D||!typed()||D.warned)return true;D.warned=true;$('#l_err').textContent=t('closeTwice');return false};
+actions.lClose=()=>{if(mayClose())$('#dlg').close()};
