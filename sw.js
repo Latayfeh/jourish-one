@@ -1,5 +1,5 @@
 /* أداة النشر Tools/release.py بتكتب VERSION وFILES. لا تعدّلهم بالإيد. */
-const VERSION='1.3.0';
+const VERSION='1.3.1';
 const FILES=["./", "css/app.css", "img/icon-192.png", "img/icon-512.png", "js/auth.js", "js/crypto.js", "js/data.js", "js/db.js", "js/dbx.js", "js/i18n.js", "js/log.js", "js/main.js", "js/map.js", "js/pages.js", "js/passkey.js", "js/prefs.js", "js/search.js", "js/sync.js", "js/syncui.js", "js/ui.js", "js/update.js", "js/vault.js", "js/version.js", "manifest.webmanifest"];
 const NAME='j1-'+VERSION;
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));

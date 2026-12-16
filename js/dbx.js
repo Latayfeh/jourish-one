@@ -1,7 +1,7 @@
 /* Dropbox: مجلد التطبيق بس. KEY عام مش سري (الدخول بطريقة PKCE). */
 import {rand,b64} from './crypto.js';
 import * as db from './db.js';
-export const API={key:'',login:'https://www.dropbox.com/oauth2/authorize',rpc:'https://api.dropboxapi.com',content:'https://content.dropboxapi.com',go:u=>location.assign(u)};
+export const API={key:'9f8cky5bnu9lc8l',login:'https://www.dropbox.com/oauth2/authorize',rpc:'https://api.dropboxapi.com',content:'https://content.dropboxapi.com',go:u=>location.assign(u)};
 export class DbxError extends Error{constructor(kind,info=''){super(kind+' '+info);this.kind=kind}}
 let rt=null,at=null,exp=0;
 const url64=b=>b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),here=()=>location.origin+location.pathname.replace(/index\.html$/,''),PK='j1.pkce',wait=ms=>new Promise(r=>setTimeout(r,ms));
