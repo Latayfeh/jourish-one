@@ -1,8 +1,11 @@
 /* الفتح بدون نت + التحديث: النسخة الجديدة بتستنى لحد ما تكبس «حدّث هلأ» */
 import {t} from './i18n.js';
 import {$,toast,actions} from './ui.js';
-let reg,wait;
-function ready(w){wait=w;$('#update').innerHTML=`<span>${t('newVersion')}</span><button class="btn p" data-act="updateNow">${t('updateNow')}</button>`}
+import {isOpen} from './vault.js';
+let reg,wait,last=0;
+/* على شاشة الدخول وما في إشي مكتوب: التحديث لحاله بدون سؤال */
+const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&!p.value&&$('#bioBtn')?.dataset.s!=='wait'};
+function ready(w){wait=w;if(idle())return actions.updateNow();$('#update').innerHTML=`<span>${t('newVersion')}</span><button class="btn p" data-act="updateNow">${t('updateNow')}</button>`}
 function watch(w){w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ready(w)})}
 actions.updateNow=()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});wait?.postMessage('go')};
 actions.checkUpdate=async()=>{
@@ -15,6 +18,9 @@ export async function startUpdates(){
     reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
     if(reg.waiting&&navigator.serviceWorker.controller)ready(reg.waiting);
     watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
+    /* الموقع المفتوح بيشيّك كل ما ترجعله، وكل نص ساعة */
+    const look=()=>{if(document.hidden||Date.now()-last<60000)return;last=Date.now();if(wait){if(idle())actions.updateNow();return}reg.update().catch(()=>{})};
+    last=Date.now();document.addEventListener('visibilitychange',look);addEventListener('focus',look);addEventListener('online',look);setInterval(look,1800000);
     navigator.serviceWorker.ready.then(()=>{const e=$('#off');if(e)e.textContent=t('offlineOk')});
   }catch{}
 }
