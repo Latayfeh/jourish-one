@@ -8,7 +8,7 @@ const url64=b=>b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),he
 export const ready=()=>!!API.key;
 export const linked=()=>!!rt;
 export async function load(){rt=(await db.get('dbx'))?.rt||null}
-async function net(u,o){try{return await fetch(u,{...o,signal:AbortSignal.timeout(90000)})}catch(e){throw new DbxError('offline',e?.name)}}
+async function net(u,o,size=0){try{return await fetch(u,{...o,signal:AbortSignal.timeout(90000+size/20)})}catch(e){throw new DbxError('offline',e?.name)}}
 export async function connect(){
   const ver=url64(rand(48)),st=url64(rand(16)),ch=url64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
   localStorage.setItem(PK,JSON.stringify({ver,st,t:Date.now()}));
@@ -40,7 +40,7 @@ export async function unlink(){
 }
 async function call(base,path,headers,body){
   for(let n=0;;n++){
-    const r=await net(base+path,{method:'POST',headers:{Authorization:'Bearer '+await token(),...headers},body});
+    const r=await net(base+path,{method:'POST',headers:{Authorization:'Bearer '+await token(),...headers},body},body?.size);
     if(r.ok)return r;
     if(r.status===401&&!n){at=null;continue}
     if((r.status===429||r.status>=500)&&n<3){await wait(Math.min(30,+r.headers.get('retry-after')||2**n)*1000);continue}
@@ -56,6 +56,7 @@ export async function list(cursor){
   return {cursor:j.cursor,entries:L.filter(e=>e['.tag']!=='folder').map(e=>({gone:e['.tag']==='deleted',path:e.path_lower,rev:e.rev,size:e.size}))};
 }
 export async function download(path){const r=await call(API.content,'/2/files/download',{'Dropbox-API-Arg':JSON.stringify({path})});let m={};try{m=JSON.parse(r.headers.get('dropbox-api-result'))||{}}catch{}return {text:await r.text(),rev:m.rev}}
+export async function downloadBin(path){const r=await call(API.content,'/2/files/download',{'Dropbox-API-Arg':JSON.stringify({path})},new Blob([],{type:'application/octet-stream'}));try{return new Uint8Array(await r.arrayBuffer())}catch(e){throw new DbxError('offline',e?.name)}}
 /* rev: نص = بس إذا ما تغيّر الملف، وفاضي = ملف جديد */
 export async function upload(path,text,rev){const r=await call(API.content,'/2/files/upload',{'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path,mode:rev?{'.tag':'update',update:rev}:'add',autorename:false,mute:true})},new Blob([text]));return r.json()}
 export const remove=path=>rpc('/2/files/delete_v2',{path});

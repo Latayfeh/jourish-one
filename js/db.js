@@ -1,10 +1,10 @@
 /* تخزين الجهاز (IndexedDB). البيانات فيه مشفّرة.
-   kv = إعدادات وحساب · batches = دفعات التعديلات (key = جهاز/رقم) · pend = تعديلات لسا ما انجمعت بدفعة */
-const ALL=['kv','batches','pend'];
+   kv = إعدادات وحساب · batches = دفعات التعديلات (key = جهاز/رقم) · pend = تعديلات لسا ما انجمعت بدفعة · files = المرفقات المشفّرة · fmeta = حالة كل مرفق */
+const ALL=['kv','batches','pend','files','fmeta'];
 export function make(name){
   let p;
   const open=()=>p||=new Promise((ok,no)=>{
-    const r=indexedDB.open(name,2);
+    const r=indexedDB.open(name,3);
     r.onupgradeneeded=()=>{for(const s of ALL)if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s)};
     r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();p=null};ok(r.result)};
     r.onerror=()=>{p=null;no(r.error)};

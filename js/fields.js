@@ -4,6 +4,7 @@ import {t,pick} from './i18n.js';
 import {prefs} from './prefs.js';
 import {esc,norm} from './ui.js';
 import * as data from './data.js';
+import {filesField} from './viewer.js';
 export class Bad extends Error{constructor(k,v){super(k);this.vars=v}}
 export const west=s=>String(s??'').replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0).replace(/\u066B/g,'.').replace(/\u066C/g,'');
 const loc=()=>prefs.lang==='ar'?'ar':'en',names={};
@@ -43,6 +44,7 @@ const inp=(id,f,v,a='')=>`<input id="${id}" value="${esc(v)}" ${a}>`,id0=x=>x;
 const combo=(id,f,v)=>`<div class="combo"><input id="${id}" role="combobox" aria-expanded="false" aria-controls="${id}_l" aria-autocomplete="list" autocomplete="off" spellcheck="false" value="${esc(labelOf(f,v))}" placeholder="${esc(t(canAdd(f)?'pickOrAdd':'pickSearch'))}"><ul id="${id}_l" role="listbox" hidden></ul></div>`;
 const text={raw:v=>v??'',value:r=>west(r).trim(),show:id0};
 export const TYPES={
+  files:{raw:v=>(v||[]).map(x=>({...x})),html:filesField,value:r=>r.length?r.map(x=>({...x,n:west(x.n).trim()})):'',show:v=>t('nFiles',{n:v.length})+(v.some(x=>x.n)?': '+v.filter(x=>x.n).map(x=>x.n).join(t('comma')):'')},
   text:{...text,html:(id,f,v)=>inp(id,f,v,'autocomplete="off" dir="auto"')},
   long:{...text,html:(id,f,v)=>`<textarea id="${id}" rows="5" dir="auto">${esc(v)}</textarea>`},
   email:{...text,html:(id,f,v)=>inp(id,f,v,'type="email" dir="ltr" autocomplete="off" inputmode="email"'),value:r=>{const s=r.trim();if(s&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s))throw new Bad('badEmail');return s}},

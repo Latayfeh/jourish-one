@@ -5,10 +5,15 @@ import * as V from './vault.js';
 import {Engine} from './sync.js';
 import {KINDS} from './kinds.js';
 import {sealJson,unsealJson} from './crypto.js';
-let E=null,timer,faces={},drafts=new Map(),coin='JOD',onData=()=>{},onStatus=()=>{};
+import {Files} from './files.js';
+let E=null,X=null,timer,faces={},drafts=new Map(),coin='JOD',onData=()=>{},onStatus=()=>{};
 const chan=new BroadcastChannel('j1-data');
 chan.onmessage=()=>E?.refresh();
 export const engine=()=>E;
+/* المرفقات */
+export const files=()=>X;
+export const addFile=(kind,f)=>X?X.add(f,KINDS[kind].g):Promise.reject(new Error('closed'));
+export const pending=()=>(E?.pending||0)+(X?.left||0);
 export const face=uid=>faces[uid]||'';
 export let redraw=()=>{};
 export function listen(d,s,r){onData=d;onStatus=s;redraw=r}
@@ -39,12 +44,14 @@ export async function start(){
     if(k==='saved'){soon();onStatus()}else{await syncFaces();onData()}
     chan.postMessage(k);
   }});
+  const x=X=e.files=new Files({db,dbx,keys:V.keys(),on:()=>{if(X===x)onStatus()}});
   await e.start();if(E!==e)return;
-  const D=await loadDrafts();coin=await db.get('coin')||coin;if(E!==e)return;drafts=D;e.ok=true;
+  const D=await loadDrafts();coin=await db.get('coin')||coin;if(E!==e)return;drafts=D;
+  await x.start(new Set([...D.values()].flatMap(d=>Object.values(d.raw)).flatMap(v=>Array.isArray(v)?v.map(y=>y?.i).filter(Boolean):[])));if(E!==e)return;e.ok=true;
   if(!e.log.recs.has('dev/'+e.dev))await save('dev',e.dev,{name:devName()});
   onData();onStatus();soon(0);
 }
-export function stop(){clearTimeout(timer);E?.stop();E=null;drafts=new Map()}
+export function stop(){clearTimeout(timer);E?.stop();X?.stop();E=X=null;drafts=new Map()}
 export const list=c=>E?E.log.list(c):[];
 export const deleted=c=>E?E.log.list(c,true):[];
 export const heads=(c,id,f)=>E?E.log.heads(c+'/'+id,f).map(h=>h.i):[];
@@ -62,9 +69,9 @@ export const deviceName=d=>get('dev',d)?.name||'?';
 export function status(){
   if(!dbx.linked())return 'local';
   if(!E)return 'wait';
-  if(E.busy)return 'busy';
+  if(E.busy||X?.busy)return 'busy';
   if(E.err)return E.err==='offline'?'offline':'err';
-  return E.pending||!E.last?'wait':'ok';
+  return pending()||!E.last?'wait':'ok';
 }
 for(const e of ['online','focus'])addEventListener(e,()=>soon(300));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)soon(300)});

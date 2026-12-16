@@ -55,6 +55,11 @@ export class Engine{
       try{await this.cycle();if(!this.stopped){this.err=null;this.last=Date.now();await this.db.set('last',this.last)}}
       catch(e){if(e?.kind==='reset')await this.db.del('cursor');this.err=e?.kind||(e?.message==='other'||e?.message==='tampered'?e.message:'fail');console.warn('sync:',e?.message)}
       finally{this.busy=false;this.on('status')}
+      return true;
+    }).then(async ran=>{
+      /* المرفقات بعد التعديلات وبقفل لحالها، حتى ما تأخّرهم */
+      if(!ran||this.err||!this.files||this.stopped)return;
+      await this.files.push();if(!this.stopped&&this.files.err){this.err=this.files.err;this.on('status')}
     });
   }
   alive(){if(this.stopped)throw new Error('stopped')}
@@ -72,6 +77,7 @@ export class Engine{
     }
     /* ملف انمسح من Dropbox وموجود هون: بينرفع من جديد */
     if(!cur)for(const [k,x] of have)if(x.up&&!listed.has(k))lost.add(k);
+    await this.files?.reconcile(R.entries,!cur);
     const save=(k,text,up)=>db.tx('readwrite',s=>{s('batches').put({up,text},k)});
     for(const k of lost)if(have.get(k)?.up)await save(k,have.get(k).text,0);
     if(want.size>40&&bks.size)try{const Z=JSON.parse((await dbx.download('/backups/'+[...bks].sort().at(-1)+'.json')).text);await db.tx('readwrite',s=>{for(const k in Z.batches)if(want.has(k)&&KEY.test(k)){s('batches').put({up:1,text:Z.batches[k]},k);want.delete(k)}})}catch(e){if(e?.kind==='offline'||e?.kind==='auth')throw e}

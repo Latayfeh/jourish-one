@@ -9,12 +9,13 @@ import {startAuth,leave,avatar} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';
 import {paint} from './syncui.js';
+import {paintThumbs,closeViewer,startViewer} from './viewer.js';
 import {startForm,mounted,check,close as closeForm,dirty,flush} from './form.js';
 const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
 const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria-current="page"':''}><i>${icon}</i><span>${esc(name)}</span></a>`;
 const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
-  const open=isOpen();if(!open)closeForm();document.body.classList.toggle('locked',!open);
+  const open=isOpen();if(!open){closeForm();closeViewer()}document.body.classList.toggle('locked',!open);
   $('#skip').textContent=t('skip');
   $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(me().name)}">${avatar(me())}<span class="dot" data-dot></span><span class="nm">${esc(me().name)}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
@@ -35,6 +36,7 @@ function render(moved){
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
   if(isOpen())paint();
   if(forming)mounted();
+  paintThumbs();
   if(moved){scrollTo(0,moved===true?0:moved);if(!forming||!document.activeElement?.closest('#rec'))$('#main').focus({preventScroll:true})}
   else if(fid){const e=document.getElementById(fid);e?.focus();try{e?.setSelectionRange(...sel)}catch{}}
   else if(key)[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act===key[0]&&b.dataset.v===key[1]&&!b.disabled)?.focus();
@@ -54,14 +56,15 @@ actions.more=()=>{
   d.innerHTML=`<div class="dh"><b>${t('allGroups')}</b><button class="ib" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div><div class="grid">${GROUPS.map(g=>`<a href="#/${g.id}" class="c-${g.id}" data-act="closeDlgGo" data-v="#/${g.id}"><i>${g.icon}</i><span>${esc(pick(g.name))}</span></a>`).join('')}</div>`;
   d.showModal();
 };
+new ResizeObserver(()=>document.documentElement.style.setProperty('--head',$('#head').offsetHeight+'px')).observe($('#head'));
 listen();onSystemTheme(()=>render());
 $('#skip').addEventListener('click',e=>{e.preventDefault();$('#main').focus()});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
 addEventListener('hashchange',e=>{
   leave();const old=new URL(e.oldURL).hash,now=location.hash;pos[old]=scrollY;
   if(forming&&dirty()){flush();toast(t('draftKept'))}
-  const y=old.startsWith(now+'/')&&pos[now]||true;view.arrange=false;if($('#dlg').open)$('#dlg').close();render(y)});
+  const y=old.startsWith(now+'/')&&pos[now]||true;view.arrange=false;closeViewer();if($('#dlg').open)$('#dlg').close();render(y)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();if(isOpen())openSearch()}});
 addEventListener('offline',()=>toast(t('offline')));
-data.listen(()=>{if(!isOpen())return;if(live)render();else{chrome(path()[0],!path().length);paint();if(forming)check()}},()=>{if(isOpen()){paint();if(live&&shown!==undefined&&location.hash.startsWith('#/settings/sync')&&errNow!==data.engine()?.err){errNow=data.engine()?.err;render()}}},render);startForm();
+data.listen(()=>{if(!isOpen())return;if(live)render();else{chrome(path()[0],!path().length);paint();if(forming)check()}},()=>{if(isOpen()){paint();if(live&&shown!==undefined&&location.hash.startsWith('#/settings/sync')&&errNow!==data.engine()?.err){errNow=data.engine()?.err;render()}}},render);startForm();startViewer();
 startAuth(render).catch(e=>{console.error(e);toast(t('noStorage'))}).then(()=>{render();startUpdates()});

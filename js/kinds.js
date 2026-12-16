@@ -15,7 +15,8 @@ export const KINDS={
       due:{t:'date',n:['يوم التذكير','Remind on'],req:1,def:today,when:v=>v.remind},
       time:{t:'time',n:['الساعة','Time'],when:v=>v.remind},
       repeat:{t:'select',n:['التكرار','Repeat'],when:v=>v.remind,o:[['',['مرة وحدة','Once']],['d',['كل يوم','Daily']],['w',['كل أسبوع','Weekly']],['m',['كل شهر','Monthly']]]},
-      done:{t:'yes',n:['تم','Done'],when:v=>v.remind}}}]},
+      done:{t:'yes',n:['تم','Done'],when:v=>v.remind}}},
+    {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   test:{g:'main',home:'#/settings/try',icon:'🧪',one:['تجربة','Test entry'],title:'text',filter:'cat',sections:[
     {icon:'⚙️',n:['الأساسيات','Basics'],f:{
       text:{t:'text',n:['الاسم','Name'],req:1,ar:1,dup:1},
@@ -33,7 +34,8 @@ export const KINDS={
       phone:{t:'phone',n:['الهاتف','Phone']},
       email:{t:'email',n:['الإيميل','Email']},
       en:{t:'text',n:['الاسم بالإنجليزي','Name in English'],en:1},
-      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]}
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}},
+    {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]}
 };
 export const fieldsOf=k=>Object.assign({},...(KINDS[k].sections||[]).map(s=>s.f));
 /* الموعد الجاي بعد «تم» لتذكير متكرر */
