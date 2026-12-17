@@ -23,7 +23,12 @@ function codeScreen(){
     <p class="info">${t('rkWarn')}</p><div class="row"><button class="btn" data-act="rkPrint">${t('print')}</button><button class="btn p" data-act="rkNext">${t('rkSaved')}</button></div>`);
   return gate('✍️',t('rkCheckTitle'),t('rkCheckText'),form('rkConfirm',quiz.map((n,i)=>`<div class="f"><label for="q${i}">${t('rkPart',{n:n+1})}</label><input id="q${i}" class="mono" dir="ltr" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>`).join(''),'rkConfirm')+`<button class="lk" data-act="rkBack">${t('rkShowAgain')}</button>`);
 }
-export const avatar=(u,cls='')=>{const p=data.face(u.id);return `<span class="av ${cls}" aria-hidden="true">${p?`<img src="${esc(p)}" alt="">`:esc([...u.name][0]||'?')}</span>`};
+export const avatar=(u,cls='')=>{const p=data.face(u.id);return `<span class="av ${cls}" aria-hidden="true">${p?`<img src="${esc(p)}" alt="">`:esc([...nameOf(u)][0]||'?')}</span>`};
+/* الاسم اللي بيظهر (من الإعدادات)، وإلا اسم الدخول */
+export const nameOf=u=>data.shown(u.id)||u.name;
+export const logoOf=(u,cls='')=>{const l=data.logo(u.id);return l?`<span class="lg ${cls}" aria-hidden="true"><img src="${esc(l)}" alt=""></span>`:''};
+/* الصورة والشعار جنب بعض، والاسم تحتهم */
+export const brand=(u,cls='')=>`<span class="brand ${cls}"><span class="pair">${avatar(u,cls)}${logoOf(u,cls)}</span></span>`;
 /* الشاشة اللي قبل الدخول */
 export function gatePage(){
   if(draft)return {key:quiz?'quiz':'code',title:t('rkLabel'),html:codeScreen()};
@@ -33,7 +38,7 @@ export function gatePage(){
   if(mode==='forgot')return {key:'forgot',title:t('forgot'),html:gate('🗝️',t('forgot'),t('forgotText'),form('recover',codeField('rk')+newPw(),'next')+`<button class="lk" data-act="gateMode" data-v="in">${t('backToLogin')}</button>
     <details><summary>${t('lostBoth')}</summary><p>${t('lostBothText')}</p>${form('wipe',`<div class="f"><label for="wp">${t('wipeLabel',{w:t('wipeWord')})}</label><input id="wp" autocomplete="off" required></div>`,'wipeBtn')}</details>`)};
   const me=U.find(u=>u.id===uid),fast=V.bioFor(uid),pw=form('login',`<input class="vh" tabindex="-1" aria-hidden="true" readonly autocomplete="username" value="${esc(me.name)}">`+field('pw','password'),'login')+`<button class="lk" data-act="gateMode" data-v="forgot">${t('forgot')}</button>`;
-  return {key:'in',title:t('login'),html:gate('',avatar(me,'xl')+t('hello',{x:esc(me.name)}),V.offered()?t('offered'):'',
+  return {key:'in',title:t('login'),html:gate('',brand(me,'xl')+t('hello',{x:esc(nameOf(me))}),V.offered()?t('offered'):'',
     (U.length>1?`<div class="seg">${U.map(u=>`<button data-act="pickUser" data-v="${u.id}" aria-pressed="${u.id===uid}">${esc(u.name)}</button>`).join('')}</div>`:'')+
     (fast?`<button class="bio" id="bioBtn" data-act="bioIn" aria-label="${esc(t('bioIn'))}" aria-describedby="bioSay"><span class="ring">${FP}</span></button><p class="biosay" id="bioSay" role="status">${t('bioIn')}</p><div class="orr"><span>${t('byPassword')}</span></div>${pw}`:pw)+(V.offered()?`<button class="lk" data-act="notMine">${t('notMine')}</button>`:''))};
 }
@@ -41,7 +46,7 @@ export function gatePage(){
 export function securityBody(){
   if(draft)return {key:quiz?'quiz':'code',html:codeScreen()};
   const me=V.me(),k=V.bioFor(me.id),box=(id,icon,title,body)=>`<details class="panel" id="${id}"><summary><i>${icon}</i><b>${title}</b><span class="chev" aria-hidden="true"></span></summary>${body}</details>`;
-  return {key:'sec',live:true,html:`<section class="panel"><div class="set who">${avatar(me,'lg')}<div><b>${esc(me.name)}</b><br><span class="mut">${t('roleOwner')}</span></div><label class="btn">${t(data.face(me.id)?'photoChange':'photoAdd')}<input type="file" class="vh" data-change="photo" accept="image/*"></label>${data.face(me.id)?`<button class="btn" data-act="photoOff">${t('photoOff')}</button>`:''}<span class="sp"></span><button class="btn" data-act="lock">${t('lockNow')}</button></div><p class="mut">${t('autoLock')}</p></section>`+
+  return {key:'sec',live:true,html:`<section class="panel"><div class="set who">${brand(me,'lg')}<div><b>${esc(nameOf(me))}</b><br><span class="mut">${t('roleOwner')}</span></div><label class="btn">${t(data.face(me.id)?'photoChange':'photoAdd')}<input type="file" class="vh" data-change="photo" accept="image/*"></label>${data.face(me.id)?`<button class="btn" data-act="photoOff">${t('photoOff')}</button>`:''}<label class="btn">${t(data.logo(me.id)?'logoChange':'logoAdd')}<input type="file" class="vh" data-change="logo" accept="image/*"></label>${data.logo(me.id)?`<button class="btn" data-act="logoOff">${t('photoOff')}</button>`:''}<span class="sp"></span><button class="btn" data-act="lock">${t('lockNow')}</button></div><form class="row start sname" data-form="shownName"><label for="sn">${t('shownName')}</label><input id="sn" value="${esc(data.shown(me.id))}" placeholder="${esc(me.name)}" maxlength="40"><button class="btn">${t('save')}</button></form><p class="mut">${t('autoLock')}</p></section>`+
     box('dBio',`<span class="fpi ${k?'on':''}">${FP}</span>`,t(k?'bioOn':'bioTitle'),k?`<p>${t(k==='prf'?'bioStrong':'bioSoft')}</p><button class="btn" data-act="bioOff">${t('bioOff')}</button>`:bio?`<p class="mut">${t('bioText')}</p>`+form('bio',field('bpw','password'),'bioEnable'):`<p>${t('bioNone')}</p>`)+
     box('dPw','🔑',t('pwChange'),form('pwChange',field('old','pwOld')+newPw(),'save'))+
     box('dTry','🧪',t('rkTry'),`<p class="mut">${t('rkTryText')}</p>`+form('rkTry',codeField('rt'),'rkTryBtn'))+
@@ -100,6 +105,10 @@ changes.photo=async i=>{
   }catch(e){console.warn('photo:',e?.name);toast(t('photoBad'))}
 };
 actions.photoOff=async()=>{await data.save('user',V.me().id,{photo:''})};
+/* الشعار: بيضل بشكله (ما بيتقص مربع) وبخلفية شفافة */
+changes.logo=async i=>{try{const b=await createImageBitmap(i.files[0]),s=Math.min(1,256/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);await data.save('user',V.me().id,{logo:c.toDataURL('image/png')});toast(t('photoDone'))}catch(e){console.warn('logo:',e?.name);toast(t('photoBad'))}};
+actions.logoOff=async()=>{await data.save('user',V.me().id,{logo:''})};
+forms.shownName=async f=>{await data.save('user',V.me().id,{shown:f.sn.value.trim()});toast(t('snDone'))};
 actions.peek=(id,b)=>{const i=$('#'+id),on=i.type==='password';i.type=on?'text':'password';b.setAttribute('aria-pressed',on)};
 actions.rkPrint=()=>print();
 actions.rkNext=()=>{const a=Math.floor(Math.random()*6),b=(a+1+Math.floor(Math.random()*5))%6;quiz=[a,b].sort();redraw(true)};

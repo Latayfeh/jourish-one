@@ -15,11 +15,18 @@ function rows(k){
   return data.list(k).filter(r=>!!r._arc===s.arc&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
     .sort((a,b)=>K.asc?titleOf(k,a).localeCompare(titleOf(k,b)):K.sort?String(b[K.sort]||'').localeCompare(String(a[K.sort]||''))||b._t-a._t:b._t-a._t);
 }
+/* صورة السطر: صورة الشخص، شعار الجهة أو البنك، وإلا رمز النوع */
+const TY={bank:'🏦',cash:'💵',card:'💳',cus:'💼',wallet:'👛'};
+const img=(p,cls='')=>`<span class="av pv ${cls}" aria-hidden="true"><img alt="" class="r${p.r||0}" data-th="${esc(p.i)}" data-g="${esc(p.g)}"></span>`;
+const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const b=norm(r.bank||'');return b?data.list('acct').find(x=>x.logo?.[0]&&norm(x.bank||'')===b)?.logo[0]:null};
+export function pic(k,r){if(k==='person')return r.org&&!r.photo?.[0]?`<span class="ic">🏢</span>`:face(r);
+  if(k==='acct'){const l=bankLogo(r);if(l)return img(l,'lgo');const b=(r.bank||'').trim();return b&&(r.type==='bank'||r.type==='card')?`<span class="ic bnk h${[...b].reduce((h,c)=>h+c.charCodeAt(0),0)%8}">${esc([...b.replace(new RegExp('^('+t('bankW')+')\\s*','i'),'').replace(new RegExp('^'+t('alW'),'i'),'')][0]||'🏦')}</span>`:`<span class="ic">${TY[r.type]||KINDS[k].icon}</span>`}
+  const f=Object.entries(fieldsOf(k)).find(([n,x])=>x.t==='files'&&/photo|logo|pic/.test(n)&&r[n]?.[0]);return f?img(r[f[0]][0]):`<span class="ic">${KINDS[k].icon}</span>`}
 const count=s=>[s.q,s.tag,s.from,s.to].filter(Boolean).length;
 function body(k){
   const K=KINDS[k],s=st(k),R=rows(k),F=fieldsOf(k),n=count(s),sub=K.pair?['st','date','end']:k==='person'?['nick','rel','trade','phone']:Object.keys(F).filter(f=>f!==K.title&&!['long','yes','time','files'].includes(F[f].t)),clips=r=>Object.keys(F).filter(f=>F[f].t==='files').reduce((n,f)=>n+(r[f]?.length||0),0);
   return `<div class="lbar"><b>${t('nRecords',{n:R.length})}</b><button class="btn ${n?'hot':''}" data-act="rClear" data-v="${k}" ${n?'':'disabled'}>🧹 ${t('clearFilter',{n})}</button></div>`+
-   (R.length?`<ul class="recs">${R.slice(0,s.n).map(r=>`<li><a href="${K.home}/${esc(r.id)}">${k==='person'?face(r):`<span class="ic">${K.icon}</span>`}<span class="tx"><b>${esc(titleOf(k,r))}${k==='person'&&isDead(r)?' 🕊':''}</b><small>${sub.filter(f=>!isEmpty(r[f])&&(!F[f].when||F[f].when(r))).slice(0,3).map(f=>esc(showField(F[f],r[f]))).join(' · ')}</small></span>${clips(r)?`<span class="badge" title="${esc(t('nFiles',{n:clips(r)}))}">📎 ${clips(r)}</span>`:''}${K.badge?`<span class="badge num" dir="ltr">${esc(K.badge(r))}</span>`:''}${r.remind&&!r.done?`<span class="badge ${r.due<=today()?'late':''}">⏰ ${esc(dateText(r.due||today()))}</span>`:r.remind?'<span class="badge">✓</span>':''}<b class="go" aria-hidden="true"></b></a></li>`).join('')}</ul>${R.length>s.n?`<button class="btn wide" data-act="rMore" data-v="${k}">${t('more')}</button>`:''}`
+   (R.length?`<ul class="recs">${R.slice(0,s.n).map(r=>`<li><a href="${K.home}/${esc(r.id)}">${pic(k,r)}<span class="tx"><b>${esc(titleOf(k,r))}${k==='person'&&isDead(r)?' 🕊':''}</b><small>${sub.filter(f=>!isEmpty(r[f])&&(!F[f].when||F[f].when(r))).slice(0,3).map(f=>esc(showField(F[f],r[f]))).join(' · ')}</small></span>${clips(r)?`<span class="badge" title="${esc(t('nFiles',{n:clips(r)}))}">📎 ${clips(r)}</span>`:''}${K.badge?`<span class="badge num" dir="ltr">${esc(K.badge(r))}</span>`:''}${r.remind&&!r.done?`<span class="badge ${r.due<=today()?'late':''}">⏰ ${esc(dateText(r.due||today()))}</span>`:r.remind?'<span class="badge">✓</span>':''}<b class="go" aria-hidden="true"></b></a><span class="ra np"><a class="ib" href="${K.home}/${esc(r.id)}/edit" aria-label="${esc(t('edit'))}" title="${esc(t('edit'))}">✏️</a><button class="ib" data-act="rDelL" data-v="${k}/${esc(r.id)}" aria-label="${esc(t('del'))}" title="${esc(t('del'))}">🗑</button></span></li>`).join('')}</ul>${R.length>s.n?`<button class="btn wide" data-act="rMore" data-v="${k}">${t('more')}</button>`:''}`
    :`<p class="none">${t(n?'noneFilter':s.arc?'noneArc':'noneYet')}</p>`);
 }
 export function listPage(k){
@@ -56,6 +63,8 @@ export function viewPage(k,id){
 const cut=v=>{const i=v.indexOf('/');return [v.slice(0,i),v.slice(i+1)]};
 const undoTo=(k,id,f)=>({label:t('undo'),fn:()=>data.save(k,id,f)});
 const safe=f=>async v=>{try{await f(v)}catch(e){console.error(e);toast(t('saveFail'))}};
+/* الحذف من القائمة: اللي إله حركات ما بينحذف، بينعرض أرشفته بداله */
+actions.rDelL=safe(async v=>{const [k,id]=cut(v);if(data.uses().get(id)){if(await ask(t('lockedArc'),'🗄️ '+t('archive'),t('cancel'))){await data.save(k,id,{_arc:true});toast(t('arcDone'))}return}if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove(k,id);toast(t('deleted'),undoTo(k,id,{_del:false}))});
 actions.rDel=safe(async v=>{const [k,id]=cut(v);if(data.uses().get(id))return toast(t('lockedDel'));if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove(k,id);location.hash=KINDS[k].home;toast(t('deleted'),undoTo(k,id,{_del:false}))});
 actions.rBack=safe(async v=>{const [k,id]=cut(v);await data.save(k,id,{_del:false});toast(t('restored'))});
 actions.rArchive=safe(async v=>{const [k,id]=cut(v),a=!data.get(k,id)._arc;await data.save(k,id,{_arc:a});toast(t(a?'archivedNow':'unarchivedNow'),undoTo(k,id,{_arc:!a}))});

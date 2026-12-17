@@ -15,6 +15,8 @@ export const files=()=>X;
 export const addFile=(kind,f)=>X?X.add(f,KINDS[kind].g):Promise.reject(new Error('closed'));
 export const pending=()=>(E?.pending||0)+(X?.left||0);
 export const face=uid=>faces[uid]||'';
+export const logo=uid=>faces[uid+':logo']||'';
+export const shown=uid=>faces[uid+':name']||'';
 export let redraw=()=>{};
 export function listen(d,s,r){onData=d;onStatus=s;redraw=r}
 export const ready=()=>!!E?.ok;
@@ -34,7 +36,7 @@ export const soon=(ms=1500)=>{clearTimeout(timer);timer=setTimeout(()=>E?.sync()
 const devName=()=>{const a=navigator.userAgent;return /iPhone/.test(a)?'iPhone':/iPad/.test(a)||(/Mac/.test(a)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(a)?'Android':/Windows/.test(a)?'Windows':/Mac/.test(a)?'Mac':'Linux'};
 /* صورة المستخدم: الأصل مشفّر مع البيانات، ونسخة على الجهاز لشاشة الدخول */
 async function syncFaces(){
-  let ch=false;for(const u of V.users()){const p=E?.log.get('user/'+u.id);if(p&&(p.photo||'')!==(faces[u.id]||'')){faces[u.id]=p.photo||'';ch=true}}
+  let ch=false;for(const u of V.users()){const p=E?.log.get('user/'+u.id);if(!p)continue;for(const [f,k] of [['photo',u.id],['logo',u.id+':logo'],['shown',u.id+':name']])if((p[f]||'')!==(faces[k]||'')){faces[k]=p[f]||'';ch=true}}
   if(ch)await db.set('faces',faces);
 }
 /* شغلات بتنعمل مرة بعد الفتح (تصليح بيانات قديمة…) */

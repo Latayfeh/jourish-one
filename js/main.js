@@ -10,7 +10,7 @@ import './money.js';
 import './fx.js';
 import './assets.js';
 import './papers.js';
-import {startAuth,leave,avatar} from './auth.js';
+import {startAuth,leave,brand,nameOf} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';
 import {paint} from './syncui.js';
@@ -24,7 +24,7 @@ const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
   const open=isOpen();if(!open){closeForm();closeViewer();closeImport()}document.body.classList.toggle('locked',!open);
   $('#skip').textContent=t('skip');
-  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(me().name)}">${avatar(me())}<span class="dot" data-dot></span><span class="nm">${esc(me().name)}</span></a>`:''}`;
+  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(nameOf(me()))}">${brand(me())}<span class="dot" data-dot></span><span class="nm">${esc(nameOf(me()))}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
   const g=$('#groups');g.setAttribute('role','navigation');g.setAttribute('aria-label',t('mainMenu'));
   g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.name))).join('');
@@ -43,11 +43,21 @@ function render(moved){
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
   if(isOpen())paint();
   if(forming)mounted();
-  paintThumbs();
+  paintThumbs();fold();
   if(moved){scrollTo(0,moved===true?0:moved);if(!forming||!document.activeElement?.closest('#rec'))$('#main').focus({preventScroll:true})}
   else if(fid){const e=document.getElementById(fid);e?.focus();try{e?.setSelectionRange(...sel)}catch{}}
   else if(key)[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act===key[0]&&b.dataset.v===key[1]&&!b.disabled)?.focus();
 }
+/* طي الأقسام: كل قسم عنوانه بيفتح ويسكّر، وزر افتح/سكّر الكل. الحالة محفوظة لكل صفحة */
+const FK='j1.fold',fs=()=>{try{return JSON.parse(localStorage.getItem(FK))||{}}catch{return {}}};
+function fold(){if(forming)return;const P=[...document.querySelectorAll('#main section.panel')].filter(s=>!s.classList.contains('gate')&&s.querySelector(':scope>h2'));if(P.length<2)return;
+  const S=fs(),pg=location.hash.split('/').slice(0,3).join('/');
+  P.forEach((s,i)=>{const h=s.querySelector(':scope>h2'),k=pg+'|'+h.textContent.replace(/[\d,.()]+/g,'').trim(),o=k in S?S[k]:(P.length<3||i===0);s.dataset.fk=k;s.classList.add('fold');s.classList.toggle('shut',!o);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',o)});
+  const b=document.createElement('div');b.className='foldbar np';b.innerHTML=`<button class="btn sm" data-act="foldAll" data-v="1">▾ ${t('openAll')}</button><button class="btn sm" data-act="foldAll" data-v="">▸ ${t('closeAll')}</button>`;P[0].before(b)}
+function setFold(s,o){s.classList.toggle('shut',!o);s.querySelector(':scope>h2').setAttribute('aria-expanded',o);const S=fs();S[s.dataset.fk]=o;localStorage.setItem(FK,JSON.stringify(S))}
+actions.foldAll=v=>document.querySelectorAll('#main section.fold').forEach(s=>setFold(s,!!v));
+const foldHit=e=>{const h=e.target.closest('#main section.fold>h2');if(!h||e.target.closest('a,button,input,select,label'))return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();const s=h.parentElement;setFold(s,s.classList.contains('shut'))};
+document.addEventListener('click',foldHit);document.addEventListener('keydown',foldHit);
 actions.lang=()=>{setPref('lang',prefs.lang==='ar'?'en':'ar');render()};
 actions.dark=()=>{setPref('theme',isDark()?'light':'dark');render()};
 actions.pref=v=>{const [k,x]=v.split(':');setPref(k,x);render()};
