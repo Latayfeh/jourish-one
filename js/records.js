@@ -5,6 +5,7 @@ import {head as personHead,family,face,isDead,HOME} from './people.js';
 import * as data from './data.js';
 import {when,ago} from './fmt.js';
 import {conflictBox} from './syncui.js';
+import {OLD} from './templates.js';
 import {gallery} from './viewer.js';
 import {t,pick} from './i18n.js';
 import {$,esc,norm,toast,ask,actions,changes,chime} from './ui.js';
@@ -18,7 +19,10 @@ function rows(k){
 /* صورة السطر: صورة الشخص، شعار الجهة أو البنك، وإلا رمز النوع */
 const TY={bank:'🏦',cash:'💵',card:'💳',cus:'💼',wallet:'👛'};
 const img=(p,cls='')=>`<span class="av pv ${cls}" aria-hidden="true"><img alt="" class="r${p.r||0}" data-th="${esc(p.i)}" data-g="${esc(p.g)}"></span>`;
-export const logoOf=(what,v)=>{const n=norm(v||'');return n?data.list('logo').find(x=>!x._del&&x.logo?.[0]&&(what==='country'?x.what==='country'&&x.country===v:x.what===what&&norm(x.name||'')===n))?.logo[0]:null};
+/* الاسم بدون كلمة بنك أو شركة وبدون أل التعريف، وبيتطابق إذا واحد جوّا الثاني */
+const core=v=>norm(v||'').replace(/\b(bank|co|company)\b/gi,' ').split(/[\s\-–_.,()]+/).filter(w=>w&&!OLD.orgW.test(w)).map(w=>w.replace(OLD.alW,'')).join(' ').trim();
+const same=(a,b)=>{const x=core(a),y=core(b);return !!x&&!!y&&(x===y||(' '+y+' ').includes(' '+x+' ')||(' '+x+' ').includes(' '+y+' '))};
+export const logoOf=(what,v)=>{if(!v)return null;return data.list('logo').find(x=>!x._del&&x.logo?.[0]&&(what==='country'?x.what==='country'&&x.country===v:x.what===what&&same(x.name,v)))?.logo[0]||null};
 const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const L=logoOf('bank',r.bank)||(r.type!=='bank'&&r.type!=='card'?null:logoOf('bank',r.name));if(L)return L;const b=norm(r.bank||'');return b?data.list('acct').find(x=>x.logo?.[0]&&norm(x.bank||'')===b)?.logo[0]:null};
 export function pic(k,r){if(k==='person'){if(r.photo?.[0])return face(r);const L=logoOf('org',r.name||r.full);return L?img(L,'lgo'):r.org?`<span class="ic">🏢</span>`:face(r)}
   if(k==='acct'){const l=bankLogo(r);if(l)return img(l,'lgo');const b=(r.bank||'').trim();return b&&(r.type==='bank'||r.type==='card')?`<span class="ic bnk h${[...b].reduce((h,c)=>h+c.charCodeAt(0),0)%8}">${esc([...b.replace(new RegExp('^('+t('bankW')+')\\s*','i'),'').replace(new RegExp('^'+t('alW'),'i'),'')][0]||'🏦')}</span>`:`<span class="ic">${TY[r.type]||KINDS[k].icon}</span>`}
