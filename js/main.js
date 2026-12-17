@@ -5,6 +5,7 @@ import {$,esc,toast,actions,changes,listen} from './ui.js';
 import {page,view} from './pages.js';
 import {openSearch} from './search.js';
 import {startUpdates} from './update.js';
+import {VERSION} from './version.js';
 import {startAuth,leave,avatar} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';
@@ -19,7 +20,7 @@ const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
   const open=isOpen();if(!open){closeForm();closeViewer();closeImport()}document.body.classList.toggle('locked',!open);
   $('#skip').textContent=t('skip');
-  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(me().name)}">${avatar(me())}<span class="dot" data-dot></span><span class="nm">${esc(me().name)}</span></a>`:''}`;
+  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(me().name)}">${avatar(me())}<span class="dot" data-dot></span><span class="nm">${esc(me().name)}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
   const g=$('#groups');g.setAttribute('role','navigation');g.setAttribute('aria-label',t('mainMenu'));
   g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.name))).join('');

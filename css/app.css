@@ -28,6 +28,7 @@ ul{list-style:none;margin:0;padding:0}
 #head{position:sticky;top:0;z-index:20;background:var(--bg)}
 #top{background:var(--bar);color:#fff;display:flex;gap:8px;align-items:center;padding:max(10px,env(safe-area-inset-top)) 16px 10px}
 .logo{flex:none;min-height:44px;display:flex;gap:10px;align-items:center;font-weight:700;text-decoration:none;color:#fff}
+.vchip{flex:none;font-size:.75rem;font-weight:700;color:#fff;text-decoration:none;border:1px solid rgb(255 255 255/.45);border-radius:999px;padding:2px 9px;min-height:28px;display:inline-flex;align-items:center}
 .logo b{width:40px;height:40px;border-radius:11px;background:#fff;color:#641729;display:grid;place-items:center}
 .ib{flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;min-width:44px;min-height:44px;padding:0 12px}
 .ib:hover:not(:disabled),.btn:hover{border-color:var(--mut)}
