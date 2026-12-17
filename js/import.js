@@ -80,7 +80,7 @@ async function open(files){
 forms.iPw=async()=>{
   if(!W||busy)return;const pw=$('#ipw').value,w=W,me=++run;if(!pw)return;busy=true;data.redraw();
   try{for(const x of w.olds){const old=await openOld(x.o,pw);for(const r of oldRows(old,x.o.site))w.N.rows.push({...r,key:'r'+w.N.rows.length});(w.N.pics||(w.N.pics=[])).push(...oldPics(old));w.N.later.push(...oldLater(old));w.N.files.push(x.name)}
-    if(me!==run)return;W=null;S=w.N}
+    if(me!==run)return;W=null;S=w.N;if(w.N.pics?.length){const n=await pics(w.N.pics);if(n)toast('📷 '+t('iPics',{n}))}}
   catch(e){if(me!==run)return;if(!e.key)console.error(e);w.err=e.key||'xBad';w.N.rows=w.N.rows.filter(r=>!r.old);w.N.later=w.N.later.filter(x=>!x.c);w.N.files=w.N.files.filter(f=>!w.olds.some(o=>o.name===f))}
   busy=false;data.redraw();if(W)setTimeout(()=>$('#ipw')?.focus(),50);
 };

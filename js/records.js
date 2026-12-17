@@ -18,10 +18,15 @@ function rows(k){
 /* صورة السطر: صورة الشخص، شعار الجهة أو البنك، وإلا رمز النوع */
 const TY={bank:'🏦',cash:'💵',card:'💳',cus:'💼',wallet:'👛'};
 const img=(p,cls='')=>`<span class="av pv ${cls}" aria-hidden="true"><img alt="" class="r${p.r||0}" data-th="${esc(p.i)}" data-g="${esc(p.g)}"></span>`;
-const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const b=norm(r.bank||'');return b?data.list('acct').find(x=>x.logo?.[0]&&norm(x.bank||'')===b)?.logo[0]:null};
-export function pic(k,r){if(k==='person')return r.org&&!r.photo?.[0]?`<span class="ic">🏢</span>`:face(r);
+export const logoOf=(what,v)=>{const n=norm(v||'');return n?data.list('logo').find(x=>!x._del&&x.logo?.[0]&&(what==='country'?x.what==='country'&&x.country===v:x.what===what&&norm(x.name||'')===n))?.logo[0]:null};
+const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const L=logoOf('bank',r.bank)||(r.type!=='bank'&&r.type!=='card'?null:logoOf('bank',r.name));if(L)return L;const b=norm(r.bank||'');return b?data.list('acct').find(x=>x.logo?.[0]&&norm(x.bank||'')===b)?.logo[0]:null};
+export function pic(k,r){if(k==='person'){if(r.photo?.[0])return face(r);const L=logoOf('org',r.name||r.full);return L?img(L,'lgo'):r.org?`<span class="ic">🏢</span>`:face(r)}
   if(k==='acct'){const l=bankLogo(r);if(l)return img(l,'lgo');const b=(r.bank||'').trim();return b&&(r.type==='bank'||r.type==='card')?`<span class="ic bnk h${[...b].reduce((h,c)=>h+c.charCodeAt(0),0)%8}">${esc([...b.replace(new RegExp('^('+t('bankW')+')\\s*','i'),'').replace(new RegExp('^'+t('alW'),'i'),'')][0]||'🏦')}</span>`:`<span class="ic">${TY[r.type]||KINDS[k].icon}</span>`}
   const f=Object.entries(fieldsOf(k)).find(([n,x])=>x.t==='files'&&/photo|logo|pic/.test(n)&&r[n]?.[0]);return f?img(r[f[0]][0]):`<span class="ic">${KINDS[k].icon}</span>`}
+/* تكبير الصورة لما تمرّ عليها بالماوس */
+{let Z=null;document.addEventListener('mouseover',e=>{const i=e.target.closest?.('.av img[src],.pv img[src],.thumbs img[src]');if(!i){if(Z)Z.hidden=true;return}
+  if(!Z){Z=document.createElement('img');Z.id='zoom';Z.alt='';document.body.append(Z)}Z.src=i.src;Z.className=i.className;const b=i.getBoundingClientRect(),W=260,x=Math.min(innerWidth-W-8,Math.max(8,b.left+b.width/2-W/2)),y=b.bottom+8+W>innerHeight?b.top-W-8:b.bottom+8;Z.style.left=x+'px';Z.style.top=Math.max(8,y)+'px';Z.hidden=false});
+ addEventListener('scroll',()=>{if(Z)Z.hidden=true},{passive:true})}
 const count=s=>[s.q,s.tag,s.from,s.to].filter(Boolean).length;
 function body(k){
   const K=KINDS[k],s=st(k),R=rows(k),F=fieldsOf(k),n=count(s),sub=K.pair?['st','date','end']:k==='person'?['nick','rel','trade','phone']:Object.keys(F).filter(f=>f!==K.title&&!['long','yes','time','files'].includes(F[f].t)),clips=r=>Object.keys(F).filter(f=>F[f].t==='files').reduce((n,f)=>n+(r[f]?.length||0),0);

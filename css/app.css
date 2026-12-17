@@ -457,3 +457,6 @@ table.mt{table-layout:fixed;width:100%}table.mt th,table.mt td{text-align:center
 
 .stmt .tblw{overflow-x:auto}.stmt table.st td,.stmt table.st th{font-size:.88em;white-space:nowrap}.stmt table.st td:nth-child(2){white-space:normal;min-width:12rem}
 @media print{body.pr-stmt main>*:not(.stmt),body.pr-stmt main section:not(.stmt),body.pr-stmt header,body.pr-stmt .np{display:none!important}}
+
+#zoom{position:fixed;z-index:9999;width:260px;height:260px;object-fit:contain;background:var(--card);border-radius:14px;box-shadow:0 10px 40px rgb(0 0 0/.45);border:3px solid var(--card);pointer-events:none}
+@media (hover:none){#zoom{display:none}}
