@@ -20,7 +20,7 @@ export function ask(text,yes,no){chime();return new Promise(ok=>{
   const [n,y]=d.querySelectorAll('button');n.onclick=()=>d.close();y.onclick=()=>{r=true;d.close()};
   d.addEventListener('close',()=>ok(r),{once:true});d.showModal();
 })}
-export function listen(){document.addEventListener('change',e=>{changes[e.target.dataset.change]?.(e.target)});document.addEventListener('submit',e=>{e.preventDefault();forms[e.target.dataset.form]?.(e.target)});document.addEventListener('click',e=>{
+export function listen(){document.addEventListener('change',e=>{const el=e.target;/* التاريخ وهو بينكتب: السنة بتمرّ بـ 0002، 0020… ما نحدّث الشاشة لحد ما تكمل */if(el.type==='date'&&el.value&&+el.value.slice(0,4)<1900)return;changes[el.dataset.change]?.(el)});document.addEventListener('submit',e=>{e.preventDefault();forms[e.target.dataset.form]?.(e.target)});document.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey)return;
   const b=e.target.closest('[data-act]');
   if(b&&actions[b.dataset.act]){e.preventDefault();actions[b.dataset.act](b.dataset.v,b)}

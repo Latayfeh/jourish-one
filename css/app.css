@@ -600,3 +600,4 @@ table.stmt tfoot td,table.stmt tr.tot td{font-weight:800;border-top:2px solid va
 @media print{.rpl{display:block}.rpnav{display:none}}
 @media(max-width:700px){.rpbar{grid-template-columns:1fr 1fr;gap:8px}.rpbar .fld span{font-size:12px}.rpbar select,.rpbar input{min-height:38px;padding:6px 8px;font-size:14px}.rpopts{padding:10px}.rpact{justify-content:center}}
 input[type=date]{direction:ltr;text-align:right}
+.dtx{font-variant-numeric:tabular-nums;letter-spacing:.5px}.dtx.bad{border-color:#c0392b!important;background:#fdecea}
