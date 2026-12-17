@@ -534,3 +534,5 @@ table.stmt td.num,table.stmt th.num{text-align:end;direction:ltr;white-space:now
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .rcd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);text-decoration:none;color:var(--ink);border-top:4px solid var(--pri)}
 .rcd:hover{transform:translateY(-2px)}.rcd .av,.rcd .ic{width:60px;height:60px;font-size:1.6rem}.rcd small{color:var(--mut);line-height:1.4}.rcd .num{font-weight:700}
+@media(max-width:700px){.dl{gap:0}.dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 2px;border-bottom:1px dashed var(--line)}.dl>div:last-child{border-bottom:0}.dl dt{flex:0 0 auto;max-width:45%}.dl dd{text-align:end}}
+@media(max-width:700px){.rgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.vsw button{padding:4px 8px}}
