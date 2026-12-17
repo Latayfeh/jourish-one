@@ -14,6 +14,12 @@ export async function openOld(o,pw){
 const s=x=>x==null?'':String(x).trim(),strip=x=>s(x).replace(/^[^\p{L}\p{N}]+/u,'').trim();
 /* كم سجل بالملف لسا ما إله مكان بالموقع الجديد */
 export function later(S){const L=[];for(const [k,n] of OLD.later){const v=S[k];const c=Array.isArray(v)?v.length:v&&typeof v==='object'?Object.keys(v).length:0;if(c)L.push({name:OLD.names[k]||k,n,c})}return L}
+/* صور الأشخاص بالموقع القديم (data: URL): [[oids], url] */
+export function oldPics(S){const u=x=>typeof x?.photo==='string'&&/^data:image\//.test(x.photo)?x.photo:'',L=[],TP=(S.tree||{}).p||[],TN=new Map(TP.filter(x=>x.pid).map(x=>[x.pid,x.id]));
+  for(const p of S.people||[])if(u(p))L.push([['life:p:'+p.id,...(TN.get(p.id)?['life:t:'+TN.get(p.id)]:[])],u(p)]);
+  for(const x of TP)if(u(x))L.push([['life:t:'+x.id,...(x.pid?['life:p:'+x.pid]:[])],u(x)]);
+  for(const x of S.vendors||[])if(u(x))L.push([['home:vd:'+x.id],u(x)]);
+  return L}
 export function oldRows(S,site){
   const out=[],add=(k,v,ref,extra={})=>{const id=extra.id||newId();out.push({key:k[0]+out.length,k,n:out.length+1,v,id,ref,old:true,...extra});return id};
   const people=(S.people||[]).filter(p=>p.kind!=='item'),byId=new Map(people.map(p=>[p.id,p])),used=new Set(),tagRole=t=>OLD.tags[s(t)];

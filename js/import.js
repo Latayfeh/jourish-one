@@ -2,7 +2,7 @@
 import * as data from './data.js';
 import {read} from './xlsx.js';
 import {rowsOf,plan,inverse,fieldOf,brief,dupPeople} from './plan.js';
-import {isOld,openOld,oldRows,later as oldLater} from './oldsite.js';
+import {isOld,openOld,oldRows,later as oldLater,oldPics} from './oldsite.js';
 import {balances,stockCoin,stockVal} from './money.js';
 import {decimals} from './fields.js';
 import {titleOf,peopleSub} from './fields.js';
@@ -43,7 +43,7 @@ const pickBox=()=>`<section class="panel" id="drop"><h2>⬇️ ${t('iPickTitle')
 export function importBody(){
   const r=(html,live=true)=>({key:'import',live,html});
   if(busy)return r(`<p class="none" role="status">${t('wait')}</p>`);
-  if(D)return r(`<section class="panel empty"><h2>✅ ${t(D.undone?'iUndone':'iDone')}</h2>${D.undone?'':`<p>${t('iDoneText',{a:D.a,b:D.b})}</p><p class="mut">${t('iMoveFile')}</p>${reconBox(D.recon)}${(n=>n?`<p class="info">🧹 ${t('dupFound',{n})} <button class="btn sm" data-act="dupClean">${t('dupClean')}</button></p>`:'')(dupPeople().length)}`}<div class="row">${D.undone?'':`${D.people?`<a class="btn p" href="#/people/all">👤 ${t('iPeople')}</a>`:''}${D.cats?`<a class="btn p" href="#/settings/lists">🗂️ ${t('lCats')}</a>`:''}`}<button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button>${D.undone?'':`<button class="btn" data-act="iUndo">↩ ${t('iUndo')}</button>`}</div></section>`);
+  if(D)return r(`<section class="panel empty"><h2>✅ ${t(D.undone?'iUndone':'iDone')}</h2>${D.undone?'':`<p>${t('iDoneText',{a:D.a,b:D.b})}</p>${D.pics?`<p>📷 ${t('iPics',{n:D.pics})}</p>`:''}<p class="mut">${t('iMoveFile')}</p>${reconBox(D.recon)}${(n=>n?`<p class="info">🧹 ${t('dupFound',{n})} <button class="btn sm" data-act="dupClean">${t('dupClean')}</button></p>`:'')(dupPeople().length)}`}<div class="row">${D.undone?'':`${D.people?`<a class="btn p" href="#/people/all">👤 ${t('iPeople')}</a>`:''}${D.cats?`<a class="btn p" href="#/settings/lists">🗂️ ${t('lCats')}</a>`:''}`}<button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button>${D.undone?'':`<button class="btn" data-act="iUndo">↩ ${t('iUndo')}</button>`}</div></section>`);
   if(W)return r(`<section class="panel"><h2>🔐 ${t('oldTitle')}</h2><p>${t('oldText',{x:esc(W.olds.map(x=>x.name).join(' · '))})}</p><form data-form="iPw" novalidate><div class="f"><label for="ipw">${t('oldPw')}</label><input id="ipw" type="password" autocomplete="off" dir="ltr"></div><p class="err" id="ipw_e" role="alert">${W.err?t(W.err):''}</p><div class="row start"><button class="btn p">🔓 ${t('oldOpen')}</button><button class="btn" type="button" data-act="iCancel">${t('cancel')}</button></div></form></section>`);
   if(!S)return r(pickBox());
   const p=plan(S),c=p.count,n=c.new+c.upd+(S.add?p.missing.length:0),f=S.f;
@@ -59,6 +59,11 @@ export function importBody(){
     ${secs||`<p class="none">${t('iEmpty')}</p>`}
     <div class="ibar"><span aria-live="polite">${t('iWill',{a:c.new+(S.add?p.missing.length:0),b:c.upd})}${c.ask+c.bad?' · '+t('iLeft',{n:c.ask+c.bad}):''}</span><button class="btn" data-act="iCancel">${t('cancel')}</button><button class="btn p" data-act="iSave" ${n?'':'disabled'}>💾 ${t('iSave',{n})}</button></div>`);
 }
+/* صور الموقع القديم: بتنحط للشخص اللي ما إله صورة بس */
+export async function pics(P){let n=0;const O=new Map();for(const r of data.list('person'))if(r.oid&&!r._del)O.set(r.oid,r);
+  for(const [oids,u] of P){const r=oids.map(o=>O.get(o)).find(Boolean);if(!r||r.photo?.length)continue;
+    try{const [h,d]=u.split(','),ty=h.slice(5).split(';')[0],bin=atob(d),A=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)A[i]=bin.charCodeAt(i);const b=new Blob([A],{type:ty}),it=await data.addFile('person',new File([b],'photo.'+(b.type.split('/')[1]||'jpg'),{type:b.type}));await data.files().keep([it.i]);await data.save('person',r.id,{photo:[it]});r.photo=[it];n++}catch(e){console.warn('pic:',e)}}
+  return n}
 async function open(files){
   if(busy||!files.length)return;const me=++run;busy=true;data.redraw();
   const N={rows:[],later:[],notes:[],files:[],ch:{},extra:{},add:false,f:'',more:{},types:[['out',TEXT.tOut],['in',TEXT.tIn],['both',TEXT.tBoth]]};let err='';
@@ -74,7 +79,7 @@ async function open(files){
 }
 forms.iPw=async()=>{
   if(!W||busy)return;const pw=$('#ipw').value,w=W,me=++run;if(!pw)return;busy=true;data.redraw();
-  try{for(const x of w.olds){const old=await openOld(x.o,pw);for(const r of oldRows(old,x.o.site))w.N.rows.push({...r,key:'r'+w.N.rows.length});w.N.later.push(...oldLater(old));w.N.files.push(x.name)}
+  try{for(const x of w.olds){const old=await openOld(x.o,pw);for(const r of oldRows(old,x.o.site))w.N.rows.push({...r,key:'r'+w.N.rows.length});(w.N.pics||(w.N.pics=[])).push(...oldPics(old));w.N.later.push(...oldLater(old));w.N.files.push(x.name)}
     if(me!==run)return;W=null;S=w.N}
   catch(e){if(me!==run)return;if(!e.key)console.error(e);w.err=e.key||'xBad';w.N.rows=w.N.rows.filter(r=>!r.old);w.N.later=w.N.later.filter(x=>!x.c);w.N.files=w.N.files.filter(f=>!w.olds.some(o=>o.name===f))}
   busy=false;data.redraw();if(W)setTimeout(()=>$('#ipw')?.focus(),50);
@@ -89,7 +94,7 @@ actions.iAgain=()=>{D=null;data.redraw()};
 actions.dupClean=async()=>{const L=dupPeople();if(!L.length)return;if(!await ask(t('dupAsk',{n:L.length}),'🧹 '+t('dupClean'),t('cancel')))return;await data.saveAll(L.map(id=>['person',id,{_del:true}]));toast(t('dupDone',{n:L.length}));data.redraw()};
 actions.iSave=async()=>{
   if(busy||!S)return;const p=plan(S);if(!p.writes.length)return;const back=inverse(p.writes);busy=true;const me=++run;
-  try{await data.saveAll(p.writes);if(me!==run)return;const L=p.lines.filter(o=>o.st==='new'||o.st==='upd');D={back,a:p.count.new+(S.add?p.missing.length:0),b:p.count.upd,people:L.some(o=>o.k!=='categories'),cats:L.some(o=>o.k==='categories'),recon:recon(p.lines)};S=null}
+  try{await data.saveAll(p.writes);if(me!==run)return;const L=p.lines.filter(o=>o.st==='new'||o.st==='upd');D={back,a:p.count.new+(S.add?p.missing.length:0),b:p.count.upd,people:L.some(o=>o.k!=='categories'),cats:L.some(o=>o.k==='categories'),recon:recon(p.lines)};const P=S.pics;S=null;if(P?.length)D.pics=await pics(P)}
   catch(e){console.error(e);toast(t('saveFail'))}
   if(me===run){busy=false;data.redraw();scrollTo(0,0)}
 };
