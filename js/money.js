@@ -4,6 +4,7 @@ import * as data from './data.js';
 import {moneyText,titleOf,showField,dateText} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc} from './ui.js';
+import {convert} from './fx.js';
 const A=id=>data.get('acct',id),iso=s=>'⁨'+s+'⁩';
 /* أثر الحركة: [[حساب، مبلغ بعملة الحساب]] */
 export function effect(r){
@@ -52,6 +53,18 @@ data.onStart.push(async()=>{const L=data.list('tx').filter(r=>r.oid&&r.memo&&cle
 /* اسم الحساب مع علم دولته بكل مكان */
 const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'';
 KINDS.acct.name=r=>flag(r.country)+(r.name||'?');
+/* مجموع كل بنك وكل دولة بعملة البلد (فكرة المستخدم، الدراسة 34) */
+const HOME={AE:'AED',JO:'JOD',PS:'ILS',KW:'KWD',SA:'SAR',QA:'QAR',BH:'BHD',OM:'OMR',EG:'EGP',US:'USD',TR:'TRY',GB:'GBP',LB:'USD',SY:'SYP',IQ:'IQD'};
+export function totals(){
+  const B=balances(),C=new Map();
+  for(const a of data.list('acct')){if(a._arc||a._del)continue;const cc=a.country||'',k=a.bank||a.name||'?';(C.get(cc)||C.set(cc,new Map()).get(cc)).set(k,[...((C.get(cc).get(k))||[]),a])}
+  return [...C].map(([cc,banks])=>{const cur=HOME[cc]||[...banks.values()].flat()[0].coin;let miss=false;
+    const L=[...banks].map(([bank,A])=>{let n=0;for(const a of A){const v=convert(B.get(a.id)||0,a.coin,cur);if(v===null)miss=true;else n+=v}return {bank,n,A}}).sort((x,y)=>y.n-x.n);
+    return {cc,cur,n:L.reduce((t,x)=>t+x.n,0),L,miss}}).sort((x,y)=>y.L.length-x.L.length);
+}
+const mt=(n,c)=>moneyText({n,c})+' '+c;
+KINDS.acct.head=()=>{const T=totals();if(!T.length)return '';
+  return `<section class="panel tots"><h2>🧮 ${t('totTitle')}</h2>${T.map(x=>`<details open><summary><b>${flag(x.cc)}${esc(x.cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc):'—')}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></summary><ul>${x.L.map(b=>`<li><span>🏦 ${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${esc(mt(b.n,x.cur))}</span></li>`).join('')}</ul>${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}</details>`).join('')}<p class="mut">${t('totNote')}</p></section>`};
 KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
 const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;

@@ -432,3 +432,9 @@ dialog.find{margin-top:9vh}
 .recon table{width:100%;border-collapse:collapse;font-size:.92rem}
 .recon th,.recon td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
 .recon tr.late td{background:color-mix(in srgb,#c62828 10%,transparent)}
+/* المجاميع وأسعار الصرف */
+.tots details{border-bottom:1px solid var(--line);padding:6px 0}
+.tots summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:1.05rem}
+.tots ul{list-style:none;margin:6px 0 0;padding:0 14px 0 0}
+.tots li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.fxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}

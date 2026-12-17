@@ -11,6 +11,7 @@ import {listPage,viewPage,trashPage,reminders} from './records.js';
 import {formPage} from './form.js';
 import {listsBody} from './lists.js';
 import {importBody} from './import.js';
+import {fxPage} from './fx.js';
 export const view={arrange:false};
 const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
 const tiles=g=>`<ul class="tiles">${g.items.map(s=>tile(g,s)).join('')}</ul>`;
@@ -53,6 +54,7 @@ export function page([gid,sid,extra,act,more]){
   }
   if(!s)return {title:t('notFound'),html:`<section class="panel empty"><h1>${t('notFound')}</h1><p>${t('notFoundText')}</p><a class="btn p" href="#/">${t('home')}</a></section>`};
   const title=pick(s.name);
+  if(gid==='accounts'&&sid==='rates'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+fxPage()}}
   if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};
   if(gid==='settings'&&(sid==='users'||sid==='sync'||sid==='lists'||sid==='import')){if((sid==='lists'||sid==='import')&&!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};const b=sid==='sync'?syncBody():sid==='lists'?listsBody():sid==='import'?importBody():securityBody();return {group:gid,title,key:b.key,live:b.live,html:head(g,title,s.icon)+b.html}}
   return {group:gid,title,html:head(g,title,s.icon)+`<section class="panel empty c-${gid}"><ol class="steps" aria-label="${esc(t('stageOf',{n:s.stage}))}">${[1,2,3,4,5].map(n=>`<li class="${n===s.stage?'on':''}">${n}</li>`).join('')}</ol><h2>${t('soonTitle')}</h2><p>${t('soonText',{n:s.stage})}</p></section>`};

@@ -11,7 +11,7 @@ export const SEEDS=[
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export {today};
 export const KINDS={
-  dev:{g:'main'},user:{g:'main'},list:{g:'main'},
+  dev:{g:'main'},user:{g:'main'},list:{g:'main'},fx:{g:'main'},
   note:{g:'main',home:'#/daily/notes',icon:'📝',one:['مذكرة','Note'],title:'title',person:'person',sort:'date',filter:'tags',dates:'date',sections:[
     {icon:'📝',n:['المذكرة','Note'],f:{
       title:{t:'text',n:['العنوان','Title'],req:1,ar:1,wide:1},
