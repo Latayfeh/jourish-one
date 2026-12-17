@@ -4,7 +4,7 @@ import * as data from './data.js';
 import {fieldsOf,today} from './kinds.js';
 import {TYPES,allCodes,items,west,isEmpty,showField} from './fields.js';
 import {marOf} from './people.js';
-import {SHEETS,LATER,ROLES,CC,YES,NO,EXAMPLE} from './templates.js';
+import {SHEETS,LATER,ROLES,CC,YES,NO,EXAMPLE,TREE,WORDS} from './templates.js';
 import {serial} from './xlsx.js';
 import {newId} from './crypto.js';
 import {norm} from './ui.js';
@@ -14,7 +14,7 @@ const clean=v=>west(v).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/
 export function rowsOf(sheets){
   const rows=[],later=[],notes=[];let known=0;
   for(const s of sheets){
-    const m=/^jourish:(\w+):/.exec(s.rows.get(3)?.A||'');if(!m)continue;const k=m[1];
+    const m=/^jourish:(\w+):/.exec(s.rows.get(3)?.A||'');if(!m){const T=treeRows(s,rows.length);if(T){known++;rows.push(...T)}continue}const k=m[1];
     if(!SHEETS[k]){if(LATER[k])later.push({name:s.name,n:LATER[k]});continue}
     known++;const H=Object.entries(s.rows.get(3)).filter(([c])=>c!=='A'),E=EXAMPLE[k],ec=H.find(h=>h[1]===E[0])?.[0],ex=s.rows.get(5)?.[ec];
     if(ex&&norm(ex)!==norm(E[1]))notes.push({name:s.name});
@@ -24,6 +24,27 @@ export function rowsOf(sheets){
     }
   }
   return {rows,later,notes,known};
+}
+/* شجرة العائلة من الموقع القديم ← أسطر أشخاص وزواج. ref = الربط بالسطر نفسه، مش بالاسم */
+function treeRows(s,n0){
+  const H=s.rows.get(1)||{},C={};for(const k in TREE)C[k]=Object.keys(H).find(c=>clean(H[c])===TREE[k]);if(!C.no||!C.name||!C.full||!C.fa)return null;
+  const by=new Map(),L=[],out=[],pairs=new Set(),get=(r,k)=>{const x=r[C[k]];return x===undefined?'':typeof x==='number'?x:String(x).trim()},yes=x=>norm(x)===norm(WORDS.yes);
+  for(const [n,r] of [...s.rows].sort((a,b)=>a[0]-b[0]))if(n>1&&clean(get(r,'name'))){const x={n,r,id:newId()};L.push(x);by.set(clean(get(r,'no')),x)}
+  const rel=(x,k)=>by.get(clean(get(x.r,k))),full=(x,d=0)=>{const f=clean(get(x.r,'full'));if(f)return f;const p=d<3&&rel(x,'fa');return clean(get(x.r,'name'))+(p?' '+full(p,d+1):'')},isF=x=>norm(get(x.r,'g'))===norm(WORDS.female);
+  const add=(k,x,id,v,ref)=>out.push({key:k[0]+(n0+out.length),k,n:x.n,id,v,ref,tree:true,p1904:s.p1904});
+  for(const x of L){
+    const r=x.r,v={full:full(x),g:get(r,'g'),role:WORDS.fam},fa=rel(x,'fa'),mo=rel(x,'mo'),memo=[get(r,'note')];
+    const y=k=>{const d=toDate(get(r,k),s.p1904);return d.y||+(d.d||'').slice(0,4)||''};
+    if(get(r,'dob')!=='')yes(get(r,'dobA'))?v.doby=y('dob'):v.dob=get(r,'dob');
+    if(get(r,'dod')!==''){v.alive=WORDS.no;if(yes(get(r,'dodA')))memo.push(WORDS.dodAbout+y('dod'));else v.dod=get(r,'dod')}
+    for(const k of ['pob','burial'])if(get(r,k)!=='')v[k]=get(r,k);
+    if(fa)v.fa=full(fa);if(mo)v.mo=full(mo);const m=memo.filter(Boolean).join('\n');if(m)v.note=m;
+    add('people',x,x.id,v,{fa:fa?.id,mo:mo?.id});
+  }
+  for(const x of L)for(const no of clean(get(x.r,'sp')).split(/[,\u060C\s]+/)){
+    const o=no&&by.get(no);if(!o||o===x)continue;const [h,w]=isF(x)?[o,x]:[x,o],k=h.id+w.id;if(pairs.has(k))continue;pairs.add(k);add('marriages',x,newId(),{h:full(h),w:full(w),st:WORDS.cur},{h:h.id,w:w.id});
+  }
+  return out;
 }
 /* تاريخ: رقم إكسل، أو 2026-12-25، أو 25/12/2026. السنة لحالها بترجع {y} */
 export function toDate(x,p1904){
@@ -60,7 +81,7 @@ export function plan(S){
     const date=(f,k)=>{if(x[k]===undefined)return;const d=toDate(x[k],r.p1904);if(d.y&&f==='dob'){v.doby=d.y;say(o,'iYearOnly',{x:d.y});return}if(!d.d)return say(o,'iUnread',{f,x:c(k)});if(d.d>now)return say(o,'iFuture',{f,x:d.d});v[f]=d.d};
     if(!c('full')){o.bad=true;say(o,'iNoName')}else v.name=c('full');
     if(!c('g')){o.bad=true;say(o,'iNoG')}else{use('g','g',s=>/^[mf]$/i.test(s)?s.toLowerCase():option(PF.g,s));if(!v.g)o.bad=true}
-    for(const [f,k] of [['nick','nick'],['en','en'],['pob','pob']])use(f,k,s=>s);
+    for(const [f,k] of [['nick','nick'],['en','en'],['pob','pob'],['burial','burial']])use(f,k,s=>s);
     if(x.note!==undefined)v.memo=west(x.note).trim();
     const roles=new Set();for(const w of c('role').split(/[\u060C,;+]/).map(s=>s.trim()).filter(Boolean)){const y=Object.entries(ROLES).find(([a])=>norm(a)===norm(w));y?y[1]&&roles.add(y[1]):say(o,'iUnread',{f:'roles',x:w})}
     use('ord','ord',s=>TYPES.int.value(s));use('doby','doby',s=>TYPES.year.value(s));date('dob','dob');if(v.dob){if(v.doby&&v.doby!==year({dob:v.dob}))say(o,'iYearDiff');delete v.doby}
@@ -69,14 +90,14 @@ export function plan(S){
     if(NO.some(w=>norm(w)===norm(al)))dead=true;else if(YES.some(w=>norm(w)===norm(al))){if(dead){o.bad=true;say(o,'iAliveDead')}}else if(al)say(o,'iUnread',{f:'dod',x:al});
     if(v.dod&&year(v)&&(v.dob?v.dod<v.dob:+v.dod.slice(0,4)<v.doby)){o.bad=true;say(o,'iDodBefore')}
     if(dead)roles.add('dead');if(roles.size)v.roles=PF.roles.o.map(a=>a[0]).filter(k=>roles.has(k));
-    o.fa=c('fa');o.mo=c('mo');
+    o.fa=c('fa');o.mo=c('mo');o.ref=r.ref;o.tree=r.tree;
   }
   const open=new Set(),seen=new Map(),clash=(a,b)=>(a.g&&b.g&&a.g!==b.g)||(year(a)&&year(b)&&year(a)!==year(b))||(a.dob&&b.dob&&a.dob!==b.dob);
   for(const o of P){
     if(o.bad){if(o.v.name)for(const g of o.v.g?[o.v.g]:['m','f'])open.add(norm(o.v.name)+g);continue}
     const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
     let def,to=null;
-    if(prev){o.opts=['skip','new'];const same=JSON.stringify([prev.v,prev.fa,prev.mo])===JSON.stringify([v,o.fa,o.mo]);def=same?'skip':'';say(o,same?'iTwice':'iTwiceDiff',{n:prev.n})}
+    if(prev){o.opts=['skip','new'];const same=JSON.stringify([prev.v,prev.fa,prev.mo])===JSON.stringify([v,o.fa,o.mo]);def=o.tree&&prev.tree?'new':same?'skip':'';say(o,o.tree&&prev.tree?'iTwin':same?'iTwice':'iTwiceDiff',{n:prev.n})}
     else if(exact.length===1){to=exact[0];o.opts=['upd','new','skip'];def=clash(to,v)?'':'upd';if(!def)say(o,'iClash',{id:to.id})}
     else if(exact.length>1){o.opts=['new','skip'];def='';say(o,'iMany',{n:exact.length})}
     else if(near.length){to=near[0];o.opts=['upd','new','skip'];def='';say(o,'iNear',{id:to.id})}
@@ -88,7 +109,9 @@ export function plan(S){
   }
   /* ---- الربط بالأسماء ---- */
   const newFam=new Set();
-  function who(name,g,self,fam){
+  const byRow=new Map(P.map(o=>[o.id,o]));
+  function who(name,g,self,fam,ref){
+    if(ref){const q=byRow.get(ref);return q.bad||q.v.g!==g?{why:'iLinkNone'}:q.to?{id:q.to}:{why:'iLinkAsk'}}
     const L=[...(names.get(norm(name))||[])].filter(([id,y])=>id!==self&&(!y||y===g));
     if(open.has(norm(name)+g))return {why:'iLinkAsk'};if(L.length===1)return {id:L[0][0]};if(L.length)return {why:'iLinkMany'};
     const k=norm(name)+g,m=missing.get(k)||missing.set(k,{name:clean(name),g,id:S.extra[k]||=newId(),n:0}).get(k);m.n++;if(fam)newFam.add(m.id);
@@ -97,7 +120,7 @@ export function plan(S){
   const merged=o=>o.ex?{...o.ex,...o.set}:o.v;
   for(const o of P){
     if(o.bad||!o.act||o.act==='skip')continue;
-    for(const [f,g] of [['fa','m'],['mo','f']])if(o[f]){const y=who(o[f],g,o.to,o.v.roles?.includes('fam'));if(y.id)o.v[f]=y.id;else say(o,y.why,{f,x:o[f]})}
+    for(const [f,g] of [['fa','m'],['mo','f']])if(o[f]){const y=who(o[f],g,o.to,o.v.roles?.includes('fam'),o.ref?.[f]);if(y.id)o.v[f]=y.id;else say(o,y.why,{f,x:o[f]})}
     if(!o.ex){o.set=o.v;continue}
     o.set={};const keep=[];
     for(const f in o.v){
@@ -123,7 +146,7 @@ export function plan(S){
   for(const r of S.rows.filter(r=>r.k==='marriages')){
     const x=r.v,c=k=>x[k]===undefined?'':clean(x[k]),o=line(r,(c('h')||'—')+' 💍 '+(c('w')||'—')),v=o.v;
     const date=(f,k)=>{if(x[k]===undefined)return;const d=toDate(x[k],r.p1904);if(!d.d)return say(o,'iUnread',{f,x:c(k)});if(d.d>now)return say(o,'iFuture',{f,x:d.d});v[f]=d.d};
-    for(const [f,g] of [['h','m'],['w','f']]){if(!c(f)){o.bad=true;say(o,'iNoSpouse');continue}const y=who(c(f),g,null,true);if(y.id)v[f]=y.id;else{o.bad=true;say(o,y.why,{f,x:c(f)})}}
+    for(const [f,g] of [['h','m'],['w','f']]){if(!c(f)){o.bad=true;say(o,'iNoSpouse');continue}const y=who(c(f),g,null,true,r.ref?.[f]);if(y.id)v[f]=y.id;else{o.bad=true;say(o,y.why,{f,x:c(f)})}}
     v.st=c('st')?option(MF.st,c('st')):'cur';if(!v.st){v.st='cur';say(o,'iUnread',{f:'st',x:c('st')});o.bad=true}
     date('date','date');if(v.st!=='cur')date('end','end');else if(x.end!==undefined)say(o,'iEndCur');
     if(v.date&&v.end&&v.end<v.date){delete v.end;say(o,'iEndBefore')}
