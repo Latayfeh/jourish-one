@@ -5,7 +5,7 @@ import {titleOf,dateText} from './fields.js';
 import {t} from './i18n.js';
 import {esc,toast,ask,actions,norm} from './ui.js';
 const people=()=>data.list('person').filter(r=>!r._del&&!r._arc);
-export const noG=()=>people().filter(r=>!r.g);
+export const noG=()=>people().filter(r=>!r.g&&!r.org);
 /* مجموعات نفس الاسم، إلا اللي انقال عنها «غيره» */
 /* ما بيكونوا نفس الشخص إذا اختلف الأب أو الميلاد أو الجنس، أو انقال «غيره» */
 const dif=(x,y)=>x&&y&&x!==y,yr=r=>r.dob?r.dob.slice(0,4):r.doby?String(r.doby):'';
@@ -26,9 +26,10 @@ export async function merge(keep,gone){
 }
 export function cleanBody(){
   const N=noG(),T=twins();
-  return {live:true,html:`<section class="panel"><h2>⚧ ${t('clNoG')} (${N.length})</h2>${N.length?`<p class="mut">${t('clNoGNote')}</p><ul class="plain cl">${N.slice(0,60).map(r=>`<li><span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a> <small class="mut">${esc(info(r))}</small></span><span class="row"><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:m">♂ ${t('clM')}</button><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:f">♀ ${t('clF')}</button></span></li>`).join('')}</ul>`:`<p>✅ ${t('clNone')}</p>`}</section>
+  return {live:true,html:`<section class="panel"><h2>⚧ ${t('clNoG')} (${N.length})</h2>${N.length?`<p class="mut">${t('clNoGNote')}</p><ul class="plain cl">${N.slice(0,60).map(r=>`<li><span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a> <small class="mut">${esc(info(r))}</small></span><span class="row"><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:m">♂ ${t('clM')}</button><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:f">♀ ${t('clF')}</button><button class="btn sm" data-act="clOrg" data-v="${esc(r.id)}">🏢 ${t('clOrg')}</button></span></li>`).join('')}</ul>`:`<p>✅ ${t('clNone')}</p>`}</section>
   <section class="panel"><h2>👥 ${t('clTwins')} (${T.length})</h2>${T.length?`<p class="mut">${t('clTwinsNote')}</p>${T.slice(0,40).map(G=>`<div class="clg">${G.map((r,i)=>`<div class="row sp"><span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a> <small class="mut">${esc(info(r))}</small></span>${i?`<span class="row"><button class="btn sm" data-act="clSame" data-v="${esc(G[0].id)}:${esc(r.id)}">🔗 ${t('clSame')}</button><button class="btn sm" data-act="clDiff" data-v="${esc(G[0].id)}:${esc(r.id)}">↔ ${t('clDiff')}</button></span>`:`<small class="mut">${t('clKeep')}</small>`}</div>`).join('')}</div>`).join('')}`:`<p>✅ ${t('clNone')}</p>`}</section>`};
 }
 actions.clG=async v=>{const [id,g]=v.split(':');await data.save('person',id,{g});data.redraw()};
+actions.clOrg=async v=>{await data.save('person',v,{org:true});data.redraw()};
 actions.clDiff=async v=>{const [a,b]=v.split(':'),A=data.get('person',a),B=data.get('person',b);await data.saveAll([['person',a,{notDup:[...new Set([...(A.notDup||[]),b])]}],['person',b,{notDup:[...new Set([...(B.notDup||[]),a])]}]]);data.redraw()};
 actions.clSame=async v=>{const [a,b]=v.split(':');if(!await ask(t('clSameAsk',{a:titleOf('person',data.get('person',a)),b:titleOf('person',data.get('person',b))}),'🔗 '+t('clSame'),t('cancel')))return;await merge(a,b);toast(t('clMerged'));data.redraw()};

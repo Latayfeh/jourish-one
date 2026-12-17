@@ -1,5 +1,5 @@
 /* أداة النشر Tools/release.py بتكتب VERSION وFILES. لا تعدّلهم بالإيد. */
-const VERSION='1.15.1';
+const VERSION='1.15.2';
 const FILES=["./", "css/app.css", "img/icon-192.png", "img/icon-512.png", "js/assets.js", "js/auth.js", "js/clean.js", "js/crypto.js", "js/data.js", "js/db.js", "js/dbx.js", "js/fields.js", "js/files.js", "js/fmt.js", "js/form.js", "js/fx.js", "js/i18n.js", "js/import.js", "js/keys.js", "js/kinds.js", "js/lists.js", "js/log.js", "js/main.js", "js/map.js", "js/money.js", "js/moneyplan.js", "js/oldmoney.js", "js/oldsite.js", "js/pages.js", "js/papers.js", "js/passkey.js", "js/people.js", "js/plan.js", "js/prefs.js", "js/records.js", "js/search.js", "js/sync.js", "js/syncui.js", "js/templates.js", "js/ui.js", "js/update.js", "js/vault.js", "js/version.js", "js/viewer.js", "js/xlsx.js", "manifest.webmanifest"];
 const NAME='j1-'+VERSION;
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>Promise.all(FILES.map(async f=>{const r=await fetch(f+'?v='+VERSION,{cache:'reload'});if(!r.ok)throw new Error(f);await c.put(f,r)})))));
