@@ -48,7 +48,7 @@ export function listPage(k){
   return `<div class="tools"><a class="btn p" href="${K.home}/new">＋ ${t('newX',{x:pick(K.one)})}</a><input type="search" id="rq" data-k="${k}" value="${esc(s.q)}" placeholder="${esc(t('filterHint'))}" aria-label="${esc(t('filterHint'))}"><button class="btn" data-act="rArc" data-v="${k}" aria-pressed="${s.arc}">🗄️ ${t('archived')}</button><button class="btn" data-act="rPrint" data-v="${k}">🖨 ${t('print')}</button></div>
    ${D.map(d=>`<p class="info np">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/new${d.tok?'/'+esc(d.tok):''}">${t('draftGo')}</a></p>`).join('')}
    ${tags.length&&!K.noTags?`<div class="seg chipsf">${tags.map(x=>`<button data-act="rTag" data-v="${k}:${esc(x.id)}" aria-pressed="${s.tag===x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
-   ${K.dates?`<div class="range"><label>${t('from')} <input type="date" id="rfrom" data-change="rDate" data-k="${k}" value="${s.from}"></label><label>${t('to')} <input type="date" id="rto" data-change="rDate" data-k="${k}" value="${s.to}"></label></div>`:''}
+   ${K.dates?`<div class="range"><label>${t('from')} <input type="date" min="1900-01-01" max="2099-12-31" id="rfrom" data-change="rDate" data-k="${k}" value="${s.from}"></label><label>${t('to')} <input type="date" min="1900-01-01" max="2099-12-31" id="rto" data-change="rDate" data-k="${k}" value="${s.to}"></label></div>`:''}
    ${K.head?K.head():''}<div id="rl">${body(k)}</div>`;
 }
 const redo=k=>{const e=$('#rl');if(e)e.innerHTML=body(k)};

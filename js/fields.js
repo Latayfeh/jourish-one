@@ -70,7 +70,7 @@ export const TYPES={
   phone:{...text,html:(id,f,v)=>inp(id,f,v,'type="tel" dir="ltr" autocomplete="off" placeholder="+962…"'),value:r=>{const s=west(r).replace(/[\s()\-.]/g,'').replace(/^00/,'+');if(s&&!/^\+?\d{6,15}$/.test(s))throw new Bad('badPhone');return s}},
   number:{raw:v=>v==null||v===''?'':String(v),html:(id,f,v)=>inp(id,f,v,'inputmode="decimal" dir="ltr" autocomplete="off"'),value:r=>{const s=west(r).replace(/[,\s]/g,'');if(!s)return '';if(!/^-?\d+(\.\d+)?$/.test(s))throw new Bad('badNumber');return Number(s)},show:v=>v.toLocaleString('en',{maximumFractionDigits:6})},
   money:{raw:v=>v?{a:moneyText(v),c:v.c}:{a:'',c:data.lastCoin()},html:(id,f,v)=>`<div class="money">${inp(id,f,v.a,'inputmode="decimal" dir="ltr" autocomplete="off"')}${combo(id+'_c',{t:'coin'},v.c)}</div>`,value:r=>parseMoney(r.a,r.c)??'',show:v=>moneyText(v)+' '+v.c},
-  date:{raw:v=>v??'',html:(id,f,v)=>inp(id,f,v,'type="date" min="1800-01-01" max="2200-12-31"'),value:r=>r,show:dateText},
+  date:{raw:v=>v??'',html:(id,f,v)=>inp(id,f,v,'type="date" min="1900-01-01" max="2099-12-31" min="1800-01-01" max="2200-12-31"'),value:r=>r,show:dateText},
   time:{raw:v=>v??'',html:(id,f,v)=>inp(id,f,v,'type="time"'),value:r=>r,show:id0},
   yes:{raw:v=>!!v,html:(id,f,v)=>`<button type="button" class="sw" id="${id}" role="switch" aria-checked="${v}" aria-labelledby="${id}_n"><span></span></button>`,value:id0,show:v=>t(v?'yes':'no')},
   select:{raw:v=>v??'',html:(id,f,v)=>`<div class="seg" id="${id}" role="group" aria-labelledby="${id}_n">${f.o.map(([k,n])=>`<button type="button" data-k="${k}" aria-pressed="${k===v}">${esc(pick(n))}</button>`).join('')}</div>`,value:id0,show:(v,f)=>pick(f.o.find(o=>o[0]===v)?.[1]||['?','?'])},

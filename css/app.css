@@ -599,3 +599,4 @@ table.stmt tfoot td,table.stmt tr.tot td{font-weight:800;border-top:2px solid va
 @media(max-width:900px){.rpl{grid-template-columns:1fr;gap:10px}.rpnav{position:static;flex-direction:row;overflow-x:auto;padding:6px;gap:4px;border-radius:12px}.rpg{flex-direction:row;gap:4px}.rpg small{display:none}.rpnav button{white-space:nowrap;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}}
 @media print{.rpl{display:block}.rpnav{display:none}}
 @media(max-width:700px){.rpbar{grid-template-columns:1fr 1fr;gap:8px}.rpbar .fld span{font-size:12px}.rpbar select,.rpbar input{min-height:38px;padding:6px 8px;font-size:14px}.rpopts{padding:10px}.rpact{justify-content:center}}
+input[type=date]{direction:ltr;text-align:right}
