@@ -37,9 +37,9 @@ export function check(kind,v,id){
   return e;
 }
 /* الحالة الاجتماعية بتتبع سجلات الزواج */
+export function marOf(M){const last=M.filter(m=>m.st!=='cur').sort((a,b)=>(b.end||'').localeCompare(a.end||''))[0];return M.some(m=>m.st==='cur')?'m':last?(last.st==='div'?'d':'w'):''}
 async function status(id){
-  const r=P(id);if(!live(r))return;const M=marriages(id),last=M.filter(m=>m.st!=='cur').sort((a,b)=>(b.end||'').localeCompare(a.end||''))[0];
-  const s=M.some(m=>m.st==='cur')?'m':last?(last.st==='div'?'d':'w'):'';
+  const r=P(id);if(!live(r))return;const s=marOf(marriages(id));
   if(s&&r.mar!==s&&!(isDead(r)&&s==='w'))await data.save('person',id,{mar:s});
 }
 /* بعد الحفظ. بيرجّع {say: رسالة, go: خطوة ثانية} */

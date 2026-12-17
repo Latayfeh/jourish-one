@@ -11,12 +11,13 @@ import * as data from './data.js';
 import {paint} from './syncui.js';
 import {paintThumbs,closeViewer,startViewer} from './viewer.js';
 import {addCode,mayClose} from './lists.js';
+import {reset as closeImport} from './import.js';
 import {startForm,hopping,mounted,check,close as closeForm,dirty,flush} from './form.js';
 const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
 const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria-current="page"':''}><i>${icon}</i><span>${esc(name)}</span></a>`;
 const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
-  const open=isOpen();if(!open){closeForm();closeViewer()}document.body.classList.toggle('locked',!open);
+  const open=isOpen();if(!open){closeForm();closeViewer();closeImport()}document.body.classList.toggle('locked',!open);
   $('#skip').textContent=t('skip');
   $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(me().name)}">${avatar(me())}<span class="dot" data-dot></span><span class="nm">${esc(me().name)}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
