@@ -260,19 +260,19 @@
 .lgx .paper::after{content:"سرّي · تم إنشاؤه من التطبيق المشفّر";display:block;margin:26px 34px 0;padding-top:10px;border-top:1px solid #eee;color:#9a9399;font-size:10.5px;text-align:center}
 .lgx .paper svg text{fill:#333}
 @media print{@page{size:A4;margin:12mm}
-.lgx >*:not(#lgmodal){display:none!important}
+body.printing .lgx >*:not(#lgmodal){display:none!important}
 .lgx{color-scheme:light!important}
-.lgx,.lgx{min-height:0!important;background:#fff!important;height:auto!important;overflow:visible!important}
-.lgx #lgmodal .mod{position:static;background:none;padding:0;display:block;overflow:visible!important;height:auto;max-height:none}
-.lgx #lgmodal .mod>div{background:none;box-shadow:none;padding:0;max-width:none;max-height:none!important;overflow:visible!important}
-.lgx .paper{overflow:visible!important}
-.lgx .reptool{display:none!important}
-.lgx .reptool{display:none}
-.lgx .paper{box-shadow:none;border-radius:0}
-.lgx .paper .hd{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.lgx .paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.lgx .paper tr{page-break-inside:avoid}
-.lgx .paper thead{display:table-header-group}
+.lgx,body.printing .lgx{min-height:0!important;background:#fff!important;height:auto!important;overflow:visible!important}
+body.printing .lgx #lgmodal .mod{position:static;background:none;padding:0;display:block;overflow:visible!important;height:auto;max-height:none}
+body.printing .lgx #lgmodal .mod>div{background:none;box-shadow:none;padding:0;max-width:none;max-height:none!important;overflow:visible!important}
+body.printing .lgx .paper{overflow:visible!important}
+body.printing .lgx .reptool{display:none!important}
+body.printing .lgx .reptool{display:none}
+body.printing .lgx .paper{box-shadow:none;border-radius:0}
+body.printing .lgx .paper .hd{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.printing .lgx .paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.printing .lgx .paper tr{page-break-inside:avoid}
+body.printing .lgx .paper thead{display:table-header-group}
 }
 .lgx details.more{border:1px dashed var(--line);border-radius:10px;padding:4px 12px 10px;margin-top:12px}
 .lgx details.more summary{cursor:pointer;color:var(--mut);padding:6px 0;font-size:13px}
@@ -391,12 +391,12 @@
 .lgx .tw td.sc::before{content:'تحديد'}
 .lgx #bulk{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 }
-.lgx #app{height:100vh;min-height:0}
-.lgx main{height:100vh;overflow:hidden}
-.lgx #lgpage{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
-.lgx #lgpage>*{flex:none}
-.lgx #lgpage>.tw.fitw{flex:1 1 auto;min-height:120px;overflow:auto}
-.lgx #lgpage>.tw.fitw th{top:0}
+body.fit .lgx #app{height:100vh;min-height:0}
+body.fit .lgx main{height:100vh;overflow:hidden}
+body.fit .lgx #lgpage{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
+body.fit .lgx #lgpage>*{flex:none}
+body.fit .lgx #lgpage>.tw.fitw{flex:1 1 auto;min-height:120px;overflow:auto}
+body.fit .lgx #lgpage>.tw.fitw th{top:0}
 @media(prefers-reduced-motion:reduce){.lgx *{animation:none!important;transition:none!important}
 }
 .lgx td.dt,.lgx th.dt{white-space:nowrap}
@@ -416,8 +416,8 @@
 @media(pointer:fine){.lgx .mod:not(.repov)>div>.dhd,.lgx .mod:not(.repov)>div>*>.dhd,.lgx .psb .dhd,.lgx .pkb .dhd{cursor:move;user-select:none}
 }
 .lgx .mod.mvd,.lgx #psh.mvd{background:rgba(20,18,24,.18)}
-.lgx #kbb{visibility:hidden}
-.lgx,.lgx *{cursor:grabbing!important;user-select:none!important}
+body.mving .lgx #kbb{visibility:hidden}
+body.mving .lgx,body.mving .lgx *{cursor:grabbing!important;user-select:none!important}
 .lgx .athumb{width:30px;height:30px;border-radius:7px;object-fit:cover;vertical-align:middle;border:1px solid var(--line)}
 .lgx .attrow .athumb{width:40px;height:40px}
 .lgx .attchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:3px 7px;cursor:pointer;font:inherit}
@@ -569,9 +569,9 @@
 .lgx .hav .mpic,.lgx .hp .mpic{margin-inline-start:-6px}
 .lgx .pno{font-size:11px;color:var(--mut);font-weight:400;font-family:var(--fh)}
 .lgx #tnav{display:none}
-@media(min-width:821px){.lgx #app{grid-template-columns:minmax(0,1fr)}
-.lgx #app>nav#nav{display:none}
-.lgx #tnav{display:block;padding:6px 22px 0;position:sticky;top:var(--topH,58px);z-index:20;background:var(--bg)}
+@media(min-width:821px){body.navtop .lgx #app{grid-template-columns:minmax(0,1fr)}
+body.navtop .lgx #app>nav#nav{display:none}
+body.navtop .lgx #tnav{display:block;padding:6px 22px 0;position:sticky;top:var(--topH,58px);z-index:20;background:var(--bg)}
 .lgx .tnr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lgx .tng{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;border-bottom:3px solid var(--gc,var(--line))}
 .lgx .tng i{font-style:normal}
@@ -1164,8 +1164,8 @@
 .lgx .dct1>summary::-webkit-details-marker,.lgx .dct2>summary::-webkit-details-marker{display:none}
 .lgx .dcar{display:inline-block;transition:transform .15s;opacity:.7}
 .lgx details[open]>summary>.dcar{transform:rotate(90deg)}
-.lgx [dir=rtl] .dcar{transform:scaleX(-1)}
-.lgx [dir=rtl] details[open]>summary>.dcar{transform:rotate(90deg)}
+html[dir=rtl] .lgx .dcar{transform:scaleX(-1)}
+html[dir=rtl] .lgx details[open]>summary>.dcar{transform:rotate(90deg)}
 .lgx .dct1b{padding:0 14px 12px;display:flex;flex-direction:column;gap:6px}
 .lgx .dct2{border:1px dashed var(--line,#ddd);border-radius:10px}
 .lgx .dct2>summary{padding:9px 12px;font-weight:600}
@@ -1219,7 +1219,7 @@
 .lgx .shdt .tab{cursor:pointer}
 .lgx .shsub .sch i{font-style:normal;font-size:11px;color:var(--mut)}
 .lgx .shres .sumbox{margin-bottom:10px}
-.lgx .shc b{filter:blur(7px);user-select:none}
+body.hid .lgx .shc b{filter:blur(7px);user-select:none}
 .lgx .shkpi{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:thin}
 .lgx .shkpi button{flex:1 0 auto;min-width:118px;display:flex;flex-direction:column;align-items:flex-start;gap:0;border:1px solid var(--line);background:var(--card,var(--bg));border-radius:10px;padding:5px 10px;cursor:pointer;font:inherit;color:inherit;text-align:start;transition:border-color .15s,transform .1s}
 .lgx .shkpi button:hover{border-color:var(--acc)}
@@ -1233,7 +1233,7 @@
 .lgx .shlk:hover{color:var(--acc)}
 .lgx .shdr{max-width:760px}
 .lgx .shdr .shkv{margin:6px 0 10px}
-.lgx .shkpi b{filter:blur(7px);user-select:none}
+body.hid .lgx .shkpi b{filter:blur(7px);user-select:none}
 .lgx .shph{width:52px;padding:3px 6px!important}
 .lgx .shcth{width:46px;height:34px;object-fit:cover;border-radius:6px;display:block}
 .lgx .shcbig{width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-bottom:8px;background:var(--sunk)}
@@ -1836,10 +1836,10 @@
 .lgx .snr>div{flex:1;min-width:0}
 .lgx .snr small{display:block;color:var(--mut)}
 .lgx .fltb{display:none}
-.lgx .hm,.lgx .kpi>b,.lgx .sumbox .sgrid b,.lgx .sch b,.lgx td.n,.lgx .sumlist>div>b,.lgx .feed .fi>b,.lgx #lgpage svg text[font-size="10"]:not([fill="var(--mut)"]),.lgx #nav em,.lgx #tnav em{filter:blur(7px);user-select:none}
-@media print{.lgx .hm,.lgx .kpi>b,.lgx .sumbox .sgrid b,.lgx td.n,.lgx .sumlist>div>b,.lgx .feed .fi>b,.lgx svg text{filter:none}
+body.hid .lgx .hm,body.hid .lgx .kpi>b,body.hid .lgx .sumbox .sgrid b,body.hid .lgx .sch b,body.hid .lgx td.n,body.hid .lgx .sumlist>div>b,body.hid .lgx .feed .fi>b,body.hid .lgx #lgpage svg text[font-size="10"]:not([fill="var(--mut)"]),body.hid .lgx #nav em,body.hid .lgx #tnav em{filter:blur(7px);user-select:none}
+@media print{body.hid .lgx .hm,body.hid .lgx .kpi>b,body.hid .lgx .sumbox .sgrid b,body.hid .lgx td.n,body.hid .lgx .sumlist>div>b,body.hid .lgx .feed .fi>b,body.hid .lgx svg text{filter:none}
 }
-.lgx #paper *{filter:none!important}
+body.hid .lgx #paper *{filter:none!important}
 @media(max-width:820px){.lgx .tool.flt .fltb{display:inline-flex}
 .lgx .tool.flt:not(.open)>select,.lgx .tool.flt:not(.open)>input[type=date],.lgx .tool.flt:not(.open)>input[type=month]{display:none}
 .lgx .tool>input:not([type]),.lgx .tool>input[type=text],.lgx .tool>input[type=search]{flex:1 1 100%}

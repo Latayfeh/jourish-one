@@ -1,8 +1,10 @@
 /* جسر بين كود الموقع القديم (lg_core.js) والموقع الجديد: الحالة S بتنحفظ مشفّرة بسجلات lgcy، والأحداث والستايلات بتمشي مع CSP */
 import * as data from './data.js';
 import {checkPw} from './vault.js';
+import {toast} from './ui.js';
 export const S={},ST={sort:{}},A={},R={},UI={};
 export const MODE='dbx',DBX={},DBX_APP_KEY='',LK='',VDEK=null,FILE=null;
+export const LGPASS=async b=>b;
 export const LGD=(el,k)=>el.dataset[k]??'';
 export const LGV=(el,k)=>{const v=LGD(el,k);return v!==''&&!isNaN(v)?+v:v==='true'?true:v==='false'?false:v};
 export const LGFN=name=>{const p=String(name).split('.');let o=p[0]==='A'?A:p[0]==='R'?R:p[0]==='UI'?UI:globalThis[p[0]];for(const k of p.slice(1))o=o?.[k];return typeof o==='function'?o:()=>{}};
@@ -12,24 +14,33 @@ export const hidSet=()=>{},apiArg=x=>JSON.stringify(x),dbxKey=()=>'',dbxToken=()
 export const kdf=async()=>{throw new Error('no')},aesEnc=async()=>{throw new Error('no')},aesDec=async()=>{throw new Error('no')};
 export const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 export const pinOK=async pw=>{try{await checkPw(pw);return true}catch{return false}};
-/* الحالة: her و will (للتعديل) + ctx (نسخة للقراءة من الأشخاص والشجرة والمرفقات…) + files (ملفات المرفقات الجديدة) */
-const PARTS=['her','will','ctx','files'];let CUR='heritage',loaded='';
-const REC=k=>data.list('lgcy').filter(r=>!r._del&&r.name===k).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0];
-function sig(){return PARTS.map(k=>{const r=REC(k);return r?(r.id+':'+(r.at||'')+':'+(r.json||'').length):''}).join('|')}
-export function loadS(){const g=sig();if(g===loaded)return;loaded=g;for(const k of Object.keys(S))delete S[k];
-  const J=k=>{try{return JSON.parse(REC(k)?.json||'null')}catch{return null}};
-  Object.assign(S,J('ctx')||{});S.her=J('her')||S.her||{};S.will=J('will')||S.will||{};S.lgf=J('files')||{};
-  for(const k of ['people','tree','atts','reg','mort','docs','props','accounts','leases','tx','pseq'])S[k]=S[k]||(k==='tree'?{p:[]}:k==='pseq'?0:[]);S.settings=S.settings||{};S.tree.p=S.tree.p||[]}
-let T=0;
-export function save(){clearTimeout(T);T=setTimeout(async()=>{const at=new Date().toISOString(),id=k=>REC(k)?.id||'lg-'+k,L=[['lgcy',id('her'),{name:'her',json:JSON.stringify(S.her||{}),at}],['lgcy',id('will'),{name:'will',json:JSON.stringify(S.will||{}),at}],['lgcy',id('files'),{name:'files',json:JSON.stringify(S.lgf||{}),at}]];
-  const c=REC('ctx');if(c){let o;try{o=JSON.parse(c.json)}catch{o={}}if(JSON.stringify(o.atts||[])!==JSON.stringify(S.atts||[])){o.atts=S.atts;L.push(['lgcy',c.id,{name:'ctx',json:JSON.stringify(o),at}])}}
-  try{await data.saveAll(L);loaded=sig()}catch(e){console.warn('lg save',e?.message)}},300)}
+/* الحالة: كل مفتاح من بيانات القديم (her, will, people, mort, docs, cars, atts, tx…) بسجل lgcy لحاله، و files = ملفات المرفقات الجديدة.
+   ctx (من 1.44.0) نسخة قديمة مجمّعة، بتنقرا إذا ما في سجل للمفتاح لحاله. */
+let loaded='',SNAP={},CUR='heritage';
+const RECS=()=>{const M=new Map();for(const r of data.list('lgcy'))if(!r._del&&r.name){const o=M.get(r.name);if(!o||String(r.at||'').localeCompare(String(o.at||''))>0)M.set(r.name,r)}return M};
+const REC=k=>RECS().get(k);
+function sig(){return [...RECS().values()].map(r=>r.id+':'+(r.at||'')+':'+(r.json||'').length).sort().join('|')}
+export function loadS(){const g=sig();if(g===loaded)return;loaded=g;for(const k of Object.keys(S))delete S[k];SNAP={};
+  const M=RECS(),J=r=>{try{return JSON.parse(r?.json||'null')}catch{return null}};
+  const ctx=J(M.get('ctx'))||{};Object.assign(S,ctx);
+  for(const [k,r] of M)if(k!=='ctx'&&k!=='files'){const v=J(r);if(v!==null)S[k]=v}
+  S.lgf=J(M.get('files'))||{};
+  for(const k of ['people','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates'])if(!Array.isArray(S[k]))S[k]=S[k]&&typeof S[k]==='object'&&k==='rates'?S[k]:[];
+  S.tree=S.tree||{p:[]};S.tree.p=S.tree.p||[];S.her=S.her||{};S.will=S.will||{};S.settings=S.settings||{};const ST0=S.settings;ST0.countries=ST0.countries||{};for(const k of ['currencies','docTypes','tags','cats','occTypes','occRoles'])ST0[k]=ST0[k]||[];S.pseq=S.pseq||0;
+  for(const k of Object.keys(S))SNAP[k]=JSON.stringify(S[k])}
+const SKIP=new Set(['lgf']);let T=0;
+export function save(){clearTimeout(T);T=setTimeout(async()=>{const at=new Date().toISOString(),L=[],M=RECS();
+  const put=(k,j)=>L.push(['lgcy',M.get(k)?.id||'lg-'+k,{name:k,json:j,at}]);
+  for(const k of Object.keys(S)){if(SKIP.has(k))continue;const j=JSON.stringify(S[k]);if(j!==SNAP[k]){put(k,j);SNAP[k]=j}}
+  const fj=JSON.stringify(S.lgf||{});if(fj!==SNAP.lgf){put('files',fj);SNAP.lgf=fj}
+  if(!L.length)return;try{await data.saveAll(L);loaded=sig()}catch(e){console.warn('lg save',e?.message)}},300)}
 export function setPage(p){CUR=p}
 export function render(){const pg=document.getElementById('lgpage');if(!pg||!R[CUR])return;const y=scrollY;pg.innerHTML=R[CUR]();applyStyles(pg);scrollTo(0,y)}
-export const go=p=>{if(p==='heritage'||p==='will'){location.hash=p==='will'?'#/docs/will':'#/property/inherit'}};
+const GO={heritage:'#/property/inherit',will:'#/docs/will',mort:'#/people/deaths',docs:'#/docs/papers',cars:'#/property/cars',people:'#/people/all/old'};
+export const go=p=>{if(GO[p]){if(location.hash===GO[p])render();else location.hash=GO[p]}};
 /* المرفقات: نفس مسارات Dropbox القديمة، بس الملف نفسه بنظام ملفات الموقع الجديد */
 export async function dbxPutBin(path,bytes){const nm=String(path).split('/').pop(),r=await data.addFile('lgcy',new File([bytes],nm));S.lgf[path]=r;save();return {path_display:path}}
-export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r)throw new Error('missing');const u=await data.files().url(r);return new Uint8Array(await (await fetch(u)).arrayBuffer())}
+export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('هالملف لسا بالموقع القديم. ارفعه من جديد هون.');throw new Error('missing')}const u=await data.files().url(r);return new Uint8Array(await (await fetch(u)).arrayBuffer())}
 export async function dbxDel(path){if(S.lgf)delete S.lgf[path];save()}
 /* ستايل inline ممنوع بالـ CSP: data-lgs → el.style */
 export function applyStyles(root){for(const el of root.querySelectorAll('[data-lgs]')){el.style.cssText=el.dataset.lgs;el.removeAttribute('data-lgs')}}
@@ -39,3 +50,8 @@ let on=false;export function install(){if(on)return;on=true;
   for(const ev of EVS)document.addEventListener(ev,e=>{if(!LGT)return;const el=e.target?.closest?.(`[data-lg-${ev}]`);if(!el||(ev==='load'||ev==='error')&&el!==e.target)return;try{const r=LGT[el.getAttribute('data-lg-'+ev)]?.(e,el);if(r===false)e.preventDefault()}catch(err){console.warn('lg',ev,err)}},true);
   document.addEventListener('click',e=>{const b=e.target.closest?.('.lgx [data-a]');if(!b)return;const {a,t,v}=b.dataset;if(a==='tab'){ST[t]=v;render()}else if(a==='sort'){const k=b.dataset.k,i=+b.dataset.i,o=ST.sort[k];ST.sort[k]=o&&o.i===i?(o.d===1?{i,d:-1}:null):{i,d:1};if(!ST.sort[k])delete ST.sort[k];render()}});
   new MutationObserver(M=>{for(const m of M)for(const n of m.addedNodes)if(n.nodeType===1){if(n.dataset?.lgs!=null){n.style.cssText=n.dataset.lgs;n.removeAttribute('data-lgs')}applyStyles(n)}}).observe(document.body,{childList:true,subtree:true})}
+/* أزرار القديم اللي كودها مكتوب كنص (ما في eval): A.fn('a','b') أو ST.k=ST.k==='v'?'':'v' */
+export function LGRUN(code){code=String(code||'').trim();let m=code.match(/^A\.([\w$]+)\((.*)\)$/s);
+  if(m){const args=[...m[2].matchAll(/'((?:\\.|[^'])*)'|(-?\d+(?:\.\d+)?)/g)].map(x=>x[1]!==undefined?x[1].replace(/\\(.)/g,'$1'):+x[2]);return A[m[1]]?.(...args)}
+  m=code.match(/^ST\.([\w$]+)=ST\.\1==='((?:\\.|[^'])*)'\?'':'\2'$/s);if(m){ST[m[1]]=ST[m[1]]===m[2]?'':m[2];return}
+  console.warn('lg: unsupported',code)}

@@ -62,7 +62,7 @@ export const HOOK={};
 export function head(r){
   const tel=(r.phone||'').replace(/[^\d+]/g,''),intl=tel.startsWith('+'),roles=labelOf({t:'flags',list:'role'},r.roles),a=ageText(r);
   return `<section class="panel pcard">${r.photo?.[0]?`<button class="pbtn" data-act="fileView" data-v="person/${esc(r.id)}/photo/0" aria-label="${esc(t('openX',{x:t('photo')}))}">${face(r,'xl')}</button>`:face(r,'xl')}<div class="tx">${r.nick?`<h2><bdi>${esc(r.nick)}</bdi></h2>`:''}<p class="mut">${[roles,a].filter(Boolean).map(esc).join(' · ')}</p></div>
-   ${HOOK.bal?.(r)||''}
+   ${HOOK.bal?.(r)||''}${HOOK.lg?.(r)||''}
    ${tel?`<div class="row start np"><a class="btn" href="tel:${esc(tel)}">📞 ${t('callIt')}</a>${intl?`<a class="btn" href="https://wa.me/${esc(tel.slice(1))}" target="_blank" rel="noopener noreferrer">💬 ${t('whats')}</a>`:''}</div>`:''}</section>`;
 }
 /* العائلة + الناقص + المربوط فيه */

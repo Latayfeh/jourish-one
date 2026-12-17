@@ -49,10 +49,10 @@ export function moneyRows(S,site,add){
       for(const [k,v] of Object.entries(wl.roles||{}))if(s(v))add('will',{oid:'life:wr:'+k,part:'role',title:OLD.wlRoles?.[k]||k,rel:k,text:s(v),who:po(s(v))})}
      for(const d of S.daily||[])if(d&&d.id&&d.st!=='p'&&n(d.amt)){const T=d.tpl||{},fa=T.frm?.kind==='acct'?T.frm.id:'',ta=T.to?.kind==='acct'?T.to.id:'';add('jd',{oid:'life:dy:'+d.id,dir:ta&&!fa?'in':'out',date:s(d.date).slice(0,10),acct:fa||ta?'life:'+(fa||ta):'',amt:n(d.amt),cur:s(d.cur)||'AED',item:s(d.cat),memo:[s(d.desc),s(d.note)].filter(Boolean).join(' · ')})}
      /* الإرث والوصية زي ما هم (للشاشة المنقولة حرفياً من القديم) + نسخة قراءة من اللي بيحتاجوه */
-     {const cut=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>300000?'':v),HT=new Set(['herDeed','herLand','herFam','herExtra','will','wlAsset','wlHeir','wlDoc']);
-      if(S.her&&typeof S.her==='object')add('lgcy',{oid:'life:lg:her',name:'her',json:cut(S.her)});
-      if(S.will&&typeof S.will==='object')add('lgcy',{oid:'life:lg:will',name:'will',json:cut(S.will)});
-      add('lgcy',{oid:'life:lg:ctx',name:'ctx',json:cut({people:S.people||[],tree:S.tree||{p:[]},atts:(S.atts||[]).filter(a=>HT.has(a.t)||/^(her|wl)/.test(a.t||'')),reg:S.reg||[],mort:S.mort||[],docs:S.docs||[],props:S.props||[],accounts:S.accounts||[],leases:S.leases||[],settings:{tags:S.settings?.tags,currencies:S.settings?.currencies},pseq:S.pseq||0})});}
+     /* أقسام القديم زي ما هي (الإرث، الوصية، الوفيات، الوثائق، السيارات، الأشخاص ومرفقاتهم) للشاشات المنقولة حرفياً؛ كل مفتاح بسجل */
+     {const cut=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>300000?'':v);
+      for(const k of ['her','will','people','tree','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','pseq'])if(S[k]!==undefined&&S[k]!==null)add('lgcy',{oid:'life:lg:'+k,name:k,json:cut(S[k])});
+      add('lgcy',{oid:'life:lg:settings',name:'settings',json:cut(S.settings||{})});}
      const HR=S.her;if(HR&&typeof HR==='object'){
       for(const l of HR.lands||[])if(l&&l.id){const o={oid:'life:hl:'+l.id,no:n(l.no)||'',loc:s(l.loc)||'?',area:n(l.area)||'',olive:n(l.olive)||'',rows:n(l.rows)||'',status:s(l.status)};for(const i of [1,2,3,4,5]){o['s'+i]=s(l['s'+i]);o['x'+i]=s(l['x'+i]);o['t'+i]=s(l['t'+i])}add('hland',o)}
       for(const d of HR.deeds||[])if(d&&d.id)add('hdeed',{oid:'life:hd:'+d.id,no:n(d.no)||'',title:s(d.title)||'?',loc:s(d.loc),dateTxt:s(d.dateTxt),rel:s(d.rel),holder:s(d.holder),memo:s(d.note)});
