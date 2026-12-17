@@ -116,7 +116,7 @@ function opts(x){
    ${x[4]?`<label class="fld"><span>${t('rpFrom')}</span><input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${R.from?esc(dateText(R.from)):''}" data-change="rpFrom"></label><label class="fld"><span>${t('rpTo')}</span><input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${R.to?esc(dateText(R.to)):''}" data-change="rpTo"></label><span class="qbtns">${[['m',t('rpThisM')],['pm',t('rpLastM')],['y',t('rpThisY')],['',t('totAll')]].map(([v,n])=>`<button class="btn sm ${qAct()===v?'p':''}" data-act="rpQuick" data-v="${v}">${esc(n)}</button>`).join('')}</span>`:''}
    ${R.k==='items'?yrs.map(y=>`<button class="btn sm ${y===R.yr?'p':''}" data-act="rpYr" data-v="${y}">${y}</button>`).join(''):''}</div>
    <div class="rpact"><label class="chk"><input type="checkbox" data-change="rpSig" ${R.sig?'checked':''}> ✍️ ${t('rpSig')}</label><label class="chk"><input type="checkbox" data-change="rpSig2" ${R.sig2?'checked':''}> ✍️ ${t('rpSig2')}</label>
-   <button class="btn p" data-act="rpPrint">🖨 ${t('rpPrintPdf')}</button><button class="btn" data-act="rpCsv">⬇ Excel</button></div>`;
+   <button class="btn p" data-act="rpPrint">🖨 ${t('rpPrintPdf')}</button><button class="btn" data-act="rpCsv">⬇ Excel</button><button class="btn ${R.acct||R.pid||R.sup||R.stg||R.from||R.to?'hot':''}" data-act="rpClr">🧹 ${t('rpClr')}</button></div>`;
 }
 export function reportsBody(){
   const x=cur();
@@ -130,6 +130,7 @@ export function reportsBody(){
    ${R.sig||R.sig2?`<div class="sig">${R.sig?`<div>${t('rpSigLine')}: ............</div>`:''}${R.sig2?`<div>${t('rpSig2Line')}: ............</div>`:''}<div>${t('rpDate')}: ............</div></div>`:''}</article></div></div>`;
 }
 actions.rpK=v=>{R.k=v;data.redraw();scrollTo(0,0);setTimeout(()=>document.querySelector('.rpnav [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}),60)};
+actions.rpClr=()=>{Object.assign(R,{acct:'',pid:'',sup:'',stg:'',from:'',to:''});data.redraw()};
 actions.rpYr=v=>{R.yr=v;data.redraw()};
 actions.rpQuick=v=>{const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),f=(Y,M,D)=>new Date(Date.UTC(Y,M,D)).toISOString().slice(0,10);
   [R.from,R.to]=v==='m'?[f(y,mo,1),f(y,mo+1,0)]:v==='pm'?[f(y,mo-1,1),f(y,mo,0)]:v==='y'?[f(y,0,1),f(y,11,31)]:['',''];data.redraw()};
