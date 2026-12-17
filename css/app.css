@@ -439,3 +439,5 @@ dialog.find{margin-top:9vh}
 .tots li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
 .fxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 ul.plain{list-style:none;padding:0;margin:6px 0}ul.plain li{padding:3px 0}
+.cl li{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;flex-wrap:wrap}
+.clg{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}.clg .row.sp{justify-content:space-between;padding:4px 0;flex-wrap:wrap;gap:8px}
