@@ -14,6 +14,7 @@ import {importBody} from './import.js';
 import {fxPage} from './fx.js';
 import {cleanBody} from './clean.js';
 import {reportsBody} from './reports.js';
+import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
 import {transfersBody,custodyBody,dueBox} from './daily.js';
 export const view={arrange:false};
@@ -61,6 +62,8 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='accounts'&&sid==='rates'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+fxPage()}}
   if(gid==='daily'&&(sid==='transfers'||sid==='custody')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='transfers'?transfersBody():custodyBody())}}
   if(gid==='people'&&sid==='tree'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+treeBody()}}
+  if(sid==='deaths'||sid==='stats'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='deaths'?deathsBody():statsBody())}}
+  if(sid==='checks'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+checksBody()}}
   if(sid==='center'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+reportsBody()}}
   if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};
   if(gid==='settings'&&(sid==='users'||sid==='sync'||sid==='lists'||sid==='import'||sid==='clean')){if((sid==='lists'||sid==='import'||sid==='clean')&&!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};const b=sid==='sync'?syncBody():sid==='lists'?listsBody():sid==='import'?importBody():sid==='clean'?cleanBody():securityBody();return {group:gid,title,key:b.key,live:b.live,html:head(g,title,s.icon)+b.html}}
