@@ -15,6 +15,7 @@ import {fxPage} from './fx.js';
 import {cleanBody} from './clean.js';
 import {reportsBody} from './reports.js';
 import {hint} from './hints.js';
+import {lgBody,lgHas} from './lg.js';
 import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
 import {shopMain} from './shop.js';
@@ -55,6 +56,8 @@ export function page([gid,sid,extra,act,more]){
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind)&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
+  if(gid==='docs'&&sid==='will'&&s0&&ready()&&lgHas('will')){if(!extra)return {group:gid,title:pick(s0.name),html:head(g,pick(s0.name),s0.icon)+`<p class="lgsw"><a class="btn" href="#/docs/will/list">${t('lgList')}</a></p>`+lgBody('will')};
+    if(extra==='list'&&!act)return {group:gid,title:pick(s0.name),key:'list',live:true,html:head(g,pick(s0.name),s0.icon)+`<p class="lgsw"><a class="btn" href="#/docs/will">${t('lgBack')}</a></p>`+listPage(s0.kind)}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(!extra)return {group:gid,title:pick(s.name),key:'list',live:true,html:head(g,pick(s.name),s.icon)+(s.kind?listPage(s.kind):trashPage())};
@@ -68,7 +71,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='daily'&&(sid==='transfers'||sid==='custody')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='transfers'?transfersBody():custodyBody())}}
   if(gid==='people'&&sid==='tree'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+treeBody()}}
   if(gid==='accounts'&&sid==='safe'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+safeBody()}}
-  if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+inheritBody()}}
+  if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};if(lgHas('her'))return {group:gid,title,html:head(g,title,s.icon)+lgBody('heritage')};return {group:gid,title,live:true,html:head(g,title,s.icon)+`<p class="info">${t('lgNeed')}</p>`+inheritBody()}}
   if(gid==='shop'&&sid==='main'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopMain(()=>shopReport(shopYr()))}}
   if(gid==='shop'&&sid==='report'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopReport(shopYr())}}
   if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?archiveBody():partiesBody())}}

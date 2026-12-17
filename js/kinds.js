@@ -343,6 +343,7 @@ export const KINDS={
       items:{t:'long',n:['المواد','Items'],ar:1,wide:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['صورة الفاتورة','Invoice photo'],wide:1}}}]},
+  lgcy:{g:'main',home:'#/property/inherit',icon:'🗝',one:['بيانات الإرث والوصية (من القديم)','Legacy heritage/will data'],title:'name',sort:'name',locked:()=>true,sections:[{icon:'🗝',n:['البيانات','Data'],f:{name:{t:'text',n:['القسم','Part']},at:{t:'text',n:['آخر تعديل','Updated']},json:{t:'long',n:['البيانات','Data'],wide:1},files:{t:'files',n:['المرفقات','Files'],wide:1}}}]},
   mtot:{g:'main',home:'#/building/materials',icon:'📄',one:['آخر كشف مورّد','Latest supplier statement'],title:'at',sort:'at',sections:[
     {icon:'📄',n:['الكشف','Statement'],f:{
       who:{t:'person',n:['المورّد','Supplier'],req:1},at:{t:'date',n:['تاريخ الاستيراد','Imported on']},from:{t:'date',n:['أول حركة بالكشف','First move']},
