@@ -63,7 +63,7 @@ export function planMoney(S,{line,say,put,pid,rowOid}){
 /* الودائع والأسهم */
 export function planHold(S,{line,say,put,A,pid,rowOid}){
   /* العقارات والعقود والسيارات: كل واحد برقمه القديم */
-  const FIX=new Set(['shop','sbox','scar','semp','spart','spage','smove']),RM=new Map(),ex=k=>new Map(data.list(k).filter(r=>r.oid).map(r=>[r.oid,r]));
+  const FIX=new Set(['shop','sbox','scar','semp','spart','spage','smove','mat']),RM=new Map(),ex=k=>new Map(data.list(k).filter(r=>r.oid).map(r=>[r.oid,r]));
   const one=(k,kind,title,make)=>{const E=ex(kind);for(const r of S.rows.filter(r=>r.k===k)){const v=r.v,o=line(r,title(v));o.opts=['new','skip'];
     const e=E.get(v.oid);if(e&&FIX.has(kind)){RM.set(v.oid,e.id);const rec=make(v,o);if(kind==='sbox'&&e.open&&!rec.open)rec.open=null;const ch=!o.bad&&Object.keys(rec).filter(f=>JSON.stringify(rec[f]??null)!==JSON.stringify(e[f]??null));if(ch&&ch.length){put(kind,e.id,rec);o.st='new';o.title=title(v);o.rec=rec;continue}o.bad=false}
     if(e){RM.set(v.oid,e.id);o.st='same';o.opts=['skip'];o.title=title(v);o.total=v.total;o.soid=v.oid;o.top=v.top;o.amt=v.amt;continue}
