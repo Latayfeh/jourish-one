@@ -97,3 +97,5 @@ KINDS.acct.top=r=>{const n=balances().get(r.id)||0,L=data.list('tx').filter(x=>e
   return `<section class="panel"><h2>💰 ${t('balNow')}: <span class="num ${n<0?'late':''}" dir="ltr">${esc(balText(r.id,n))}</span></h2><div class="row start"><a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('newX',{x:pick(KINDS.tx.one)})}</a></div>${txList(L)}</section>`};
 KINDS.person.top=r=>{const B=personBal(r.id),L=data.list('tx').filter(x=>x.person===r.id).sort(byDate);if(!L.length)return '';
   return `<section class="panel"><h2>🤝 ${t('pBal')}</h2>${B.length?B.map(([c,n])=>`<p><b>${t(n>0?'pOwesMe':'pIOwe')}</b> <span class="num" dir="ltr">${esc(moneyText({n:Math.abs(n),c})+' '+c)}</span></p>`).join(''):`<p class="mut">${t('pEven')}</p>`}${txList(L)}</section>`};
+/* أزرار الدولة والنوع بالمجموع هي نفسها فلتر القائمة تحت (بلا تكرار) */
+KINDS.acct.noTags=true;KINDS.acct.only=a=>!TS.cc||(a.country||'')===TS.cc&&(!TS.ty||tyOf(a)===TS.ty);

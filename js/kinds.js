@@ -211,6 +211,22 @@ export const KINDS={
       qA:{t:'number',n:['الكمية الفعلية','Actual quantity']},
       pA:{t:'number',n:['سعر الوحدة الفعلي ₪','Actual unit price ₪']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  remit:{g:'main',home:'#/accounts/remits',icon:'📨',one:['حوالة','Remittance'],title:'toWho',sort:'date',dates:'date',filter:'status',find:['toWho','fromBank','toBank','ref','memo'],sections:[
+    {icon:'📨',n:['الحوالة','Remittance'],f:{
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:()=>today()},
+      fromCc:{t:'country',n:['من دولة','From country']},
+      fromBank:{t:'text',n:['البنك المرسل','Sending bank'],ar:1},
+      toCc:{t:'country',n:['إلى دولة','To country']},
+      toBank:{t:'text',n:['البنك المستلم','Receiving bank'],ar:1},
+      toWho:{t:'text',n:['المستلم أو الحساب','Recipient or account'],ar:1},
+      sent:{t:'money',n:['المبلغ المرسل','Amount sent'],req:1},
+      rate:{t:'number',n:['السعر (شيقل لكل وحدة)','Rate (ILS per unit)']},
+      got:{t:'money',n:['المبلغ المستلم','Amount received']},
+      fee:{t:'money',n:['العمولة','Fee']},
+      status:{t:'select',n:['الحالة','Status'],def:()=>'done',o:[['done',['✅ تم','✅ Done']],['doing',['⏳ قيد التنفيذ','⏳ In progress']],['held',['⏸ معلّق','⏸ On hold']],['void',['✖ ملغي','✖ Cancelled']]]},
+      ref:{t:'text',n:['رقم المرجع','Reference']},
+      tx:{t:'rec',of:'tx',n:['الإيداع بالبنك (إذا وصلت)','Bank deposit (if received)']},
+      memo:{t:'long',n:['التفاصيل','Details'],ar:1,wide:1}}}]},
   vbill:{g:'main',home:'#/building/workers',icon:'👷',one:['سطر كشف معلم','Contractor statement line'],title:'memo',sort:'date',dates:'date',find:['memo'],sections:[
     {icon:'👷',n:['الكشف','Statement'],f:{
       who:{t:'person',n:['المعلم أو المورّد','Contractor or supplier'],req:1},

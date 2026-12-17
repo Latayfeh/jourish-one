@@ -4,7 +4,7 @@ export const GROUPS=[
  {id:'daily',icon:'💸',name:['اليومية','Daily'],items:[
   s('moves','📥','الحركات','Transactions',2,'tx'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2),s('trips','✈️','السفرات','Trips',4,'trip'),s('notes','📝','المذكرة','Notebook',1,'note')]},
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
-  s('banks','🏦','الحسابات والبنوك','Accounts & banks',2,'acct'),s('rates','💱','أسعار الصرف','Exchange rates',2),s('deposits','📈','الودائع','Deposits',2,'dep'),s('stocks','📊','الأسهم','Stocks',2,'stock'),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2),s('safe','🔐','الخزنة','Safe',2)]},
+  s('banks','🏦','الحسابات والبنوك','Accounts & banks',2,'acct'),s('rates','💱','أسعار الصرف','Exchange rates',2),s('remits','📨','الحوالات','Remittances',2,'remit'),s('deposits','📈','الودائع','Deposits',2,'dep'),s('stocks','📊','الأسهم','Stocks',2,'stock'),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2),s('safe','🔐','الخزنة','Safe',2)]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
   s('units','🏢','العقارات','Properties',3,'prop'),s('leases','📜','العقود والإيجارات','Leases & rent',3,'lease'),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('shop','🏪','المحل','Shop',3),s('cars','🚗','السيارات','Cars',3,'car')]},
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[

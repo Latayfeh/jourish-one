@@ -30,6 +30,9 @@ KINDS.cost.badge=r=>r.amount?moneyText(r.amount)+' '+r.amount.c:'';
 /* كشف المعلم: إله − دفعتله، بكل المراحل أو بمرحلة */
 const vRows=(p,st)=>L('vbill').filter(x=>x.who===p&&(!st||kids(st).includes(x.stage)));
 export const vBal=(p,st)=>vRows(p,st).reduce((t,x)=>t+(x.owed?.n||0)-(x.paid?.n||0),0);
+KINDS.remit.badge=r=>[r.sent?.n?moneyText(r.sent)+' '+r.sent.c:'',r.got?.n?'➜ '+moneyText(r.got)+' '+r.got.c:'',r.status&&r.status!=='done'?opt('remit','status',r.status):r.tx?t('rmGot'):''].filter(Boolean).join(' ');
+KINDS.remit.name=r=>[r.toWho||r.toBank,[r.fromCc,r.toCc].filter(Boolean).join(' ➜ ')].filter(Boolean).join(' · ')||dateText(r.date);
+KINDS.remit.head=()=>{const n=L('remit').filter(r=>r.status==='doing'||r.status==='held').length;return (n?`<p class="info warnbox">⏳ ${t('rmPend',{n})}</p>`:'')+`<p class="mut">${t('rmNote')}</p>`};
 KINDS.vbill.badge=r=>[r.owed?.n?'+'+moneyText(r.owed):'',r.paid?.n?'−'+moneyText(r.paid):''].filter(Boolean).join(' ');
 KINDS.vbill.name=r=>[titleOf('person',data.get('person',r.who)),r.memo].filter(Boolean).join(' · ');
 KINDS.vbill.head=()=>{const P=[...new Set(L('vbill').map(x=>x.who))].map(p=>{const R=vRows(p);return {p,o:R.reduce((t,x)=>t+(x.owed?.n||0),0),d:R.reduce((t,x)=>t+(x.paid?.n||0),0)}}).sort((a,b)=>(b.o-b.d)-(a.o-a.d));

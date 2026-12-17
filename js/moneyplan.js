@@ -94,6 +94,7 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
    one('stg','stage',v=>v.name,(v,o)=>{o.total=v.total;o.soid=v.oid;return opt({name:v.name,parent:RM.get(v.parent)||'',part:v.part,gen:v.gen||'',from:v.from,to:v.to,memo:v.memo})});
    one('cost','cost',v=>v.item||v.memo||v.date,(v,o)=>{o.top=v.top;o.amt=v.amt;const st=RM.get(v.stage)||RM.get(v.top);if(!st){o.bad=true;say(o,'aNoStage')}return opt({date:v.date,stage:st,amount:mon(v.amt,v.cur),item:v.item,who:who(v.who),tx:tx(v,o),memo:v.memo})});
    one('deal','deal',v=>v.name,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{f:'who',x:v.who?.name||'—'})}return opt({who:w,stage:RM.get(v.stage)||'',name:v.name,unit:v.unit,qE:v.qE,pE:v.pE,qA:v.qA,pA:v.pA,memo:v.memo})});
+   one('remit','remit',v=>[v.toWho||v.toBank,v.date].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,fromCc:v.fromCc,fromBank:v.fromBank,toCc:v.toCc,toBank:v.toBank,toWho:v.toWho,sent:mon(v.sent,v.sentCur),rate:v.rate,got:mon(v.got,v.gotCur||v.sentCur),fee:mon(v.fee,v.sentCur),status:v.status,ref:v.ref,tx:tx(v,o),memo:v.memo}));
    one('vbill','vbill',v=>[v.who?.name,v.memo].filter(Boolean).join(' · ')||v.date,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{f:'who',x:v.who?.name||'—'})}return opt({who:w,date:v.date,owed:mon(v.owed,v.cur),paid:mon(v.paid,v.cur),tx:tx(v,o),memo:v.memo})})}
   planDeps(S,{line,say,put,A});return RM;
 }

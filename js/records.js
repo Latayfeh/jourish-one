@@ -12,7 +12,7 @@ const L={},st=k=>L[k]||={q:'',tag:'',from:'',to:'',arc:false,n:60};
 const has=r=>k=>Array.isArray(r[k])?r[k]:r[k]?[r[k]]:[];
 function rows(k){
   const K=KINDS[k],s=st(k),F=fieldsOf(k),w=norm(s.q);
-  return data.list(k).filter(r=>!!r._arc===s.arc&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
+  return data.list(k).filter(r=>!!r._arc===s.arc&&(!K.only||K.only(r))&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
     .sort((a,b)=>K.asc?titleOf(k,a).localeCompare(titleOf(k,b)):K.sort?String(b[K.sort]||'').localeCompare(String(a[K.sort]||''))||b._t-a._t:b._t-a._t);
 }
 /* صورة السطر: صورة الشخص، شعار الجهة أو البنك، وإلا رمز النوع */
@@ -33,7 +33,7 @@ export function listPage(k){
   const K=KINDS[k],s=st(k),ff=K.filter&&fieldsOf(k)[K.filter],tags=!ff?[]:ff.o?ff.o.map(([id,n])=>({id,n:pick(n)})):items(ff.list).map(x=>({id:x.id,n:itemName(x)})),D=data.drafts4(k);
   return `<div class="tools"><a class="btn p" href="${K.home}/new">＋ ${t('newX',{x:pick(K.one)})}</a><input type="search" id="rq" data-k="${k}" value="${esc(s.q)}" placeholder="${esc(t('filterHint'))}" aria-label="${esc(t('filterHint'))}"><button class="btn" data-act="rArc" data-v="${k}" aria-pressed="${s.arc}">🗄️ ${t('archived')}</button><button class="btn" data-act="rPrint" data-v="${k}">🖨 ${t('print')}</button></div>
    ${D.map(d=>`<p class="info np">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/new${d.tok?'/'+esc(d.tok):''}">${t('draftGo')}</a></p>`).join('')}
-   ${tags.length?`<div class="seg chipsf">${tags.map(x=>`<button data-act="rTag" data-v="${k}:${esc(x.id)}" aria-pressed="${s.tag===x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
+   ${tags.length&&!K.noTags?`<div class="seg chipsf">${tags.map(x=>`<button data-act="rTag" data-v="${k}:${esc(x.id)}" aria-pressed="${s.tag===x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
    ${K.dates?`<div class="range"><label>${t('from')} <input type="date" id="rfrom" data-change="rDate" data-k="${k}" value="${s.from}"></label><label>${t('to')} <input type="date" id="rto" data-change="rDate" data-k="${k}" value="${s.to}"></label></div>`:''}
    ${K.head?K.head():''}<div id="rl">${body(k)}</div>`;
 }
