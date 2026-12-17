@@ -101,8 +101,8 @@ export function plan(S){
   const claimed=new Set(),fan=r=>norm(byId.get(r.fa)?.name||''),mine=o=>{if(!o.oid)return null;let e=EX.find(r=>r.oid===o.oid);
     if(!e)e=EX.find(r=>!r.oid&&!claimed.has(r.id)&&(norm(r.name)===norm(o.v.name)||o.was&&norm(r.name)===norm(o.was))&&(!r.g||!o.v.g||r.g===o.v.g)&&(r.dob||'')===(o.v.dob||'')&&String(r.doby||'')===String(o.v.doby||'')&&fan(r)===norm(o.fa||''));if(e)claimed.add(e.id);return e};
   for(const o of P){
-    if(o.gq){const e=o.oid&&EX.find(r=>r.oid===o.oid);if(!e){o.to=null;continue}o.gq=false;o.v.g=e.g;o.msgs=o.msgs.filter(m=>m[0]!=='iAskG'&&m[0]!=='iNotPerson')}
-    if(!o.bad){const e=mine(o);if(e){o.opts=['upd','skip'];const ch=S.ch[o.key];o.act=ch==='skip'?'skip':'upd';o.auto='upd';o.to=o.act==='upd'?e.id:null;o.ex=o.act==='upd'?e:null;o.mine=true;if(o.to){reg(o.v.name,o.to,o.v.g);seen.set(norm(o.v.name)+o.v.g,o)}continue}}
+    if(o.gq){const e=o.oid&&(EX.find(r=>r.oid===o.oid)||mine(o));if(!e){o.to=null;continue}o._e=e;o.gq=false;o.v.g=e.g;o.msgs=o.msgs.filter(m=>m[0]!=='iAskG'&&m[0]!=='iNotPerson')}
+    if(!o.bad){const e=o._e||mine(o);if(e){o.opts=['upd','skip'];const ch=S.ch[o.key];o.act=ch==='skip'?'skip':'upd';o.auto='upd';o.to=o.act==='upd'?e.id:null;o.ex=o.act==='upd'?e:null;o.mine=true;if(o.to){reg(o.v.name,o.to,o.v.g);seen.set(norm(o.v.name)+o.v.g,o)}continue}}
     if(o.bad){if(o.v.name)for(const g of o.v.g?[o.v.g]:['m','f'])open.add(norm(o.v.name)+g);continue}
     const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
     let def,to=null;
@@ -221,5 +221,5 @@ export function dupPeople(){
     if(!more)break;L=L.filter(r=>!out.includes(r.id))}
   return out;
 }
-export const fieldOf=(k,f)=>fieldsOf(k==='marriages'?'marriage':k==='notes'?'note':k==='accts'?'acct':k==='txs'?'tx':'person')[f];
-export const brief=o=>{if(o.k==='categories')return '';if(o.k==='accts')return o.coin?'\u2068'+(o.oldBal??0).toLocaleString('en',{maximumFractionDigits:3})+' '+o.coin+'\u2069':'';if(o.k==='txs')return o.rec?.amount?'\u2068'+o.rec.date+' · '+showField(fieldsOf('tx').amount,o.rec.amount)+'\u2069':'';if(o.k==='notes')return o.v.date||'';const F=fieldsOf(o.k==='marriages'?'marriage':'person');return Object.keys(o.set||o.v).filter(f=>F[f]&&f!=='name'&&!['fa','mo','h','w','ord','memo'].includes(f)&&!isEmpty((o.set||o.v)[f])).map(f=>'\u2068'+showField(F[f],(o.set||o.v)[f])+'\u2069').join(' · ')};
+export const fieldOf=(k,f)=>fieldsOf(k==='stg'?'stage':['cost','deal','vbill'].includes(k)?k:k==='marriages'?'marriage':k==='notes'?'note':k==='accts'?'acct':k==='txs'?'tx':'person')[f];
+export const brief=o=>{if(o.k==='categories'||o.k==='stg'||o.k==='deal'||o.k==='vbill')return '';if(o.k==='cost')return [o.v?.date,o.v?.amt].filter(Boolean).join(' · ');if(o.k==='accts')return o.coin?'\u2068'+(o.oldBal??0).toLocaleString('en',{maximumFractionDigits:3})+' '+o.coin+'\u2069':'';if(o.k==='txs')return o.rec?.amount?'\u2068'+o.rec.date+' · '+showField(fieldsOf('tx').amount,o.rec.amount)+'\u2069':'';if(o.k==='notes')return o.v.date||'';const F=fieldsOf(o.k==='marriages'?'marriage':'person');return Object.keys(o.set||o.v).filter(f=>F[f]&&f!=='name'&&!['fa','mo','h','w','ord','memo'].includes(f)&&!isEmpty((o.set||o.v)[f])).map(f=>'\u2068'+showField(F[f],(o.set||o.v)[f])+'\u2069').join(' · ')};

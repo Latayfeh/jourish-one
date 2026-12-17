@@ -12,7 +12,7 @@ const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['s
 let S=null,D=null,W=null,busy=false,run=0;
 export const reset=()=>{S=D=W=null;busy=false;run++};
 const nameOf=id=>{const r=data.get('person',id),x=peopleSub(r||{});return titleOf('person',r)+(x?' ('+x+')':'')};
-const label=(o,f)=>f==='type'?t('itemType'):f==='roles'?t('iRole'):pick(fieldOf(o.k,f).n);
+const label=(o,f)=>f==='type'?t('itemType'):f==='roles'?t('iRole'):(fieldOf(o.k,f)?pick(fieldOf(o.k,f).n):f);
 const msg=(o,[k,v={}])=>t(k,{...v,...(v.f?{f:label(o,v.f)}:{}),...(v.fs?{f:v.fs.map(f=>label(o,f)).join(t('comma'))}:{}),...(v.id?{x:nameOf(v.id)}:{})});
 const OPT={new:['iOptNew','iOptOther'],upd:['iOptUpd','iOptSame'],skip:['iOptSkip','iOptSkip'],m:['iOptM','iOptM'],f:['iOptF','iOptF'],join:['aOptJoin','aOptJoin'],sep:['aOptSep','aOptSep']};
 function line(o){

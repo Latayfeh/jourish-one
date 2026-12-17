@@ -5,6 +5,7 @@ import {items,decimals} from './fields.js';
 import {norm} from './ui.js';
 import {newId} from './crypto.js';
 import {OLD} from './templates.js';
+import {t as t0} from './i18n.js';
 const minor=(x,c)=>{try{return Math.round(Math.abs(x)*10**decimals(c))}catch{return null}};
 const word=s=>norm(s).split(' ').find(w=>w.length>2)||'';
 const opt2=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v));
@@ -89,11 +90,11 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
      o.st='new';put('tx',o.id,rec);o.rec=rec}}
   one('cars','car',v=>v.name,v=>{const r=opt({country:v.cc||'AE',name:v.name,status:v.status,model:v.model,year:v.year,color:v.color,plate:v.plate,km:v.km,regExp:v.regExp,insCo:v.insCo,insExp:v.insExp,parkName:v.parkName,parkExp:v.parkExp,otherName:v.otherName,otherExp:v.otherExp,buyDate:v.buyDate,buyPrice:mon(v.buyPrice,v.cur),seller:v.seller,saleDate:v.saleDate,salePrice:mon(v.salePrice,v.cur),buyer:v.buyer});if(v.status==='sold')r._arc=true;return r});
   /* البناء */
-  {const TX=new Map(data.list('tx').filter(r=>r.oid).map(r=>[r.oid,r.id])),who=nm=>nm?pers({name:nm}).id||'':'',tx=(v,o)=>{const x=TX.get(v.tx)||'';if(v.tx&&!x)o.wantTx=v.tx;return x};S.want=[];
+  {const TX=new Map(data.list('tx').filter(r=>r.oid).map(r=>[r.oid,r.id])),who=w=>w?.name||w?.vid?pers({name:w.name,oids:w.vid?['home:vd:'+w.vid]:[]}).id||'':'',tx=(v,o)=>{const x=TX.get(v.tx)||'';if(v.tx&&!x)o.wantTx=v.tx;return x};S.want=[];
    one('stg','stage',v=>v.name,(v,o)=>{o.total=v.total;o.soid=v.oid;return opt({name:v.name,parent:RM.get(v.parent)||'',part:v.part,gen:v.gen||'',from:v.from,to:v.to,memo:v.memo})});
    one('cost','cost',v=>v.item||v.memo||v.date,(v,o)=>{o.top=v.top;o.amt=v.amt;const st=RM.get(v.stage)||RM.get(v.top);if(!st){o.bad=true;say(o,'aNoStage')}return opt({date:v.date,stage:st,amount:mon(v.amt,v.cur),item:v.item,who:who(v.who),tx:tx(v,o),memo:v.memo})});
-   one('deal','deal',v=>v.name,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{x:v.who||'—'})}return opt({who:w,stage:RM.get(v.stage)||'',name:v.name,unit:v.unit,qE:v.qE,pE:v.pE,qA:v.qA,pA:v.pA,memo:v.memo})});
-   one('vbill','vbill',v=>[v.who,v.memo].filter(Boolean).join(' · ')||v.date,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{x:v.who||'—'})}return opt({who:w,date:v.date,owed:mon(v.owed,v.cur),paid:mon(v.paid,v.cur),tx:tx(v,o),memo:v.memo})})}
+   one('deal','deal',v=>v.name,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{f:'who',x:v.who?.name||'—'})}return opt({who:w,stage:RM.get(v.stage)||'',name:v.name,unit:v.unit,qE:v.qE,pE:v.pE,qA:v.qA,pA:v.pA,memo:v.memo})});
+   one('vbill','vbill',v=>[v.who?.name,v.memo].filter(Boolean).join(' · ')||v.date,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{f:'who',x:v.who?.name||'—'})}return opt({who:w,date:v.date,owed:mon(v.owed,v.cur),paid:mon(v.paid,v.cur),tx:tx(v,o),memo:v.memo})})}
   planDeps(S,{line,say,put,A});return RM;
 }
 function planDeps(S,{line,say,put,A}){

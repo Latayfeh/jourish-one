@@ -18,5 +18,5 @@ export const OLD={male:'ذكر',female:'أنثى',fam:'عائلة',worker:'مع�
   tripBox:'🧳 صندوق السفرات القديمة',docTypes:[['جواز','passport'],['هوية','id'],['إقامة','res'],['اقامة','res'],['رخصة','drive'],['فيزا','visa'],['تأشيرة','visa'],['ميلاد','birth']],
   /* «لمين» من اسم المرحلة القديمة */
   parts:[['shops',['محل','الارضي','الأرضي']],['apts',['شق']],['roof',['روف']]],
-  later:[['transfers',4],['expenses',4],],
+  later:[['transfers',4],],
   names:{accounts:'الحسابات',tx:'الحركات',deposits:'الودائع',stocks:'الأسهم',bank:'حركات البنك',transfers:'التحويلات',custody:'العُهد',expenses:'مصاريف البناء',props:'العقارات',leases:'العقود',cars:'السيارات',docs:'الوثائق',trips:'السفرات',mort:'سجل الوفيات',reg:'السجل'}};
