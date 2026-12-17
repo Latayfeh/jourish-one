@@ -12,6 +12,7 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 export {today};
 const SHC={out:{buy:['مشتريات (مزادات وسوق محلي)','Purchases (auctions & local)'],bfee:['مصاريف المشتريات (نقل وعمولات)','Purchase costs (transport, fees)'],fix:['تصليح وصيانة سيارات','Vehicle repairs'],cexp:['مصاريف الحاويات (تخليص وتنزيل)','Container costs'],sell:['مصاريف بيع وتسويق','Selling & marketing'],sal:['رواتب','Salaries'],staff:['إقامات وتأشيرات وتذاكر','Residency, visas & tickets'],rent:['إيجار المحل','Shop rent'],rtax:['ضريبة عقد الإيجار (البلدية)','Rent contract tax'],lic:['رسوم ترخيص ومعاملات حكومية','Licenses & government fees'],agent:['وكيل خدمات','Service agent'],util:['كهرباء وماء','Electricity & water'],tel:['اتصالات وإنترنت','Telecom & internet'],shop:['صيانة المحل','Shop maintenance'],equip:['عدة وتجهيزات','Tools & fit-out'],mach:['سيارة المحل والآليات','Shop vehicle & machinery'],bank:['رسوم بنك','Bank charges'],gen:['مصاريف عامة ونثرية','General & misc'],dep:['تأمينات مستردة (مش مصروف)','Refundable deposits (asset)'],jrep:['سداد لشريك / مبالغ مارّة','Partner repayment / pass-through'],wo:['شطب عهد وديون (خسارة)','Write-offs (loss)']},
   in:{local:['مبيعات محلية','Local sales'],cars:['بيع سيارات','Car sales'],svc:['صيانة','Service'],cont:['مبيعات حاويات','Container sales'],liq:['تصفية البضاعة','Stock liquidation'],rent:['إيجار من المستأجرين','Rent from tenants'],licin:['رسوم ترخيص من المستأجر','License fees from tenant'],other:['إيرادات أخرى','Other income'],ret:['مردودات (بالسالب)','Returns (negative)']}};
+const HXO=[['ok',['✅ على حاله','✅ As is']],['sold',['⛔ مباعة','⛔ Sold']],['bought',['🛒 انشرت من قبل','🛒 Bought earlier']],['swap',['🔄 تبديل مع','🔄 Swapped']],['ceded',['🤝 تنازل لـ','🤝 Ceded to']],['mort',['🔒 مرهونة','🔒 Mortgaged']],['use',['🌱 انتفاع','🌱 Usufruct']],['waqf',['🕌 صدقة جارية','🕌 Endowment']]];
 export const KINDS={
   dev:{g:'main'},user:{g:'main'},list:{g:'main'},fx:{g:'main'},
   note:{g:'main',home:'#/daily/notes',icon:'📝',one:['مذكرة','Note'],title:'title',person:'person',sort:'date',filter:'tags',dates:'date',sections:[
@@ -357,6 +358,24 @@ export const KINDS={
       item:{t:'text',n:['البند','Item'],ar:1},
       memo:{t:'long',n:['البيان','Description'],ar:1,wide:1},
       tx:{t:'rec',of:'tx',n:['انرحّل لحركة','Posted as move']}}}]},
+  hland:{g:'main',home:'#/property/hlands',icon:'🗺️',one:['قطعة إرث','Inherited plot'],title:'loc',sort:'no',asc:1,find:['loc','status','s1','s2','s3','s4','s5','t1','t2','t3','t4','t5'],sections:[
+    {icon:'🗺️',n:['القطعة','Plot'],f:{
+      no:{t:'int',n:['الرقم','No.']},loc:{t:'text',n:['الموقع','Location'],req:1,ar:1},area:{t:'int',n:['المساحة (م²)','Area (m²)']},olive:{t:'int',n:['عدد الزيتون','Olive trees']},rows:{t:'int',n:['عدد الأسراب','Rows']}}},
+    {icon:'👪',n:['الحصص (الأساسي والحالي)','Shares (original and now)'],f:{s1:{t:'text',n:['الحصة 1 (الأساسي)','Share 1 (original)']},x1:{t:'select',n:['الحصة 1: وضعها هلأ','Share 1: now'],o:HXO},t1:{t:'text',n:['الحصة 1: صارت لـ / المنتفع','Share 1: now with'],when:v=>v.x1&&v.x1!=='ok'},s2:{t:'text',n:['الحصة 2 (الأساسي)','Share 2 (original)']},x2:{t:'select',n:['الحصة 2: وضعها هلأ','Share 2: now'],o:HXO},t2:{t:'text',n:['الحصة 2: صارت لـ / المنتفع','Share 2: now with'],when:v=>v.x2&&v.x2!=='ok'},s3:{t:'text',n:['الحصة 3 (الأساسي)','Share 3 (original)']},x3:{t:'select',n:['الحصة 3: وضعها هلأ','Share 3: now'],o:HXO},t3:{t:'text',n:['الحصة 3: صارت لـ / المنتفع','Share 3: now with'],when:v=>v.x3&&v.x3!=='ok'},s4:{t:'text',n:['الحصة 4 (الأساسي)','Share 4 (original)']},x4:{t:'select',n:['الحصة 4: وضعها هلأ','Share 4: now'],o:HXO},t4:{t:'text',n:['الحصة 4: صارت لـ / المنتفع','Share 4: now with'],when:v=>v.x4&&v.x4!=='ok'},s5:{t:'text',n:['الحصة 5 (الأساسي)','Share 5 (original)']},x5:{t:'select',n:['الحصة 5: وضعها هلأ','Share 5: now'],o:HXO},t5:{t:'text',n:['الحصة 5: صارت لـ / المنتفع','Share 5: now with'],when:v=>v.x5&&v.x5!=='ok'},
+      status:{t:'long',n:['الحالة والتفاصيل','Status and details'],ar:1,wide:1},files:{t:'files',n:['صور ومخططات','Photos & maps'],wide:1}}}]},
+  hdeed:{g:'main',home:'#/property/hdeeds',icon:'📜',one:['حجة','Deed'],title:'title',sort:'no',asc:1,find:['title','loc','rel','holder'],sections:[
+    {icon:'📜',n:['الحجة','Deed'],f:{
+      no:{t:'int',n:['الرقم','No.']},title:{t:'text',n:['تفاصيل الحجة','Deed details'],req:1,ar:1,wide:1},loc:{t:'text',n:['الموقع','Location'],ar:1},dateTxt:{t:'text',n:['التاريخ','Date']},
+      rel:{t:'text',n:['صاحب العلاقة','Concerned'],ar:1},holder:{t:'text',n:['موجودة لدى','Held by'],ar:1},memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},files:{t:'files',n:['صورة الحجة','Deed scan'],wide:1}}}]},
+  heir:{g:'main',home:'#/property/heirs',icon:'👨‍👩‍👧',one:['فرد بالقسمة','Family member in division'],title:'short',sort:'order',asc:1,find:['short','name','nameEn'],sections:[
+    {icon:'👨‍👩‍👧',n:['الفرد','Member'],f:{
+      short:{t:'text',n:['الاسم المختصر (بالقسمة)','Short name (in division)'],req:1,ar:1},role:{t:'text',n:['الصفة','Relation'],ar:1},person:{t:'person',n:['الشخص','Person']},order:{t:'int',n:['الترتيب','Order']},
+      name:{t:'text',n:['الاسم حسب الجواز','Name per passport'],ar:1},nameEn:{t:'text',n:['الاسم بالإنجليزي','English name']},nameP:{t:'text',n:['الاسم حسب الهوية الفلسطينية','Name per Palestinian ID'],ar:1},nat:{t:'text',n:['الجنسية','Nationality'],ar:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  hext:{g:'main',home:'#/property/hextra',icon:'🧭',one:['أرض لقريب','Relative land'],title:'loc',sort:'owner',asc:1,find:['owner','loc','partners'],sections:[
+    {icon:'🧭',n:['الأرض','Land'],f:{
+      owner:{t:'text',n:['المالك','Owner'],req:1,ar:1},loc:{t:'text',n:['الموقع','Location'],ar:1},area:{t:'int',n:['المساحة (م²)','Area (m²)']},olive:{t:'int',n:['عدد الزيتون','Olive trees']},
+      partners:{t:'text',n:['الشركاء','Partners'],ar:1,wide:1},memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   shop:{g:'main',home:'#/shop/moves',icon:'🏪',one:['حركة محل','Shop move'],title:'memo',sort:'date',dates:'date',filter:'type',find:['memo','party'],sections:[
     {icon:'🏪',n:['الحركة','Move'],f:{
       type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['in',['💰 دخل','💰 Income']],['out',['💸 مصروف','💸 Expense']],['tr',['🔁 تحويل بين صناديق المحل','🔁 Between shop boxes']],['sal',['👷 راتب موظف','👷 Salary']]]},

@@ -16,7 +16,7 @@ import {cleanBody} from './clean.js';
 import {reportsBody} from './reports.js';
 import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
-import {transfersBody,custodyBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr} from './daily.js';
+import {transfersBody,custodyBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
 const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
 const tiles=g=>`<ul class="tiles">${g.items.map(s=>tile(g,s)).join('')}</ul>`;
@@ -62,6 +62,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='accounts'&&sid==='rates'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+fxPage()}}
   if(gid==='daily'&&(sid==='transfers'||sid==='custody')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='transfers'?transfersBody():custodyBody())}}
   if(gid==='people'&&sid==='tree'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+treeBody()}}
+  if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+inheritBody()}}
   if(gid==='shop'&&sid==='report'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopReport(shopYr())}}
   if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?archiveBody():partiesBody())}}
   if(sid==='deaths'||sid==='stats'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='deaths'?deathsBody():statsBody())}}

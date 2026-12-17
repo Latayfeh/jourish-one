@@ -46,6 +46,11 @@ export function moneyRows(S,site,add){
       for(const c of wl.conds||[])if(c&&c.id)add('will',{oid:'life:wc:'+c.id,part:'cond',title:s(c.title)||'?',text:s(c.text)});
       for(const [k,v] of Object.entries(wl.roles||{}))if(s(v))add('will',{oid:'life:wr:'+k,part:'role',title:OLD.wlRoles?.[k]||k,rel:k,text:s(v),who:po(s(v))})}
      for(const d of S.daily||[])if(d&&d.id&&d.st!=='p'&&n(d.amt)){const T=d.tpl||{},fa=T.frm?.kind==='acct'?T.frm.id:'',ta=T.to?.kind==='acct'?T.to.id:'';add('jd',{oid:'life:dy:'+d.id,dir:ta&&!fa?'in':'out',date:s(d.date).slice(0,10),acct:fa||ta?'life:'+(fa||ta):'',amt:n(d.amt),cur:s(d.cur)||'AED',item:s(d.cat),memo:[s(d.desc),s(d.note)].filter(Boolean).join(' · ')})}
+     const HR=S.her;if(HR&&typeof HR==='object'){
+      for(const l of HR.lands||[])if(l&&l.id){const o={oid:'life:hl:'+l.id,no:n(l.no)||'',loc:s(l.loc)||'?',area:n(l.area)||'',olive:n(l.olive)||'',rows:n(l.rows)||'',status:s(l.status)};for(const i of [1,2,3,4,5]){o['s'+i]=s(l['s'+i]);o['x'+i]=s(l['x'+i]);o['t'+i]=s(l['t'+i])}add('hland',o)}
+      for(const d of HR.deeds||[])if(d&&d.id)add('hdeed',{oid:'life:hd:'+d.id,no:n(d.no)||'',title:s(d.title)||'?',loc:s(d.loc),dateTxt:s(d.dateTxt),rel:s(d.rel),holder:s(d.holder),memo:s(d.note)});
+      for(const f of HR.fam||[])if(f&&f.id)add('heir',{oid:'life:hf:'+f.id,short:s(f.short||f.name)||'?',role:s(f.role),who:f.pid?po(f.pid):null,order:n(f.order)||'',name:s(f.name),nameEn:s(f.nameEn),nameP:s(f.nameP),nat:s(f.nat),memo:[s(f.note),f.dob?'🎂 '+s(f.dob):'',f.dod?'🕊 '+s(f.dod):''].filter(Boolean).join(' · ')});
+      for(const x of HR.extra||[])if(x&&x.id)add('hext',{oid:'life:hx:'+x.id,owner:s(x.owner)||'?',loc:s(x.loc),area:n(x.area)||'',olive:n(x.olive)||'',partners:(x.partners||[]).map(s).join(', ')})}
      const SH=S.shop;if(SH&&typeof SH==='object'){const sc=s(SH.cur)||'AED',A=new Map((SH.acc||[]).map(a=>[a.id,a]));
       for(const a of SH.acc||[])if(a&&a.id)add('sbox',{oid:'life:sa:'+a.id,name:s(a.ar||a.nm||a.en||a.id),kind:['bank','cash','rcv','held','cap'].includes(a.k)?a.k:'cash',amt:n(a.open||a.o),cur:sc,memo:s(a.note)});
       for(const c of SH.cars||[])if(c&&c.id)add('scar',{oid:'life:sc:'+c.id,name:s(c.nm||c.no||c.plate)||'?',no:s(c.no),plate:s(c.plate),yr:s(c.yr),st:c.sold?'sold':'stock',cost:n(c.cost),sold:n(c.sold),cur:sc,memo:s(c.note)});

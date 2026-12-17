@@ -6,7 +6,7 @@ export const GROUPS=[
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
   s('banks','🏦','الحسابات والبنوك','Accounts & banks',2,'acct'),s('rates','💱','أسعار الصرف','Exchange rates',2),s('remits','📨','الحوالات','Remittances',2,'remit'),s('zakat','🌙','الزكاة','Zakat',3,'zakat'),s('deposits','📈','الودائع','Deposits',2,'dep'),s('stocks','📊','الأسهم','Stocks',2,'stock'),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2,'crypto'),s('safe','🔐','الخزنة','Safe',2)]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
-  s('units','🏢','العقارات','Properties',3,'prop'),s('leases','📜','العقود والإيجارات','Leases & rent',3,'lease'),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('cars','🚗','السيارات','Cars',3,'car')]},
+  s('units','🏢','العقارات','Properties',3,'prop'),s('leases','📜','العقود والإيجارات','Leases & rent',3,'lease'),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','قسمة الإرث','Inheritance division',3),s('hlands','🗺️','أراضي الإرث','Inherited plots',3,'hland'),s('hdeeds','📜','الحجج','Deeds',3,'hdeed'),s('heirs','👨‍👩‍👧','أفراد القسمة','Family in division',3,'heir'),s('hextra','🧭','أراضي الأقارب','Relatives land',3,'hext'),s('cars','🚗','السيارات','Cars',3,'car')]},
  {id:'shop',icon:'🏪',name:['المحل','Shop'],items:[
   s('moves','🏪','حركات المحل','Shop moves',3,'shop'),s('report','📊','تقرير المحل','Shop report',3),s('boxes','🗃️','صناديق وحسابات المحل','Shop boxes',3,'sbox'),s('cars','🚗','السيارات','Cars',3,'scar'),s('staff','👷','الموظفين','Staff',3,'semp'),s('partners','🤝','الشركاء','Partners',3,'spart')]},
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[
