@@ -70,14 +70,22 @@ if(KINDS.jd){KINDS.jd.badge=r=>r.tx?'✓':'⏳';
   KINDS.jd.top=r=>r.tx?'':`<p><button class="btn p" data-act="jdPost" data-v="${esc(r.id)}">📤 ${t('jdPost')}</button></p>`}
 /* المحل: أرصدة الصناديق وتقرير */
 const shN=r=>r.amount?.n||0;
-export function shopCalc(yr){const B={},L=live('shop').filter(x=>!yr||(x.date||'').startsWith(yr));for(const b of live('sbox'))B[b.id]=yr?0:(b.open?.n||0);
-  const all=live('shop');if(yr){for(const b of live('sbox'))B[b.id]=b.open?.n||0;for(const x of all)if((x.date||'')<yr){const a=shN(x);if(x.type==='in')B[x.box]=(B[x.box]||0)+a;else B[x.box]=(B[x.box]||0)-a;if(x.type==='tr'&&x.to)B[x.to]=(B[x.to]||0)+a}}
-  const O={...B},C={in:{},out:{}};let I=0,X=0,S=0;
-  for(const x of L){const a=shN(x);if(x.type==='in'){B[x.box]=(B[x.box]||0)+a;I+=a;C.in[x.cin||'?']=(C.in[x.cin||'?']||0)+a}else{B[x.box]=(B[x.box]||0)-a;if(x.type==='tr'){if(x.to)B[x.to]=(B[x.to]||0)+a}else{X+=a;if(x.type==='sal')S+=a;const k=x.type==='sal'?'sal':x.cout||'?';C.out[k]=(C.out[k]||0)+a}}}
-  return {B,O,C,I,X,S}}
+const NOPL=['dep','jrep'];
+export function shopCalc(yr){const bx=live('sbox'),cash=bx.find(b=>b.kind==='cash')?.id,bank=bx.find(b=>b.kind==='bank')?.id,B={},O={},C={in:{},out:{}};let I=0,X=0,S=0;
+  const ev=live('shop').map((x,i)=>({x,d:x.date||'',o:x.type==='set'?2:x.type==='bkin'||x.type==='bkout'?1:0,i})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.o-b.o||a.i-b.i);
+  for(const b of bx)B[b.id]=0;let opened=!yr;
+  for(const {x,d} of ev){if(yr&&!opened&&d>=yr){Object.assign(O,B);opened=true}if(yr&&d.slice(0,4)>yr)break;const a=shN(x),In=!yr||d.startsWith(yr);
+   if(x.type==='bkin'||x.type==='bkout'){const v=x.type==='bkin'?a:-a;if(bank)B[bank]=(B[bank]||0)+v;if(cash)B[cash]=(B[cash]||0)-v;continue}
+   if(x.us&&(x.type==='in'||x.type==='out')){B[x.box]=(B[x.box]||0)+(x.type==='in'?a:-a);continue}
+   if(x.type==='in'){B[x.box]=(B[x.box]||0)+a;if(In){I+=a;C.in[x.cin||'?']=(C.in[x.cin||'?']||0)+a}}
+   else if(x.type==='out'){B[x.box]=(B[x.box]||0)-a;if(In){C.out[x.cout||'?']=(C.out[x.cout||'?']||0)+a;if(!NOPL.includes(x.cout))X+=a}}
+   else if(x.type==='tr'){B[x.box]=(B[x.box]||0)-a;if(x.to)B[x.to]=(B[x.to]||0)+a}
+   else if(x.type==='cap')B[x.box]=(B[x.box]||0)+a;else if(x.type==='draw')B[x.box]=(B[x.box]||0)-a;else if(x.type==='set')B[x.box]=a}
+  if(yr&&!opened)Object.assign(O,B);
+  return {B,O,C,I,X,S,cash,bank}}
 const cur=()=>live('sbox').find(b=>b.open?.c)?.open.c||live('shop').find(x=>x.amount?.c)?.amount.c||'AED';
 const mm=n=>moneyText({n,c:cur()});
-if(KINDS.shop)KINDS.shop.head=()=>{const {B,I,X}=shopCalc(),bx=live('sbox');return `<p class="info">🔒 ${t('shSep')}</p>${bx.length?`<div class="k kpis">${bx.map(b=>`<a href="${KINDS.sbox.home}/${esc(b.id)}"><small>${esc(b.name)}</small><b dir="ltr" class="${(B[b.id]||0)<0?'neg':''}">${esc(mm(B[b.id]||0))}</b></a>`).join('')}<a href="#/shop/report"><small>${t('shNet')}</small><b dir="ltr" class="${I-X<0?'neg':'pos'}">${esc(mm(I-X))}</b></a></div>`:''}`};
+if(KINDS.shop)KINDS.shop.head=()=>{const {B,I,X}=shopCalc(),bx=live('sbox');const {cash,bank}=shopCalc(),uae=(B[cash]||0)+(B[bank]||0);const q=[['out','💸'],['in','💰'],['sal','👷'],['tr','🔁'],['cap','🤝']].map(([v,i])=>`<a class="btn ${v==='out'?'p':''}" href="${KINDS.shop.home}/new/type:${v}">＋ ${i} ${esc(pick(KINDS.shop.sections[0].f.type.o.find(o=>o[0]===v)[1]).replace(/^\S+\s/,''))}</a>`).join('');return `<div class="row start np">${q}</div><p class="info">🔒 ${t('shSep')}</p>${bx.length?`<div class="k kpis"><a href="#/shop/report" class="main"><small>📍 ${t('shUae')}</small><b dir="ltr">${esc(mm(uae))}</b></a>${bx.map(b=>`<a href="${KINDS.sbox.home}/${esc(b.id)}"><small>${esc(b.name)}</small><b dir="ltr" class="${(B[b.id]||0)<0?'neg':''}">${esc(mm(B[b.id]||0))}</b></a>`).join('')}<a href="#/shop/report"><small>${t('shNet')}</small><b dir="ltr" class="${I-X<0?'neg':'pos'}">${esc(mm(I-X))}</b></a></div>`:''}`};
 export function shopReport(yr){const Y=[...new Set(live('shop').map(x=>(x.date||'').slice(0,4)).filter(Boolean))].sort().reverse(),{B,O,C,I,X,S}=shopCalc(yr),F=KINDS.shop.sections[0].f,cn=(k,c)=>c==='sal'?t('shSal'):c==='?'?'—':pick((F[k==='in'?'cin':'cout'].o.find(o=>o[0]===c)||[0,[c,c]])[1]);
   const cars=live('scar').filter(c=>c.cost||c.sold);
   return `<p class="info np">🔒 ${t('shSep')}</p><div class="seg np">${[['',t('shAll')],...Y.map(y=>[y,y])].map(([v,l])=>`<button data-act="shYr" data-v="${v}" aria-pressed="${(yr||'')===v}">${l}</button>`).join('')}</div>

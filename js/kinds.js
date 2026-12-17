@@ -376,11 +376,12 @@ export const KINDS={
     {icon:'🧭',n:['الأرض','Land'],f:{
       owner:{t:'text',n:['المالك','Owner'],req:1,ar:1},loc:{t:'text',n:['الموقع','Location'],ar:1},area:{t:'int',n:['المساحة (م²)','Area (m²)']},olive:{t:'int',n:['عدد الزيتون','Olive trees']},
       partners:{t:'text',n:['الشركاء','Partners'],ar:1,wide:1},memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
-  shop:{g:'main',home:'#/shop/moves',icon:'🏪',one:['حركة محل','Shop move'],title:'memo',sort:'date',dates:'date',filter:'type',find:['memo','party'],sections:[
+  shop:{g:'main',noTags:1,home:'#/shop/moves',icon:'🏪',one:['حركة محل','Shop move'],title:'memo',sort:'date',dates:'date',filter:'type',find:['memo','party'],sections:[
     {icon:'🏪',n:['الحركة','Move'],f:{
-      type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['in',['💰 دخل','💰 Income']],['out',['💸 مصروف','💸 Expense']],['tr',['🔁 تحويل بين صناديق المحل','🔁 Between shop boxes']],['sal',['👷 راتب موظف','👷 Salary']]]},
+      type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['in',['💰 دخل','💰 Income']],['out',['💸 مصروف','💸 Expense']],['tr',['🔁 تحويل بين صناديق المحل','🔁 Between shop boxes']],['sal',['👷 راتب موظف','👷 Salary']],['cap',['🤝 رأس مال (إيداع)','🤝 Capital in']],['draw',['🤝 سحب','🤝 Withdrawal']],['set',['📌 تثبيت رصيد','📌 Set balance']],['bkin',['🏦 كشف بنك: إيداع','🏦 Bank line: in']],['bkout',['🏦 كشف بنك: سحب','🏦 Bank line: out']]]},
+      us:{t:'yes',n:['حساب أمريكا (ما بيدخل بأرقام الإمارات)','USA account (not in UAE figures)']},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
-      box:{t:'rec',of:'sbox',n:['من صندوق / حساب المحل','Shop box / account'],req:1},
+      box:{t:'rec',of:'sbox',n:['من صندوق / حساب المحل','Shop box / account'],when:v=>v.type!=='bkin'&&v.type!=='bkout'},
       to:{t:'rec',of:'sbox',n:['لصندوق','To box'],when:v=>v.type==='tr'},
       cin:{t:'select',n:['التصنيف','Category'],when:v=>v.type==='in',o:Object.entries(SHC.in)},
       cout:{t:'select',n:['التصنيف','Category'],when:v=>v.type==='out',o:Object.entries(SHC.out)},
