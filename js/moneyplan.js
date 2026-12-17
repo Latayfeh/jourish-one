@@ -108,7 +108,7 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
    one('smove','smove',v=>[v.date,v.desc].filter(Boolean).join(' · '),(v,o)=>opt({page:RM.get(v.page)||'',type:v.type,date:v.date,amount:mon(v.amt,v.cur),party:v.party,cat:v.cat,desc:v.desc,memo:v.memo}));
    one('sbox','sbox',v=>v.name,(v,o)=>opt({name:v.name,kind:v.kind,open:v.amt?mon(v.amt,v.cur):'',memo:v.memo}));
    one('scont','scont',v=>v.code,(v,o)=>opt({code:v.code,name:v.name,no:v.no,d:v.d,st:v.st}));
-   one('scar','scar',v=>v.name,(v,o)=>opt({name:v.name,no:v.no,lot:v.lot,vin:v.vin,plate:v.plate,yr:v.yr,cont:v.cont,pd:v.pd,usd:v.usd,st:v.st,cost:v.cost?mon(v.cost,v.cur):'',sold:v.sold?mon(v.sold,v.cur):'',memo:v.memo}));
+   one('scar','scar',v=>v.name,(v,o)=>opt({pic:v.pic,name:v.name,no:v.no,lot:v.lot,vin:v.vin,plate:v.plate,yr:v.yr,cont:v.cont,pd:v.pd,usd:v.usd,st:v.st,cost:v.cost?mon(v.cost,v.cur):'',sold:v.sold?mon(v.sold,v.cur):'',memo:v.memo}));
    one('semp','semp',v=>v.name,(v,o)=>opt({name:v.name,job:v.job,from:v.from,to:v.to,iq:v.iq,pp:v.pp,nat:v.nat,sal:v.amt?mon(v.amt,v.cur):'',memo:v.memo}));
    one('spart','spart',v=>v.name,(v,o)=>opt({name:v.name,loc:v.loc,debt:v.debt?mon(v.debt,v.cur):'',box:RM.get(v.box)||'',share:v.share,cap:v.amt?mon(v.amt,v.cur):'',memo:v.memo}));
    one('shop','shop',v=>[v.date,v.type,v.memo].filter(Boolean).join(' · '),(v,o)=>opt({type:v.type,date:v.date,box:RM.get(v.box)||'',to:RM.get(v.to)||'',cin:v.cin,cout:v.cout,emp:RM.get(v.emp)||'',car:RM.get(v.car)||'',amount:mon(v.amt,v.cur),usd:v.usd,cont:v.cont,party:v.party,pt:RM.get(v.pt)||'',us:v.us||'',memo:v.memo}));

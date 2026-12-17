@@ -421,6 +421,7 @@ export const KINDS={
       name:{t:'text',n:['السيارة','Car'],req:1},
       no:{t:'text',n:['الرقم','No.']},lot:{t:'text',n:['رقم اللوت','Lot']},vin:{t:'text',n:['رقم الشاصي','VIN']},plate:{t:'text',n:['اللوحة','Plate']},yr:{t:'text',n:['السنة','Year']},cont:{t:'text',n:['الحاوية','Container']},pd:{t:'date',n:['تاريخ الشراء','Purchase date']},
       st:{t:'text',n:['الحالة','Status']},usd:{t:'text',n:['السعر بالدولار','Price in USD']},
+      photo:{t:'files',n:['صور السيارة','Car photos'],wide:1},pic:{t:'text',n:['اسم ملف الصورة','Photo file name']},
       cost:{t:'money',n:['الكلفة','Cost']},sold:{t:'money',n:['سعر البيع','Sold for']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},photo:{t:'files',n:['صور','Photos'],wide:1}}}]},
   scont:{g:'main',home:'#/shop/conts',icon:'🚢',one:['حاوية','Container'],title:'code',sort:'d',dates:'d',find:['code','name','no'],sections:[
