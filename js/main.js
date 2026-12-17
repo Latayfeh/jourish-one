@@ -11,6 +11,7 @@ import './fx.js';
 import './assets.js';
 import './papers.js';
 import './build.js';
+import './stmt.js';
 import {startAuth,leave,brand,nameOf} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';

@@ -452,3 +452,6 @@ table.mt{table-layout:fixed;width:100%}table.mt th,table.mt td{text-align:center
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}.kpis>div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.kpis small{display:block;color:var(--mut)}.kpis b{font-size:1.15rem}.kpis b.neg{color:var(--bad,#c33)}
 
 .tots .totb{gap:.4rem;margin:.3rem 0}.tots .tsum{margin:.6rem 0 .3rem;padding:.4rem 0;border-bottom:1px solid var(--line,#444)}.tots details.tbk>summary{display:flex;justify-content:space-between;gap:1rem;cursor:pointer;padding:.45rem 0}.tots details.tbk ul{list-style:none;margin:0 0 .4rem;padding:0 1.6rem 0 0}.tots details.tbk li{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;font-size:.92em}
+
+.stmt .tblw{overflow-x:auto}.stmt table.st td,.stmt table.st th{font-size:.88em;white-space:nowrap}.stmt table.st td:nth-child(2){white-space:normal;min-width:12rem}
+@media print{body.pr-stmt main>*:not(.stmt),body.pr-stmt main section:not(.stmt),body.pr-stmt header,body.pr-stmt .np{display:none!important}}

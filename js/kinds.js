@@ -57,6 +57,7 @@ export const KINDS={
       addr:{t:'text',n:['العنوان','Address'],ar:1}}},
     {icon:'📷',n:['الصورة والملاحظات','Photo & notes'],f:{
       photo:{t:'files',one:1,n:['صورته','Photo']},
+      owner:{t:'person',n:['تابع لـ (حسابه بيطلع بكشفه الشامل)','Belongs to (shows in their full statement)']},
       bio:{t:'long',n:['نبذة للعائلة','Short biography'],ar:1,wide:1,when:v=>v.roles?.includes('fam')},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['مرفقات','Attachments'],wide:1}}}]},
@@ -80,6 +81,7 @@ export const KINDS={
       logo:{t:'files',n:['شعار البنك (بيطلع لكل حسابات نفس البنك)','Bank logo (used for all accounts of this bank)'],max:1,when:v=>v.type==='bank'||v.type==='card'},
       holder:{t:'person',n:['مع مين؟','Held by'],req:1,when:v=>v.type==='cus'},
       open:{t:'money',n:['الرصيد الافتتاحي','Opening balance']},
+      owner:{t:'person',n:['تابع لـ (بيطلع بكشف هالشخص الشامل)','Belongs to (shows in their full statement)']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   tx:{g:'main',home:'#/daily/moves',icon:'💸',one:['حركة','Transaction'],title:'amount',sort:'date',filter:'type',dates:'date',find:['memo'],sections:[
     {icon:'💸',n:['الحركة','Transaction'],f:{
