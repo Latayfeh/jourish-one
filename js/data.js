@@ -37,6 +37,8 @@ async function syncFaces(){
   let ch=false;for(const u of V.users()){const p=E?.log.get('user/'+u.id);if(p&&(p.photo||'')!==(faces[u.id]||'')){faces[u.id]=p.photo||'';ch=true}}
   if(ch)await db.set('faces',faces);
 }
+/* شغلات بتنعمل مرة بعد الفتح (تصليح بيانات قديمة…) */
+export const onStart=[];
 export async function start(){
   stop();const e=E=new Engine({db,dbx,keys:V.keys(),uid:V.me().id,vault:{push:V.pushNow,peek:V.peek,accept:V.accept,header:V.current},on:async k=>{
     if(E!==e)return;
@@ -49,6 +51,7 @@ export async function start(){
   const D=await loadDrafts();coin=await db.get('coin')||coin;if(E!==e)return;drafts=D;
   await x.start(new Set([...D.values()].flatMap(d=>Object.values(d.raw)).flatMap(v=>Array.isArray(v)?v.map(y=>y?.i).filter(Boolean):[])));if(E!==e)return;e.ok=true;
   if(!e.log.recs.has('dev/'+e.dev))await save('dev',e.dev,{name:devName()});
+  for(const f of onStart)try{await f()}catch(x){console.error(x)}
   onData();onStatus();soon(0);
 }
 export function stop(){clearTimeout(timer);E?.stop();X?.stop();E=X=null;drafts=new Map()}

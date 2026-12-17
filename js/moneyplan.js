@@ -31,7 +31,7 @@ export function planMoney(S,{line,say,put,pid}){
   for(const x of ET)for(const [a,n] of eff(x))seen.set(key(a,x.date,n),'site');
   const T=S.rows.filter(r=>r.k==='txs');
   for(const pass of ['life','home'])for(const r of T.filter(r=>r.v.oid.startsWith(pass))){
-    const v=r.v,o=line(r,'');o.opts=['new','skip'];
+    const v={...r.v},o=line(r,'');o.opts=['new','skip'];
     if(txOid.has(v.oid)){o.st='same';o.opts=['skip'];o.title=v.memo||v.date;continue}
     const amt=minor(v.amt,v.cur),rec={type:v.type,date:v.date,amount:amt===null?null:{n:amt,c:v.cur},oid:v.oid};
     const fail=(k,p)=>{o.bad=true;o.st='bad';say(o,k,p)};

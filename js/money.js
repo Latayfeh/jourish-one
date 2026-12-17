@@ -46,6 +46,9 @@ const NAME={out:'💸',in:'💰',move:'🔁',ppl:'🤝'};
 KINDS.tx.name=r=>{const F=KINDS.tx.sections[0].f,ty=F.type.o.find(o=>o[0]===r.type);const who=r.type==='ppl'&&r.person?titleOf('person',data.get('person',r.person)):r.type==='move'?[r.from,r.to].map(x=>x?titleOf('acct',A(x)):'?').join(' → '):r.item?showField(F.item,r.item):'';return (NAME[r.type]||'')+' '+(r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(who?' · '+who:ty?' · '+pick(ty[1]):'')};
 /* العملة بتمشي مع الحساب المختار */
 KINDS.tx.onSet=(f,v,raw)=>{const a=(f==='from'||f==='to')&&v&&A(v);if(!a)return null;if(f==='to'&&raw.type==='move')return raw.got?.a||raw.amount.c===a.coin?null:{got:{...raw.got,c:a.coin}};return raw.amount.a&&raw.amount.c!==a.coin&&f==='to'&&raw.from?null:{amount:{...raw.amount,c:a.coin}}};
+/* تصليح 1.10.0: البيان اللي انكرر بالاستيراد (نفس القطعة مرات ورا بعض) بيرجع مرة وحدة */
+export const cleanMemo=m=>{const P=String(m).split(' · '),out=[];for(const p of P)if(!out.includes(p))out.push(p);return out.join(' · ')};
+data.onStart.push(async()=>{const L=data.list('tx').filter(r=>r.oid&&r.memo&&cleanMemo(r.memo)!==r.memo);if(L.length)await data.saveAll(L.map(r=>['tx',r.id,{memo:cleanMemo(r.memo)}]))});
 KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
 const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;
