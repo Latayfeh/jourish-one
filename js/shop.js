@@ -5,6 +5,7 @@ import {moneyText,dateText} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc,actions} from './ui.js';
 import {me} from './vault.js';
+import {lastShop} from './oldmoney.js';
 
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc);
 const NOPL=['dep','jrep'];
@@ -46,8 +47,33 @@ const sec=(h,b)=>`<section class="panel"><h3>${h}</h3>${b}</section>`;
 function kpis(C){const b=C.bal,it=[[`📍 ${t('shUae')}`,(b[C.cash]||0)+(b[C.bank]||0),1],...live('sbox').filter(x=>x.kind==='bank'||x.kind==='cash'||(x.kind!=='usa'&&Math.abs(b[x.id]||0)>0)).map(x=>[`${pick(KINDS.sbox.sections[0].f.kind.o.find(o=>o[0]===x.kind)?.[1]||['',''] ).split(' ')[0]} ${x.name}`,b[x.id]||0,0,x.id]),...live('sbox').filter(x=>x.kind==='usa').map(x=>[`🌎 ${x.name}`,b[x.id]||0,0,x.id])];
   return `<div class="k kpis">${it.map(([l,v,m,id])=>`<a ${m?'class="main"':''} href="${id?KINDS.sbox.home+'/'+esc(id):'#/shop/main'}"><small>${esc(l)}</small><b dir="ltr" class="${v<0&&!m?'neg':''}">${esc(mm(v))}</b></a>`).join('')}</div>`}
 
+/* المطابقة مع القديم: حساب القديم حرفياً (shCalc) على ملف المحل القديم، ومقارنته بالجديد */
+function oldCalc(s){const txm=new Map(s.tx.map(t=>[t.id,t])),A=s.acc||[],cash=(A.find(a=>a.k==='cash')||{}).id,bank=(A.find(a=>a.k==='bank')||{}).id,ev=[];
+  s.tx.forEach(t=>ev.push({d:t.d||'',o:t.k==='set'?1:0,t}));(s.bank||[]).forEach(b=>{if(!(b.x&&txm.has(b.x)))ev.push({d:b.d,o:0,b})});
+  ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.o-b.o);const bal={};A.forEach(a=>bal[a.id]=0);let inT=0,outT=0;
+  for(const e of ev){if(e.b){bal[bank]=(bal[bank]||0)+e.b.v;bal[cash]=(bal[cash]||0)-e.b.v;continue}
+   const t=e.t,a=+t.a||0;if(t.us&&(t.k==='in'||t.k==='out')){bal[t.acc]=(bal[t.acc]||0)+(t.k==='in'?a:-a);continue}
+   if(t.k==='in'){bal[t.acc]=(bal[t.acc]||0)+a;inT+=a}else if(t.k==='out'){bal[t.acc]=(bal[t.acc]||0)-a;if(!NOPL.includes(t.c))outT+=a}
+   else if(t.k==='tr'){bal[t.acc]=(bal[t.acc]||0)-a;bal[t.to]=(bal[t.to]||0)+a}else if(t.k==='cap')bal[t.acc]=(bal[t.acc]||0)+a;else if(t.k==='draw')bal[t.acc]=(bal[t.acc]||0)-a;
+   else if(t.k==='set')bal[t.acc]=a}
+  return {bal,inT,outT,ev}}
+function cmpBox(C){const s=lastShop.s;if(!s)return `<section class="panel"><h3>🔎 ${t('shCmp')}</h3><p class="mut">${t('shCmpHow')}</p></section>`;
+  const O=oldCalc(s),byOid=new Map(live('sbox').map(b=>[b.oid,b])),S=live('shop'),so=new Map(S.map(x=>[x.oid,x])),k100=v=>Math.round(v*100);
+  const rows=(s.acc||[]).map(a=>{const b=byOid.get('life:sa:'+a.id),nv=b?C.bal[b.id]||0:null,ov=k100(O.bal[a.id]||0);return [a.ar||a.nm||a.id,ov,nv]});
+  const TY={in:'in',out:'out',tr:'tr',cap:'cap',draw:'draw',set:'set'},bad=[];
+  for(const e of O.ev){if(e.b){const x=so.get('life:sb:'+(e.b.id||e.b.d+':'+e.b.v));const v=k100(Math.abs(e.b.v));if(!x)bad.push([e.b.d,t('shCmpMissBk'),e.b.ds||e.b.n||'',k100(e.b.v)]);else if((x.amount?.n||0)!==v||x.type!==(e.b.v>0?'bkin':'bkout'))bad.push([e.b.d,t('shCmpDiff'),e.b.ds||'',k100(e.b.v)]);continue}
+   const tt=e.t,x=so.get('life:st:'+tt.id),v=k100(+tt.a||0);if(!x){if(v||tt.k==='set')bad.push([tt.d,t('shCmpMiss'),tt.ds||tt.c||tt.k,v]);continue}
+   const wb=byOid.get('life:sa:'+tt.acc)?.id,wt=tt.to?byOid.get('life:sa:'+tt.to)?.id:undefined;
+   const why=[(x.amount?.n||0)!==v&&t('shAmt'),x.type!==(TY[tt.k]||'out')&&t('shKind'),wb&&x.box!==wb&&t('shBox'),wt&&x.to!==wt&&'→',!!tt.us!==!!x.us&&'🌎'].filter(Boolean);
+   if(why.length)bad.push([tt.d,why.join(' + '),tt.ds||tt.c||tt.k,v])}
+  const extra=S.filter(x=>!x.oid||!/^life:s[tb]:/.test(x.oid)).length;
+  return `<section class="panel"><h3>🔎 ${t('shCmp')}</h3><table class="stmt"><thead><tr><th>${t('shBox')}</th><th class="num">${t('shOld')}</th><th class="num">${t('shNew')}</th><th class="num">${t('shDiff')}</th></tr></thead><tbody>${rows.map(([n,o,v])=>`<tr><td>${esc(n)}</td>${N(o)}${v===null?`<td>${t('shCmpNoBox')}</td><td></td>`:N(v)+N(v-o)}</tr>`).join('')}</tbody></table>
+   <p>${t('shCmpOldPl',{i:esc(mm(k100(O.inT))),o:esc(mm(k100(O.outT)))})} · ${t('shCmpNewPl',{i:esc(mm(C.inT)),o:esc(mm(C.outT))})}</p>
+   ${extra?`<p class="mut">${t('shCmpExtra',{n:extra})}</p>`:''}
+   ${bad.length?`<h4>⚠️ ${t('shCmpBad',{n:bad.length})}</h4><div class="tw"><table class="stmt"><tbody>${bad.slice(0,300).map(([d,w,ds,v])=>`<tr><td>${esc(d||'')}</td><td><b>${esc(w)}</b></td><td>${esc(ds)}</td>${N(v)}</tr>`).join('')}</tbody></table></div>`:`<p class="pos">✓ ${t('shCmpOk')}</p>`}</section>`}
 const R={};
-R.sum=C=>{const E=live('semp').filter(e=>!e.to),al=[];for(const e of E)for(const [k,l] of [['iq','shIq'],['pp','shPp']]){const n=days(e[k]);if(n!==null&&n<=30)al.push(`<div class="${n<0?'bad':''}">👷 ${t(l)} ${esc(e.name)}: ${n<0?t('shExpired',{n:-n}):t('shExpires',{n})}</div>`)}
+R.sum=C=>cmpBox(C)+sumBody(C);
+const sumBody=C=>{const E=live('semp').filter(e=>!e.to),al=[];for(const e of E)for(const [k,l] of [['iq','shIq'],['pp','shPp']]){const n=days(e[k]);if(n!==null&&n<=30)al.push(`<div class="${n<0?'bad':''}">👷 ${t(l)} ${esc(e.name)}: ${n<0?t('shExpired',{n:-n}):t('shExpires',{n})}</div>`)}
   const cl=C.sets[0],Y=Object.keys(C.Y).sort();
   return (al.length?`<section class="panel shal">${al.join('')}</section>`:'')+
    (cl?sec(`📌 ${t('shClose')} (${esc(dateText(cl.x.date))})`,`<div class="k kpis"><div><small>${t('shCl1')}</small><b dir="ltr">${esc(mm(cl.x.amount?.n||0))}</b></div><div><small>${t('shCl2')}</small><b dir="ltr">${esc(mm(cl.b0))}</b></div><div><small>${t('shCl3')}</small><b dir="ltr" class="${cl.df<0?'neg':''}">${esc(mm(cl.df))}</b></div></div><p class="mut">${esc(box(cl.x.box))}: ${esc(mm(cl.x.amount?.n||0))} ← ${esc(mm(C.bal[cl.x.box]||0))}</p>`):'')+
