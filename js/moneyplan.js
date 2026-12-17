@@ -1,0 +1,62 @@
+/* خطة استيراد الحسابات والحركات (المرحلة 2ب). القاعدة: اللي انستورد قبل (نفس oid) ما بيتكرر،
+   حساب Home اللي شبه حساب من Life بينربط فيه، والحركة اللي إلها نسخة بالموقع الثاني بتنسأل عنها. */
+import * as data from './data.js';
+import {items,decimals} from './fields.js';
+import {norm} from './ui.js';
+import {newId} from './crypto.js';
+const minor=(x,c)=>{try{return Math.round(Math.abs(x)*10**decimals(c))}catch{return null}};
+const word=s=>norm(s).split(' ').find(w=>w.length>2)||'';
+export function planMoney(S,{line,say,put,pid}){
+  const EA=data.list('acct'),ET=data.list('tx'),A=new Map(),byOid=new Map(EA.filter(a=>a.oid).map(a=>[a.oid,a])),txOid=new Set(ET.map(x=>x.oid).filter(Boolean));
+  const rows=S.rows.filter(r=>r.k==='accts'),life=rows.filter(r=>r.v.src==='life');
+  /* ---- الحسابات ---- */
+  for(const r of rows){
+    const v=r.v,o=line(r,v.name||'—');o.oldBal=v.oldBal;o.coin=v.coin;o.src=v.src;
+    if(!v.coin||minor(1,v.coin)===null){o.bad=true;o.st='bad';say(o,'iUnread',{f:'coin',x:v.coin||'—'});continue}
+    const ex=byOid.get(v.oid);if(ex){o.st='same';o.to=ex.id;o.opts=['skip'];A.set(v.oid,ex.id);continue}
+    let cand=null;
+    if(v.src==='home'){const w=word(v.name),L=[...life.map(x=>({id:x.id,oid:x.v.oid,name:x.v.name,coin:x.v.coin,cc:x.v.cc,bank:x.v.bank})),...EA.filter(a=>!a.oid?.startsWith('home:')).map(a=>({id:a.id,oid:a.oid,name:a.name,coin:a.coin,cc:a.country,bank:a.bank}))]
+      .filter(a=>a.coin===v.coin&&(v.type!=='cus')&&(a.cc==='PS'||!a.cc)&&w&&norm(a.name+' '+(a.bank||'')).includes(w));if(L.length===1)cand=L[0]}
+    o.opts=cand?['join','sep','skip']:['new','skip'];o.auto=cand?'join':'new';o.act=S.ch[o.key]||o.auto;
+    if(o.act==='skip'){o.st='skip';continue}
+    if(o.act==='join'){const to=cand.oid&&byOid.get(cand.oid)?.id||cand.id;o.to=to;A.set(v.oid,to);o.st='upd';o.joined=cand.name;say(o,'aJoin',{x:cand.name});continue}
+    const hold=v.hold?pid(v.hold):null;
+    o.to=o.id;A.set(v.oid,o.id);o.st='new';if(v.hold&&!hold?.id)say(o,'aNoHolder',{x:v.hold});
+    o.set={name:v.name,type:v.type,country:v.cc||'PS',coin:v.coin,...(v.bank?{bank:v.bank}:{}),...(v.no?{no:v.no}:{}),...(v.open?{open:{n:Math.round(v.open*10**decimals(v.coin)),c:v.coin}}:{}),...(v.memo?{memo:v.memo}:{}),...(hold?.id?{holder:hold.id}:{}),oid:v.oid};
+    put('acct',o.to,o.set);
+  }
+  /* ---- الحركات ---- */
+  const IT=[...items('item'),...items('item',true)],itemOf=x=>{const w=norm(x);if(!w)return '';const p=w.split(/\s*[>›\u060C,]\s*/).pop();return (IT.find(i=>[i.ar,i.en].some(a=>a&&norm(a)===w))||IT.find(i=>[i.ar,i.en].some(a=>a&&norm(a)===p)))?.id||''};
+  const seen=new Map(),key=(acc,d,n)=>acc+'|'+d+'|'+n;
+  for(const x of ET)for(const [a,n] of eff(x))seen.set(key(a,x.date,n),'site');
+  const T=S.rows.filter(r=>r.k==='txs');
+  for(const pass of ['life','home'])for(const r of T.filter(r=>r.v.oid.startsWith(pass))){
+    const v=r.v,o=line(r,'');o.opts=['new','skip'];
+    if(txOid.has(v.oid)){o.st='same';o.opts=['skip'];o.title=v.memo||v.date;continue}
+    const amt=minor(v.amt,v.cur),rec={type:v.type,date:v.date,amount:amt===null?null:{n:amt,c:v.cur},oid:v.oid};
+    const fail=(k,p)=>{o.bad=true;o.st='bad';say(o,k,p)};
+    if(!/^\d{4}-\d\d-\d\d$/.test(v.date||''))fail('iUnread',{f:'date',x:v.date||'—'});
+    if(!amt)fail('aNoAmt');
+    for(const f of ['from','to'])if(v[f]){const id=A.get(v[f]);if(id)rec[f]=id;else fail('aNoAcct')}
+    if(v.got!=null){const g=minor(v.got,v.gotCur);if(g)rec.got={n:g,c:v.gotCur}}
+    if(v.type==='ppl'){const p=pid(v.person);if(p.id){rec.person=p.id;rec.dir=v.dir;if(v.moved)rec.moved=true}else fail(p.why,{x:v.person})}
+    if(v.who){const p=pid(v.who,true);if(p.id)rec.who=p.id;else v.memo=[v.memo,v.who].filter(Boolean).join(' · ')}
+    if(v.item){const i=itemOf(v.item);if(i)rec.item=i;else v.memo=[v.memo,v.item].filter(Boolean).join(' · ')}
+    if(v.project)rec.project='project-'+v.project;if(v.memo)rec.memo=v.memo;
+    o.title=v.memo||v.date;o.rec=rec;
+    if(o.bad)continue;
+    const E=eff(rec),dup=v.oid.startsWith('home')&&E.some(([a,n])=>{const s=seen.get(key(a,rec.date,n));return s&&s!==v.oid.slice(0,4)});
+    for(const [a,n] of E)if(!seen.has(key(a,rec.date,n)))seen.set(key(a,rec.date,n),v.oid.slice(0,4));
+    if(dup){o.dup=E;o.auto='';o.act=S.ch[o.key]||'';say(o,'aDup');if(!o.act){o.st='ask';continue}}
+    else{o.auto='new';o.act=S.ch[o.key]||'new'}
+    if(o.act==='skip'){o.st='skip';continue}
+    o.st='new';o.to=o.id;put('tx',o.id,rec);
+  }
+}
+/* نفس أثر الحركة بـ money.js، بس على السجل الخام (ما بنستورد money.js هون عشان ما نلف) */
+function eff(r){
+  if(!r.amount)return [];const n=r.amount.n,g=r.got?r.got.n:n;
+  if(r.type==='out')return r.from?[[r.from,-n]]:[];if(r.type==='in')return r.to?[[r.to,n]]:[];
+  if(r.type==='move')return [[r.from,-n],[r.to,g]].filter(x=>x[0]);
+  if(r.type==='ppl'&&r.moved)return r.dir==='give'?(r.from?[[r.from,-n]]:[]):(r.to?[[r.to,n]]:[]);return [];
+}

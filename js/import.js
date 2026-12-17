@@ -3,25 +3,38 @@ import * as data from './data.js';
 import {read} from './xlsx.js';
 import {rowsOf,plan,inverse,fieldOf,brief} from './plan.js';
 import {isOld,openOld,oldRows,later as oldLater} from './oldsite.js';
+import {balances} from './money.js';
+import {decimals} from './fields.js';
 import {titleOf,peopleSub} from './fields.js';
 import {TEXT,t,pick} from './i18n.js';
 import {$,esc,toast,ask,actions,changes,forms} from './ui.js';
-const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes']];
+const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs']];
 let S=null,D=null,W=null,busy=false,run=0;
 export const reset=()=>{S=D=W=null;busy=false;run++};
 const nameOf=id=>{const r=data.get('person',id),x=peopleSub(r||{});return titleOf('person',r)+(x?' ('+x+')':'')};
 const label=(o,f)=>f==='type'?t('itemType'):f==='roles'?t('iRole'):pick(fieldOf(o.k,f).n);
 const msg=(o,[k,v={}])=>t(k,{...v,...(v.f?{f:label(o,v.f)}:{}),...(v.fs?{f:v.fs.map(f=>label(o,f)).join(t('comma'))}:{}),...(v.id?{x:nameOf(v.id)}:{})});
-const OPT={new:['iOptNew','iOptOther'],upd:['iOptUpd','iOptSame'],skip:['iOptSkip','iOptSkip'],m:['iOptM','iOptM'],f:['iOptF','iOptF']};
+const OPT={new:['iOptNew','iOptOther'],upd:['iOptUpd','iOptSame'],skip:['iOptSkip','iOptSkip'],m:['iOptM','iOptM'],f:['iOptF','iOptF'],join:['aOptJoin','aOptJoin'],sep:['aOptSep','aOptSep']};
 function line(o){
   const unsure=o.opts.length>2||o.auto===''||o.opts.includes('new')&&o.auto==='skip',sub=brief(o);
   return `<li class="im i-${o.st}"><span class="tx"><b><bdi>${esc(o.title)}</bdi></b><small>${t('iRow',{n:o.n})}${sub?' · '+esc(sub):''}</small>${o.msgs.map(m=>`<small class="im-m">${esc(msg(o,m))}</small>`).join('')}</span><span class="badge b-${o.st}">${ST.find(s=>s[0]===o.st)[1]} ${t('iS_'+o.st)}</span>${o.opts.length>1?`<span class="seg" role="group" aria-label="${esc(o.title)}">${o.opts.map(k=>`<button data-act="iPick" data-v="${o.pk||o.key}:${k}" aria-pressed="${o.act===k}">${t(OPT[k][unsure?1:0])}</button>`).join('')}</span>`:''}</li>`;
+}
+/* تقرير المطابقة: رصيد كل حساب بالقديم مقابل الجديد */
+function recon(L){const M=new Map();for(const o of L)if(o.k==='accts'&&o.to&&o.st!=='skip'&&o.st!=='bad'){const x=M.get(o.to)||M.set(o.to,{id:o.to,coin:o.coin,old:[]}).get(o.to);x.old.push({src:o.src,bal:o.oldBal||0})}
+  /* الحركة المكررة اللي انتركت كانت محسوبة بالموقعين: بتنطرح مرة */
+  for(const o of L)if(o.dup&&o.st==='skip')for(const [a,n] of o.dup){const x=M.get(a);if(x)x.less=(x.less||0)+n}
+  return [...M.values()]}
+function reconBox(R){
+  if(!R?.length)return '';const B=balances(),f=(n,c)=>n.toLocaleString('en',{minimumFractionDigits:decimals(c),maximumFractionDigits:decimals(c)});let bad=0;
+  const rows=R.map(x=>{const a=data.get('acct',x.id);if(!a)return '';const now=(B.get(x.id)||0)/10**decimals(a.coin),sum=x.old.reduce((t,y)=>t+y.bal,0)-(x.less||0)/10**decimals(a.coin),okk=x.old.some(y=>Math.abs(y.bal-now)<0.005)||Math.abs(sum-now)<0.005;if(!okk)bad++;
+    return `<tr class="${okk?'':'late'}"><td>${esc(titleOf('acct',a))}</td><td dir="ltr">${x.old.map(y=>esc(f(y.bal,a.coin))+(x.old.length>1?' ('+y.src+')':'')).join('<br>')}</td><td dir="ltr">${esc(f(now,a.coin))}</td><td>${okk?'✅':'⚠️ '+esc(f(now-(x.old.length>1?sum:x.old[0].bal),a.coin))}</td><td>${a.coin}</td></tr>`}).join('');
+  return `<section class="panel recon"><h2>🧮 ${t('rcTitle')}</h2><p class="${bad?'info warnbox':'mut'}">${bad?t('rcBad',{n:bad}):t('rcOk',{n:R.length})}</p><div class="tw"><table><thead><tr><th>${t('rcAcct')}</th><th>${t('rcOld')}</th><th>${t('rcNew')}</th><th>${t('rcDiff')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 const pickBox=()=>`<section class="panel" id="drop"><h2>⬇️ ${t('iPickTitle')}</h2><p>${t('iPickText')}</p><label class="btn p">📄 ${t('iPickBtn')}<input type="file" id="ifile" class="vh" multiple accept=".xlsx,.j1x,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-change="iFile"></label><p class="mut">${t('iPickNote')}</p></section>`;
 export function importBody(){
   const r=(html,live=true)=>({key:'import',live,html});
   if(busy)return r(`<p class="none" role="status">${t('wait')}</p>`);
-  if(D)return r(`<section class="panel empty"><h2>✅ ${t(D.undone?'iUndone':'iDone')}</h2>${D.undone?'':`<p>${t('iDoneText',{a:D.a,b:D.b})}</p><p class="mut">${t('iMoveFile')}</p>`}<div class="row">${D.undone?'':`${D.people?`<a class="btn p" href="#/people/all">👤 ${t('iPeople')}</a>`:''}${D.cats?`<a class="btn p" href="#/settings/lists">🗂️ ${t('lCats')}</a>`:''}`}<button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button>${D.undone?'':`<button class="btn" data-act="iUndo">↩ ${t('iUndo')}</button>`}</div></section>`);
+  if(D)return r(`<section class="panel empty"><h2>✅ ${t(D.undone?'iUndone':'iDone')}</h2>${D.undone?'':`<p>${t('iDoneText',{a:D.a,b:D.b})}</p><p class="mut">${t('iMoveFile')}</p>${reconBox(D.recon)}`}<div class="row">${D.undone?'':`${D.people?`<a class="btn p" href="#/people/all">👤 ${t('iPeople')}</a>`:''}${D.cats?`<a class="btn p" href="#/settings/lists">🗂️ ${t('lCats')}</a>`:''}`}<button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button>${D.undone?'':`<button class="btn" data-act="iUndo">↩ ${t('iUndo')}</button>`}</div></section>`);
   if(W)return r(`<section class="panel"><h2>🔐 ${t('oldTitle')}</h2><p>${t('oldText',{x:esc(W.olds.map(x=>x.name).join(' · '))})}</p><form data-form="iPw" novalidate><div class="f"><label for="ipw">${t('oldPw')}</label><input id="ipw" type="password" autocomplete="off" dir="ltr"></div><p class="err" id="ipw_e" role="alert">${W.err?t(W.err):''}</p><div class="row start"><button class="btn p">🔓 ${t('oldOpen')}</button><button class="btn" type="button" data-act="iCancel">${t('cancel')}</button></div></form></section>`);
   if(!S)return r(pickBox());
   const p=plan(S),c=p.count,n=c.new+c.upd+(S.add?p.missing.length:0),f=S.f;
@@ -66,7 +79,7 @@ actions.iCancel=async()=>{if(W){W=null;return data.redraw()}if(!Object.keys(S.ch
 actions.iAgain=()=>{D=null;data.redraw()};
 actions.iSave=async()=>{
   if(busy||!S)return;const p=plan(S);if(!p.writes.length)return;const back=inverse(p.writes);busy=true;const me=++run;
-  try{await data.saveAll(p.writes);if(me!==run)return;const L=p.lines.filter(o=>o.st==='new'||o.st==='upd');D={back,a:p.count.new+(S.add?p.missing.length:0),b:p.count.upd,people:L.some(o=>o.k!=='categories'),cats:L.some(o=>o.k==='categories')};S=null}
+  try{await data.saveAll(p.writes);if(me!==run)return;const L=p.lines.filter(o=>o.st==='new'||o.st==='upd');D={back,a:p.count.new+(S.add?p.missing.length:0),b:p.count.upd,people:L.some(o=>o.k!=='categories'),cats:L.some(o=>o.k==='categories'),recon:recon(p.lines)};S=null}
   catch(e){console.error(e);toast(t('saveFail'))}
   if(me===run){busy=false;data.redraw();scrollTo(0,0)}
 };

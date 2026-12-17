@@ -2,6 +2,7 @@
    المرحلة 1 بتسحب: الأشخاص، الشجرة، الزواج، البنود، المذكرات، المعلمين. الباقي بيضل بالملف لمراحله. */
 import {OLD} from './templates.js';
 import {newId} from './crypto.js';
+import {moneyRows} from './oldmoney.js';
 const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 export const isOld=o=>o&&o.app==='jourish-export'&&o.v===1&&typeof o.d==='string';
 export async function openOld(o,pw){
@@ -39,6 +40,8 @@ export function oldRows(S,site){
   for(const x of S.vendors||[])if(s(x.name))add('people',{full:s(x.name),role:OLD.worker,...(s(x.trade)?{trade:s(x.trade)}:{}),...(s(x.phone||x.tel)?{tel:s(x.phone||x.tel)}:{})},null,{askG:true});
   /* شجرة البنود */
   const tree=S.settings?.catTree;if(Array.isArray(tree))for(const c of tree)for(const it of c.subs||[])add('categories',{cat:strip(c.l),item:s(it),type:c.dir==='in'?OLD.inc:OLD.exp});
+  /* الحسابات والحركات (المرحلة 2) */
+  moneyRows(S,site,(k,v)=>add(k,v,null));
   /* المذكرات */
   for(const m of S.memo||[]){const text=s(m.text),title=s(m.title)||text.split('\n')[0].slice(0,60);if(!title)continue;add('notes',{title,date:s(m.date).slice(0,10),body:[text,s(m.place)].filter(Boolean).join('\n')})}
   return out;

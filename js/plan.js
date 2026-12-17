@@ -9,6 +9,7 @@ import {SHEETS,LATER,ROLES,CC,YES,NO,EXAMPLE,TREE,WORDS} from './templates.js';
 import {serial} from './xlsx.js';
 import {newId} from './crypto.js';
 import {norm} from './ui.js';
+import {planMoney} from './moneyplan.js';
 export const FIRST=6;
 const clean=v=>west(v).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'').replace(/\s+/g,' ').trim();
 /* الأوراق ← أسطر. المفاتيح من السطر 3 المخفي، مش من العناوين */
@@ -168,7 +169,10 @@ export function plan(S){
   }
   /* اللي طلع بالملف متوفى: زواجه القائم بينتهي */
   for(const o of P)if(o.set&&o.ex&&isDead(o.to)&&!(o.ex.roles||[]).includes('dead'))for(const m of M.values())if(m.st==='cur'&&(m.h===o.to||m.w===o.to)){const d=now2.get(o.to).dod,f={st:'dead',...(d&&!(m.date&&d<m.date)?{end:d}:{})};Object.assign(m,f);put('marriage',m.id,f);touched.add(m.h);touched.add(m.w);say(o,'iEnded')}
-  if(S.add)for(const m of missing.values())put('person',m.id,{name:m.name,g:m.g,...(newFam.has(m.id)?{roles:['fam']}:{})});
+  /* ---- الحسابات والحركات ---- */
+  const pid=(name,soft)=>{const L=[...(names.get(norm(name))||new Map()).keys()];if(L.length===1)return {id:L[0]};if(L.length)return {why:'iLinkMany'};if(soft)return {};const k=norm(name)+'?',m=missing.get(k)||missing.set(k,{name:clean(name),id:S.extra[k]||=newId(),n:0,party:true}).get(k);m.n++;return S.add?{id:m.id}:{why:'iLinkNone'}};
+  planMoney(S,{line,say,put,pid});
+  if(S.add)for(const m of missing.values())put('person',m.id,{name:m.name,...(m.g?{g:m.g}:{}),...(newFam.has(m.id)?{roles:['fam']}:m.party?{roles:['party']}:{})});
   for(const id of touched){const s=marOf([...M.values()].filter(m=>m.h===id||m.w===id)),cur=W.get('person/'+id)?.[2].mar??byId.get(id)?.mar;if(s&&cur!==s&&!(isDead(id)&&s==='w'))put('person',id,{mar:s})}
   /* ---- الأقسام والبنود ---- */
   const C=[...items('cat'),...items('cat',true)].map(c=>({...c})),I=[...items('item'),...items('item',true)].map(c=>({...c})),hit=(L,a,e)=>L.find(x=>x.ar&&norm(x.ar)===norm(a))||(e?L.find(x=>!x.ar&&x.en&&norm(x.en)===norm(e)):null)||L.find(x=>x.en&&norm(x.en)===norm(a));
@@ -200,5 +204,5 @@ export function plan(S){
 /* للتراجع: الجديد بينحذف، والمعدّل بيرجع زي ما كان */
 export const inverse=w=>w.map(([c,id,f])=>{const r=data.get(c,id);return [c,id,r&&!r._del?Object.fromEntries(Object.keys(f).map(k=>[k,r[k]??''])):{_del:true}]});
 /* الاسم والقيمة للعرض */
-export const fieldOf=(k,f)=>fieldsOf(k==='marriages'?'marriage':k==='notes'?'note':'person')[f];
-export const brief=o=>{if(o.k==='categories')return '';if(o.k==='notes')return o.v.date||'';const F=fieldsOf(o.k==='marriages'?'marriage':'person');return Object.keys(o.set||o.v).filter(f=>F[f]&&f!=='name'&&!['fa','mo','h','w','ord','memo'].includes(f)&&!isEmpty((o.set||o.v)[f])).map(f=>'\u2068'+showField(F[f],(o.set||o.v)[f])+'\u2069').join(' · ')};
+export const fieldOf=(k,f)=>fieldsOf(k==='marriages'?'marriage':k==='notes'?'note':k==='accts'?'acct':k==='txs'?'tx':'person')[f];
+export const brief=o=>{if(o.k==='categories')return '';if(o.k==='accts')return o.coin?'\u2068'+(o.oldBal??0).toLocaleString('en',{maximumFractionDigits:3})+' '+o.coin+'\u2069':'';if(o.k==='txs')return o.rec?.amount?'\u2068'+o.rec.date+' · '+showField(fieldsOf('tx').amount,o.rec.amount)+'\u2069':'';if(o.k==='notes')return o.v.date||'';const F=fieldsOf(o.k==='marriages'?'marriage':'person');return Object.keys(o.set||o.v).filter(f=>F[f]&&f!=='name'&&!['fa','mo','h','w','ord','memo'].includes(f)&&!isEmpty((o.set||o.v)[f])).map(f=>'\u2068'+showField(F[f],(o.set||o.v)[f])+'\u2069').join(' · ')};

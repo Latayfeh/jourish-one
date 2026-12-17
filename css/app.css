@@ -427,3 +427,8 @@ dialog.find{margin-top:9vh}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{.acts,.np,.tools,.chipsf,.range,.lbar .btn,.go,#hist,#viewer,.fhead .ib,.info,.crumb,.prs .go,[data-fup]{display:none!important}.fgrid,.dl{grid-template-columns:repeat(2,minmax(0,1fr))!important}.panel,.recs a,.prs{break-inside:avoid}.av{print-color-adjust:exact}:root,:root[data-theme=dark]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#ccc;--field:#fff}#head,#bottom,#update,#toast,.crumb{display:none!important}body{background:#fff}
   .gate>:not(.keycard){display:none}.gate,.panel{border:0;box-shadow:none}.keycard .pr{display:block}body:has(.keycard) .banner{display:none}}
+/* تقرير المطابقة */
+.recon .tw{overflow-x:auto}
+.recon table{width:100%;border-collapse:collapse;font-size:.92rem}
+.recon th,.recon td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+.recon tr.late td{background:color-mix(in srgb,#c62828 10%,transparent)}
