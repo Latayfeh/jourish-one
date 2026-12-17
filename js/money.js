@@ -3,7 +3,7 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,showField,dateText,decimals} from './fields.js';
 import {t,pick} from './i18n.js';
-import {esc} from './ui.js';
+import {esc,actions} from './ui.js';
 import {convert} from './fx.js';
 const A=id=>data.get('acct',id),iso=s=>'⁨'+s+'⁩';
 /* أثر الحركة: [[حساب، مبلغ بعملة الحساب]] */
@@ -55,16 +55,31 @@ const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127
 KINDS.acct.name=r=>flag(r.country)+(r.name||'?');
 /* مجموع كل بنك وكل دولة بعملة البلد (فكرة المستخدم، الدراسة 34) */
 const HOME={AE:'AED',JO:'JOD',PS:'ILS',KW:'KWD',SA:'SAR',QA:'QAR',BH:'BHD',OM:'OMR',EG:'EGP',US:'USD',TR:'TRY',GB:'GBP',LB:'USD',SY:'SYP',IQ:'IQD'};
-export function totals(){
+const TY=[['bank','🏦','tBanks'],['card','💳','tCards'],['cash','💵','tCash'],['cus','💼','tCus'],['wallet','👛','tWallet']],tyOf=a=>a.type||'bank';
+/* المجموع: دولة ← بنك (أو صنف) ← حسابات؛ ty بيفلتر النوع، ومع الفلتر البطاقات بتتجمّع حسب بنكها */
+export function totals(ty){
   const B=balances(),C=new Map();
-  for(const a of data.list('acct')){if(a._arc||a._del)continue;const cc=a.country||'',ty=a.type||'bank',k=ty==='card'?'💳 '+t('tCards'):ty==='cash'?'💵 '+t('tCash'):ty==='cus'?'💼 '+t('tCus'):ty==='wallet'?'👛 '+t('tWallet'):a.bank||a.name||'?';(C.get(cc)||C.set(cc,new Map()).get(cc)).set(k,[...((C.get(cc).get(k))||[]),a])}
+  for(const a of data.list('acct')){if(a._arc||a._del||(ty&&tyOf(a)!==ty))continue;const cc=a.country||'',x=tyOf(a),T=TY.find(y=>y[0]===x);
+    const k=ty?(x==='bank'||x==='card'?a.bank||a.name||'?':a.name||'?'):x==='bank'?a.bank||a.name||'?':T?T[1]+' '+t(T[2]):'?';
+    (C.get(cc)||C.set(cc,new Map()).get(cc)).set(k,[...((C.get(cc).get(k))||[]),a])}
   return [...C].map(([cc,banks])=>{const cur=HOME[cc]||[...banks.values()].flat()[0].coin;let miss=false;
-    const L=[...banks].map(([bank,A])=>{let n=0;for(const a of A){const v=convert(B.get(a.id)||0,a.coin,cur);if(v===null)miss=true;else n+=v}return {bank,n,A}}).sort((x,y)=>y.n-x.n);
+    const L=[...banks].map(([bank,A])=>{let n=0;for(const a of A){const v=convert(B.get(a.id)||0,a.coin,cur);if(v===null)miss=true;else n+=v}return {bank,n,A:A.map(a=>({a,b:B.get(a.id)||0})).sort((x,y)=>y.b-x.b)}}).sort((x,y)=>y.n-x.n);
     return {cc,cur,n:L.reduce((t,x)=>t+x.n,0),L,miss}}).sort((x,y)=>y.L.length-x.L.length);
 }
-const mt=(n,c)=>moneyText({n,c})+' '+c;
-KINDS.acct.head=()=>{const T=totals();if(!T.length)return '';
-  return `<section class="panel tots"><h2>🧮 ${t('totTitle')}</h2>${T.map(x=>`<details open><summary><b>${flag(x.cc)}${esc(x.cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc):'—')}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></summary><ul>${x.L.map(b=>`<li><span>${/^\p{Extended_Pictographic}/u.test(b.bank)?'':'🏦 '}${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${esc(mt(b.n,x.cur))}</span></li>`).join('')}</ul>${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}</details>`).join('')}<p class="mut">${t('totNote')}</p></section>`};
+const mt=(n,c)=>moneyText({n,c})+' '+c,ccName=cc=>cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(cc):'—';
+const TS={cc:localStorage.getItem('j1.totcc')||'',ty:localStorage.getItem('j1.totty')||''};
+KINDS.acct.head=()=>{const all=totals('');if(!all.length)return '';
+  if(!all.some(x=>x.cc===TS.cc))TS.cc=all[0].cc;
+  const here=data.list('acct').filter(a=>!a._arc&&!a._del&&(a.country||'')===TS.cc),tys=TY.filter(y=>here.some(a=>tyOf(a)===y[0]));if(TS.ty&&!tys.some(y=>y[0]===TS.ty))TS.ty='';
+  const x=totals(TS.ty).find(y=>y.cc===TS.cc)||{n:0,L:[],cur:HOME[TS.cc]||''};
+  return `<section class="panel tots"><h2>🧮 ${t('totTitle')}</h2>
+  <div class="row wrap totb">${all.map(y=>`<button class="btn sm ${y.cc===TS.cc?'p':''}" data-act="totCc" data-v="${esc(y.cc)}">${flag(y.cc)}${esc(ccName(y.cc))}</button>`).join('')}</div>
+  <div class="row wrap totb">${[['','🧾','totAll'],...tys].map(y=>`<button class="btn sm ${y[0]===TS.ty?'p':''}" data-act="totTy" data-v="${y[0]}">${y[1]} ${t(y[2])}</button>`).join('')}</div>
+  <div class="row sp tsum"><b>${flag(TS.cc)}${esc(ccName(TS.cc))}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></div>
+  ${x.L.map(b=>`<details class="tbk"><summary><span>${/^\p{Extended_Pictographic}/u.test(b.bank)?'':'🏦 '}${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${esc(mt(b.n,x.cur))}</span></summary><ul>${b.A.map(({a,b:n})=>`<li><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(a.name||'')}</a><span class="num ${n<0?'late':''}" dir="ltr">${esc(mt(n,a.coin))}</span></li>`).join('')}</ul></details>`).join('')}
+  ${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}<p class="mut">${t('totNote')}</p></section>`};
+actions.totCc=v=>{TS.cc=v;TS.ty='';localStorage.setItem('j1.totcc',v);localStorage.removeItem('j1.totty');data.redraw()};
+actions.totTy=v=>{TS.ty=v;localStorage.setItem('j1.totty',v);data.redraw()};
 /* الوديعة: قيمتها مبلغها، وتنبيه قبل الاستحقاق بشهر */
 const daysTo=d=>d?Math.round((Date.parse(d)-Date.parse(new Date().toISOString().slice(0,10)))/864e5):null;
 KINDS.dep.badge=r=>{const n=daysTo(r.end);return (r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(n!=null&&n>=0&&n<=30?' · ⏰ '+t('depSoon',{n}):n!=null&&n<0?' · '+t('depDone'):'')};
