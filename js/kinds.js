@@ -312,6 +312,23 @@ export const KINDS={
       su:{t:'money',n:['قيمة البيع','Sold for'],when:v=>v.kind==='coin'},
       amount:{t:'money',n:['المبلغ','Amount'],when:v=>v.kind!=='coin'},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  will:{g:'main',home:'#/docs/will',icon:'📜',one:['بند وصية أو طوارئ','Will / emergency item'],title:'title',sort:'part',asc:1,filter:'part',find:['text','rel'],sections:[
+    {icon:'📜',n:['البند','Item'],f:{
+      part:{t:'select',n:['القسم','Section'],def:()=>'emerg',wide:1,o:[['me',['🪪 بياناتي بالوصية','🪪 My details']],['heir',['👪 وارث وحصته','👪 Heir and share']],['asset',['🏠 ملك بالوصية','🏠 Asset in the will']],['cond',['📌 شرط أو تعليمات','📌 Condition']],['role',['⚖️ منفّذ، ناظر، وصي','⚖️ Executor, guardian']],['emerg',['🆘 ملف الطوارئ','🆘 Emergency file']]]},
+      cat:{t:'select',n:['قسم الطوارئ','Emergency section'],when:v=>v.part==='emerg',o:[['med',['🩺 معلومات طبية','🩺 Medical']],['tel',['📞 أرقام مهمة','📞 Important numbers']],['ins',['🛡 التأمينات','🛡 Insurance']],['debt',['🤝 أمانات وديون مو مسجّلة','🤝 Unrecorded debts']],['inst',['📜 وصية وتعليمات','📜 Instructions']],['where',['🗂 أماكن الوثائق والمفاتيح','🗂 Where documents are']],['online',['💻 حسابات إلكترونية (بدون كلمات سر)','💻 Online accounts (no passwords)']]]},
+      title:{t:'text',n:['العنوان','Title'],req:1,ar:1},
+      person:{t:'person',n:['الشخص','Person'],when:v=>v.part!=='cond'},
+      rel:{t:'text',n:['الصلة أو الدور','Relation or role'],ar:1,when:v=>v.part==='heir'||v.part==='role'},
+      shares:{t:'text',n:['الحصص أو النصيب','Shares'],when:v=>v.part==='heir'||v.part==='asset'},
+      loc:{t:'text',n:['الموقع','Location'],ar:1,when:v=>v.part==='asset'},
+      text:{t:'long',n:['التفاصيل','Details'],ar:1,wide:1}}}]},
+  zakat:{g:'main',home:'#/accounts/zakat',icon:'🌙',one:['دفعة زكاة','Zakat payment'],title:'hawl',sort:'date',dates:'date',filter:'hawl',find:['memo'],sections:[
+    {icon:'🌙',n:['الدفعة','Payment'],f:{
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      hawl:{t:'text',n:['عن حول (سنة)','For year (hawl)']},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      to:{t:'text',n:['لمين','Paid to'],ar:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   logo:{g:'main',home:'#/settings/logos',icon:'🖼️',one:['شعار','Logo'],title:'name',sort:'name',asc:1,filter:'what',sections:[
     {icon:'🖼️',n:['الشعار','Logo'],f:{
       what:{t:'select',n:['شعار لـ','Logo for'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['org',['🏢 شركة أو جهة','🏢 Company']],['country',['🏳️ دولة','🏳️ Country']]]},
