@@ -3,7 +3,7 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
 import {t} from './i18n.js';
-import {esc,actions,changes} from './ui.js';
+import {esc,actions,changes,pDate} from './ui.js';
 import {effect,balances,personBal,totals} from './money.js';
 import {fullRows} from './stmt.js';
 import {me} from './vault.js';
@@ -137,11 +137,8 @@ actions.rpPrint=()=>{const b=document.body,ot=document.title,p=document.getEleme
 actions.rpCsv=()=>{const p=document.getElementById('paper');if(!p)return;const L=[...p.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>'"'+c.innerText.replace(/"/g,'""').replace(/\n/g,' ')+'"').join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\r\n')],{type:'text/csv'}));a.download=(p.dataset.title||'report')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 /* تاريخ مكتوب يوم/شهر/سنة → 2026-11-05؛ فاضي = بلا حد؛ غلط = بنرجّع القديم */
-const pDate=v=>{v=v.trim();if(!v)return '';const m=v.match(/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})$/);if(!m)return null;const [d,mo,y]=[+m[1],+m[2],+m[3]],x=new Date(Date.UTC(y,mo-1,d));return x.getUTCDate()===d&&x.getUTCMonth()===mo-1&&y>1900?x.toISOString().slice(0,10):null};
 changes.rpFrom=i=>{const v=pDate(i.value);if(v===null){i.classList.add('bad');return}R.from=v;data.redraw()};
 changes.rpTo=i=>{const v=pDate(i.value);if(v===null){i.classList.add('bad');return}R.to=v;data.redraw()};
-document.addEventListener('input',e=>{const el=e.target;if(!el.classList?.contains('dtx'))return;el.classList.remove('bad');if(e.inputType?.startsWith('delete'))return;const d=el.value.replace(/\D/g,'').slice(0,8);el.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('dtx'))e.target.dispatchEvent(new Event('change',{bubbles:true}))});
 changes.rpAcct=i=>{R.acct=i.value;data.redraw()};
 actions.rbSup=v=>{R.sup=v;data.redraw();scrollTo(0,0)};
 changes.rbSup=i=>{R.sup=i.value;data.redraw()};
