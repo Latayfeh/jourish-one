@@ -3,7 +3,7 @@ import * as data from './data.js';
 import {read} from './xlsx.js';
 import {rowsOf,plan,inverse,fieldOf,brief} from './plan.js';
 import {isOld,openOld,oldRows,later as oldLater} from './oldsite.js';
-import {balances} from './money.js';
+import {balances,stockCoin,stockVal} from './money.js';
 import {decimals} from './fields.js';
 import {titleOf,peopleSub} from './fields.js';
 import {TEXT,t,pick} from './i18n.js';
@@ -28,7 +28,7 @@ function recon(L){const M=new Map();for(const o of L)if(o.k==='accts'&&o.to&&o.s
   return [...M.values()]}
 function reconBox(R){
   if(!R?.length)return '';const B=balances(),f=(n,c)=>n.toLocaleString('en',{minimumFractionDigits:decimals(c),maximumFractionDigits:decimals(c)});let bad=0;
-  const hold=(k,c)=>data.list(k==='deps'?'dep':'stock').filter(r=>!r._del).reduce((t,r)=>t+(k==='deps'?(r.amount?.c===c?r.amount.n:0):(r.price?.c===c?Math.round(r.price.n*(+r.shares||0)):0)),0);
+  const hold=(k,c)=>data.list(k==='deps'?'dep':'stock').filter(r=>!r._del).reduce((t,r)=>t+(k==='deps'?(r.amount?.c===c?r.amount.n:0):(stockCoin(r)===c?stockVal(r):0)),0);
   const rows=R.map(x=>{if(x.hold){const now=hold(x.hold,x.coin)/10**decimals(x.coin),okk=Math.abs(now-x.old[0].bal)<0.005;if(!okk)bad++;return `<tr class="${okk?'':'late'}"><td>${t(x.lbl)}</td><td dir="ltr">${esc(f(x.old[0].bal,x.coin))}</td><td dir="ltr">${esc(f(now,x.coin))}</td><td>${okk?'✅':'⚠️'}</td><td>${x.coin}</td></tr>`}
     const a=data.get('acct',x.id);if(!a)return '';const now=(B.get(x.id)||0)/10**decimals(a.coin),sum=x.old.reduce((t,y)=>t+y.bal,0)-(x.less||0)/10**decimals(a.coin),okk=x.old.some(y=>Math.abs(y.bal-now)<0.005)||Math.abs(sum-now)<0.005;if(!okk)bad++;
     return `<tr class="${okk?'':'late'}"><td>${esc(titleOf('acct',a))}</td><td dir="ltr">${x.old.map(y=>esc(f(y.bal,a.coin))+(x.old.length>1?' ('+y.src+')':'')).join('<br>')}</td><td dir="ltr">${esc(f(now,a.coin))}</td><td>${okk?'✅':'⚠️ '+esc(f(now-(x.old.length>1?sum:x.old[0].bal),a.coin))}</td><td>${a.coin}</td></tr>`}).join('');

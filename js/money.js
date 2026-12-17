@@ -1,7 +1,7 @@
 /* الحسابات والحركات: دفتر واحد. كل حركة بتأثر على حساب أو حسابين، والرصيد بينحسب من الحركات. */
 import {KINDS} from './kinds.js';
 import * as data from './data.js';
-import {moneyText,titleOf,showField,dateText} from './fields.js';
+import {moneyText,titleOf,showField,dateText,decimals} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc} from './ui.js';
 import {convert} from './fx.js';
@@ -70,8 +70,11 @@ const daysTo=d=>d?Math.round((Date.parse(d)-Date.parse(new Date().toISOString().
 KINDS.dep.badge=r=>{const n=daysTo(r.end);return (r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(n!=null&&n>=0&&n<=30?' · ⏰ '+t('depSoon',{n}):n!=null&&n<0?' · '+t('depDone'):'')};
 KINDS.dep.head=()=>{const L=data.list('dep').filter(r=>!r._arc&&daysTo(r.end)!=null&&daysTo(r.end)>=0&&daysTo(r.end)<=30);return L.length?`<p class="info warnbox">⏰ ${t('depSoonN',{n:L.length})}</p>`:''};
 KINDS.dep.top=r=>{if(!r.amount||!+r.rate||!r.start||!r.end)return '';const y=(Date.parse(r.end)-Date.parse(r.start))/(365*864e5),n=Math.round(r.amount.n*(+r.rate)/100*y);return `<section class="panel"><h2>💰 ${t('depInt')}: <span class="num" dir="ltr">${esc(moneyText({n,c:r.amount.c})+' '+r.amount.c)}</span></h2><p class="mut">${t('depIntNote')}</p></section>`};
-KINDS.stock.badge=r=>r.price&&+r.shares?moneyText({n:Math.round(r.price.n*(+r.shares)),c:r.price.c})+' '+r.price.c:'';
-KINDS.stock.head=()=>{const M=new Map();for(const r of data.list('stock'))if(!r._arc&&r.price)M.set(r.price.c,(M.get(r.price.c)||0)+Math.round(r.price.n*(+r.shares||0)));return M.size?`<section class="panel"><h2>📊 ${t('stkTotal')}: ${[...M].map(([c,n])=>`<span class="num" dir="ltr">${esc(moneyText({n,c})+' '+c)}</span>`).join(' · ')}</h2></section>`:''};
+/* سعر السهم رقم كامل الدقة (قديماً كان {n,c} مقرّب لخانتين) */
+export const stockCoin=r=>r.coin||r.price?.c||'AED';
+export const stockVal=r=>{const c=stockCoin(r),p=typeof r.price==='object'?(r.price?.n||0)/10**decimals(c):+r.price||0;return Math.round(p*(+r.shares||0)*10**decimals(c))};
+KINDS.stock.badge=r=>+r.shares?moneyText({n:stockVal(r),c:stockCoin(r)})+' '+stockCoin(r):'';
+KINDS.stock.head=()=>{const M=new Map();for(const r of data.list('stock'))if(!r._arc)M.set(stockCoin(r),(M.get(stockCoin(r))||0)+stockVal(r));return M.size?`<section class="panel"><h2>📊 ${t('stkTotal')}: ${[...M].map(([c,n])=>`<span class="num" dir="ltr">${esc(moneyText({n,c})+' '+c)}</span>`).join(' · ')}</h2></section>`:''};
 KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
 const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;

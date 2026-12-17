@@ -116,7 +116,8 @@ export const KINDS={
       sym:{t:'text',n:['الرمز','Symbol']},
       market:{t:'pick',n:['السوق','Market'],list:'market'},
       shares:{t:'number',n:['عدد الأسهم','Shares'],req:1},
-      price:{t:'money',n:['سعر السهم الحالي','Current share price'],req:1},
+      price:{t:'number',n:['سعر السهم الحالي','Current share price'],req:1},
+      coin:{t:'coin',n:['العملة','Currency'],req:1,def:()=>'AED'},
       date:{t:'date',n:['تاريخ الشراء أو الاكتتاب','Bought on']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   test:{g:'main',home:'#/settings/try',icon:'🧪',one:['تجربة','Test entry'],title:'text',filter:'cat',sections:[

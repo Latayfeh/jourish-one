@@ -62,10 +62,10 @@ export function planHold(S,{line,say,put,A}){
     o.auto='new';o.act=S.ch[o.key]||'new';if(o.act==='skip'){o.st='skip';continue}o.st='new';
     put('dep',o.id,{bank:v.bank,country:v.cc||'AE',amount:{n:a,c:v.cur},...(v.rate?{rate:v.rate}:{}),...(v.start?{start:v.start}:{}),...(v.end?{end:v.end}:{}),pay:v.pay,...(v.renew?{renew:true}:{}),...(A.get(v.from)?{from:A.get(v.from)}:{}),...(A.get(v.intAcc)?{intAcc:A.get(v.intAcc)}:{}),...(v.no?{no:v.no}:{}),...(v.memo?{memo:v.memo}:{}),oid:v.oid})}
   for(const r of S.rows.filter(r=>r.k==='stks')){const v=r.v,o=line(r,v.company);o.opts=['new','skip'];o.cur=v.cur;o.amt=v.shares*v.price;
-    if(ES.has(v.oid)){o.st='same';o.opts=['skip'];continue}const p=minor(v.price,v.cur);
+    if(ES.has(v.oid)){const e=data.list('stock').find(x=>x.oid===v.oid);if(e&&(typeof e.price==='object'||+e.price!==v.price||+e.shares!==v.shares)){o.st='upd';o.act='upd';o.opts=['upd','skip'];if((S.ch[o.key]||'upd')!=='skip')put('stock',e.id,{price:v.price,coin:v.cur,shares:v.shares});else o.st='skip'}else{o.st='same';o.opts=['skip']}continue}
     o.auto='new';o.act=S.ch[o.key]||'new';if(o.act==='skip'){o.st='skip';continue}o.st='new';
     let m='';if(v.market){const w=norm(v.market),h=MK.find(x=>[x.ar,x.en].some(y=>y&&norm(y)===w));m=h?h.id:mk.get(w)||(S.extra['mk:'+w]||=newId());if(!h&&!mk.has(w)){mk.set(w,m);put('list',m,{list:'market',[/[\u0600-\u06FF]/.test(v.market)?'ar':'en']:v.market})}}
-    put('stock',o.id,{company:v.company,...(v.sym?{sym:v.sym}:{}),...(m?{market:m}:{}),shares:v.shares,price:{n:p||0,c:v.cur},...(v.date?{date:v.date}:{}),oid:v.oid})}
+    put('stock',o.id,{company:v.company,...(v.sym?{sym:v.sym}:{}),...(m?{market:m}:{}),shares:v.shares,price:v.price,coin:v.cur,...(v.date?{date:v.date}:{}),oid:v.oid})}
 }
 /* نفس أثر الحركة بـ money.js، بس على السجل الخام (ما بنستورد money.js هون عشان ما نلف) */
 function eff(r){
