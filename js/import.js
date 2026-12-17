@@ -8,7 +8,7 @@ import {decimals} from './fields.js';
 import {titleOf,peopleSub} from './fields.js';
 import {TEXT,t,pick} from './i18n.js';
 import {$,esc,toast,ask,actions,changes,forms} from './ui.js';
-const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs'],['deps','📈','aDeps'],['stks','📊','aStks'],['props','🏢','aProps'],['leases','📜','aLeases'],['cars','🚗','aCars'],['docs','🪪','aDocs'],['trips','✈️','aTrips'],['tripl','🧳','aTripL']];
+const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs'],['deps','📈','aDeps'],['stks','📊','aStks'],['props','🏢','aProps'],['leases','📜','aLeases'],['cars','🚗','aCars'],['docs','🪪','aDocs'],['trips','✈️','aTrips'],['tripl','🧳','aTripL'],['stg','🧱','aStg'],['cost','🧾','aCost'],['deal','🤝','aDeal'],['vbill','👷','aVbill']];
 let S=null,D=null,W=null,busy=false,run=0;
 export const reset=()=>{S=D=W=null;busy=false;run++};
 const nameOf=id=>{const r=data.get('person',id),x=peopleSub(r||{});return titleOf('person',r)+(x?' ('+x+')':'')};
@@ -26,11 +26,14 @@ function recon(L){const M=new Map();for(const o of L)if(o.k==='accts'&&o.to&&o.s
   /* الودائع والأسهم: المجموع بكل عملة */
   for(const [k,lbl] of [['deps','rcDeps'],['stks','rcStks']]){const G=new Map();for(const o of L)if(o.k===k&&o.st!=='bad'&&o.st!=='skip')G.set(o.cur,(G.get(o.cur)||0)+o.amt);for(const [c,v] of G)M.set(k+c,{hold:k,lbl,coin:c,old:[{src:'',bal:Math.round(v*1000)/1000}]})}
   for(const [k,kind,lbl] of [['leases','lease','rcLeases'],['cars','car','rcCars'],['docs','doc','rcDocs'],['trips','trip','rcTrips']]){const n=L.filter(o=>o.k===k&&o.st!=='skip').length;if(n)M.set(k,{cnt:kind,lbl,coin:'',old:[{src:'',bal:n}]})}
+  /* مجموع كل مرحلة: القديم مقابل الجديد */
+  for(const o of L)if(o.k==='stg'&&o.total!==undefined&&o.st!=='skip'&&o.st!=='bad')M.set('stg'+o.soid,{stg:o.soid,name:o.title,coin:'ILS',old:[{src:'',bal:o.total}]});
   return [...M.values()]}
 function reconBox(R){
   if(!R?.length)return '';const B=balances(),f=(n,c)=>n.toLocaleString('en',{minimumFractionDigits:decimals(c),maximumFractionDigits:decimals(c)});let bad=0;
   const hold=(k,c)=>data.list(k==='deps'?'dep':'stock').filter(r=>!r._del).reduce((t,r)=>t+(k==='deps'?(r.amount?.c===c?r.amount.n:0):(stockCoin(r)===c?stockVal(r):0)),0);
-  const rows=R.map(x=>{if(x.cnt){const now=data.list(x.cnt).filter(r=>r.oid&&!r._del).length,okk=now>=x.old[0].bal;if(!okk)bad++;return `<tr class="${okk?'':'late'}"><td>${t(x.lbl)}</td><td>${x.old[0].bal}</td><td>${now}</td><td>${okk?'✅':'⚠️'}</td><td></td></tr>`}
+  const kids=id=>[id,...data.list('stage').filter(s=>s.parent===id&&!s._del).map(s=>s.id)],stgNow=oid=>{const s=data.list('stage').find(r=>r.oid===oid);if(!s)return 0;const I=kids(s.id);return data.list('cost').filter(c=>!c._del&&I.includes(c.stage)).reduce((t,c)=>t+(c.amount?.n||0),0)/100};
+  const rows=R.map(x=>{if(x.stg){const now=stgNow(x.stg),okk=Math.abs(now-x.old[0].bal)<0.05;if(!okk)bad++;return `<tr class="${okk?'':'late'}"><td>🧱 ${esc(x.name)}</td><td dir="ltr">${esc(f(x.old[0].bal,'ILS'))}</td><td dir="ltr">${esc(f(now,'ILS'))}</td><td>${okk?'✅':'⚠️'}</td><td>ILS</td></tr>`}if(x.cnt){const now=data.list(x.cnt).filter(r=>r.oid&&!r._del).length,okk=now>=x.old[0].bal;if(!okk)bad++;return `<tr class="${okk?'':'late'}"><td>${t(x.lbl)}</td><td>${x.old[0].bal}</td><td>${now}</td><td>${okk?'✅':'⚠️'}</td><td></td></tr>`}
     if(x.hold){const now=hold(x.hold,x.coin)/10**decimals(x.coin),okk=Math.abs(now-x.old[0].bal)<0.005;if(!okk)bad++;return `<tr class="${okk?'':'late'}"><td>${t(x.lbl)}</td><td dir="ltr">${esc(f(x.old[0].bal,x.coin))}</td><td dir="ltr">${esc(f(now,x.coin))}</td><td>${okk?'✅':'⚠️'}</td><td>${x.coin}</td></tr>`}
     const a=data.get('acct',x.id);if(!a)return '';const now=(B.get(x.id)||0)/10**decimals(a.coin),sum=x.old.reduce((t,y)=>t+y.bal,0)-(x.less||0)/10**decimals(a.coin),okk=x.old.some(y=>Math.abs(y.bal-now)<0.005)||Math.abs(sum-now)<0.005;if(!okk)bad++;
     return `<tr class="${okk?'':'late'}"><td>${esc(titleOf('acct',a))}</td><td dir="ltr">${x.old.map(y=>esc(f(y.bal,a.coin))+(x.old.length>1?' ('+y.src+')':'')).join('<br>')}</td><td dir="ltr">${esc(f(now,a.coin))}</td><td>${okk?'✅':'⚠️ '+esc(f(now-(x.old.length>1?sum:x.old[0].bal),a.coin))}</td><td>${a.coin}</td></tr>`}).join('');

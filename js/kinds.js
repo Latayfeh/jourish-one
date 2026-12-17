@@ -177,6 +177,48 @@ export const KINDS={
       issuer:{t:'text',n:['جهة الإصدار','Issued by'],ar:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['صورة الوثيقة','Scan / photo'],wide:1}}}]},
+  stage:{g:'main',home:'#/building/stages',icon:'🧱',one:['مرحلة','Stage'],title:'name',sort:'from',asc:1,filter:'part',find:['name','memo'],sections:[
+    {icon:'🧱',n:['المرحلة','Stage'],f:{
+      name:{t:'text',n:['اسم المرحلة','Stage name'],req:1,ar:1},
+      parent:{t:'rec',of:'stage',n:['قسم من مرحلة (اختياري)','Part of a stage (optional)']},
+      part:{t:'select',n:['لمين؟','For which part?'],o:[['shops',['🏪 المحلات','🏪 Shops']],['apts',['🏠 الشقق','🏠 Apartments']],['roof',['🔝 الروف','🔝 Roof']],['all',['🧩 مشترك','🧩 Shared']]]},
+      gen:{t:'yes',n:['بدون تواريخ (مصاريف عامة على طول المشروع)','No dates (general costs across the project)']},
+      from:{t:'date',n:['بلّشت','Started'],when:v=>!v.gen},
+      to:{t:'date',n:['خلصت','Finished'],when:v=>!v.gen},
+      budget:{t:'money',n:['المقدّر (الميزانية)','Estimate (budget)']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['صور ومخططات','Photos & plans'],wide:1}}}]},
+  cost:{g:'main',home:'#/building/costs',icon:'🧾',one:['مصروف بناء','Building cost'],title:'item',sort:'date',dates:'date',filter:'part',find:['item','memo'],sections:[
+    {icon:'🧾',n:['المصروف','Cost'],f:{
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:()=>today()},
+      stage:{t:'rec',of:'stage',n:['المرحلة','Stage'],req:1},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      item:{t:'text',n:['البند','Item'],ar:1},
+      who:{t:'person',n:['المعلم أو المورّد (اختياري)','Contractor or supplier (optional)']},
+      part:{t:'select',n:['لمين؟ (إذا غير المرحلة)','For which part? (if not the stage’s)'],o:[['shops',['🏪 المحلات','🏪 Shops']],['apts',['🏠 الشقق','🏠 Apartments']],['roof',['🔝 الروف','🔝 Roof']],['all',['🧩 مشترك','🧩 Shared']]]},
+      tx:{t:'rec',of:'tx',n:['الدفعة (من البنك أو العهدة)','The payment (bank or custody)']},
+      memo:{t:'long',n:['البيان','Description'],ar:1,wide:1},
+      files:{t:'files',n:['الفاتورة','Invoice'],wide:1}}}]},
+  deal:{g:'main',home:'#/building/deals',icon:'🤝',one:['بند اتفاق','Agreement line'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
+    {icon:'🤝',n:['الاتفاق','Agreement'],f:{
+      who:{t:'person',n:['مع مين؟','With whom?'],req:1},
+      stage:{t:'rec',of:'stage',n:['المرحلة','Stage']},
+      name:{t:'text',n:['الشغل','Work'],req:1,ar:1},
+      unit:{t:'text',n:['الوحدة','Unit'],ar:1},
+      qE:{t:'number',n:['الكمية المتفق عليها','Agreed quantity']},
+      pE:{t:'number',n:['سعر الوحدة المتفق عليه ₪','Agreed unit price ₪']},
+      qA:{t:'number',n:['الكمية الفعلية','Actual quantity']},
+      pA:{t:'number',n:['سعر الوحدة الفعلي ₪','Actual unit price ₪']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  vbill:{g:'main',home:'#/building/workers',icon:'👷',one:['سطر كشف معلم','Contractor statement line'],title:'memo',sort:'date',dates:'date',find:['memo'],sections:[
+    {icon:'👷',n:['الكشف','Statement'],f:{
+      who:{t:'person',n:['المعلم أو المورّد','Contractor or supplier'],req:1},
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:()=>today()},
+      owed:{t:'money',n:['إله (فاتورة أو مستحق)','Owed to them (bill)']},
+      paid:{t:'money',n:['دفعتله','Paid to them']},
+      stage:{t:'rec',of:'stage',n:['المرحلة (اختياري)','Stage (optional)']},
+      tx:{t:'rec',of:'tx',n:['الدفعة','The payment']},
+      memo:{t:'long',n:['البيان','Description'],ar:1,wide:1}}}]},
   trip:{g:'main',home:'#/daily/trips',icon:'✈️',one:['سفرة','Trip'],title:'name',sort:'from',filter:'country',dates:'from',find:['name','city','memo'],sections:[
     {icon:'✈️',n:['السفرة','Trip'],f:{
       country:{t:'country',n:['الدولة','Country'],req:1},

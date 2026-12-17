@@ -51,17 +51,28 @@ export function moneyRows(S,site,add){
   const used=new Set(),byLink=new Map(),bid=new Map(B.map(m=>[m.id,m]));
   for(const x of [...B.map(m=>['b',m]),...C.map(m=>['c',m])])if(x[1].link)(byLink.get(x[1].link)||byLink.set(x[1].link,[]).get(x[1].link)).push(x);
   const date=x=>s(x.date).slice(0,10),memo=x=>[s(x.desc),s(x.note)].filter(Boolean).join(' · '),acc=m=>'home:'+m.acc;
-  const pair=(oid,fr,frAmt,frCur,to,toAmt,toCur,x)=>add('txs',{oid,type:'move',date:date(x),amt:frAmt,cur:frCur,from:fr,to,...(frCur!==toCur||frAmt!==toAmt?{got:toAmt,gotCur:toCur}:{}),memo:memo(x),project:'build'});
+  const LO=new Map(),pair=(oid,fr,frAmt,frCur,to,toAmt,toCur,x)=>add('txs',{oid,type:'move',date:date(x),amt:frAmt,cur:frCur,from:fr,to,...(frCur!==toCur||frAmt!==toAmt?{got:toAmt,gotCur:toCur}:{}),memo:memo(x),project:'build'});
   /* سحب من البنك لعهدة (bkLink) */
   for(const c of C)if(c.bkLink&&bid.get(c.bkLink)&&c.type==='in'){const m=bid.get(c.bkLink);pair('home:x:'+c.id,acc(m),n(m.amt),accCur(m),cid(s(c.custodian)),n(c.amt),baseCur,m);used.add(m.id);used.add(c.id)}
   function accCur(m){return s(A.find(a=>a.id===m.acc)?.cur)}
   for(const [L,xs] of byLink){
     const outs=xs.filter(([w,x])=>!used.has(x.id)&&x.type==='out'),ins=xs.filter(([w,x])=>!used.has(x.id)&&x.type==='in');
     if(outs.length!==1||ins.length!==1)continue;const [[wa,a]]=outs,[[wb,b]]=ins;
-    pair('home:l:'+L,wa==='b'?acc(a):cid(s(a.custodian)),n(a.amt),wa==='b'?accCur(a):baseCur,wb==='b'?acc(b):cid(s(b.custodian)),n(b.amt),wb==='b'?accCur(b):baseCur,a);used.add(a.id);used.add(b.id);
+    LO.set(L,'home:l:'+L);pair('home:l:'+L,wa==='b'?acc(a):cid(s(a.custodian)),n(a.amt),wa==='b'?accCur(a):baseCur,wb==='b'?acc(b):cid(s(b.custodian)),n(b.amt),wb==='b'?accCur(b):baseCur,a);used.add(a.id);used.add(b.id);
   }
-  for(const m of B){if(used.has(m.id))continue;const base={oid:'home:b:'+m.id,date:date(m),memo:memo(m),project:'build',cur:accCur(m),amt:n(m.amt)};
+  for(const m of B){if(used.has(m.id))continue;if(m.link&&!LO.has(m.link))LO.set(m.link,'home:b:'+m.id);const base={oid:'home:b:'+m.id,date:date(m),memo:memo(m),project:'build',cur:accCur(m),amt:n(m.amt)};
     if(m.type==='xfer')add('txs',{...base,type:'move',from:acc(m),to:'home:'+m.toAcc,...(accCur(m)!==s(A.find(a=>a.id===m.toAcc)?.cur)||n(m.amt)!==n(m.toAmt)?{got:n(m.toAmt),gotCur:s(A.find(a=>a.id===m.toAcc)?.cur)}:{})});
     else add('txs',{...base,type:m.type==='in'?'in':'out',[m.type==='in'?'to':'from']:acc(m),who:s(m.party)})}
-  for(const c of C){if(used.has(c.id))continue;add('txs',{oid:'home:c:'+c.id,date:date(c),memo:memo(c),project:'build',cur:baseCur,amt:n(c.amt),type:c.type==='in'?'in':'out',[c.type==='in'?'to':'from']:cid(s(c.custodian)),item:s(c.cat),who:s(c.type==='in'?c.from:c.to)})}
+  for(const c of C){if(used.has(c.id)){if(c.link&&!LO.has(c.link))LO.set(c.link,'home:x:'+c.id);continue}if(c.link&&!LO.has(c.link))LO.set(c.link,'home:c:'+c.id);add('txs',{oid:'home:c:'+c.id,date:date(c),memo:memo(c),project:'build',cur:baseCur,amt:n(c.amt),type:c.type==='in'?'in':'out',[c.type==='in'?'to':'from']:cid(s(c.custodian)),item:s(c.cat),who:s(c.type==='in'?c.from:c.to)})}
+  /* المرحلة 5: المراحل بتواريخها وأقسامها، وكل مصروف موزّع عليها بنفس حساب الموقع القديم (_sg من v107) */
+  const G=S._sg;if(!G)return;const E=new Map((S.expenses||[]).map(e=>[e.id,e])),VN=new Map((S.vendors||[]).map(v=>[v.id,s(v.name)])),LV=new Map((S.vledger||[]).filter(x=>x.link).map(x=>[x.link,VN.get(x.vendor)]));
+  const partOf=nm=>{if(!nm)return '';const h=OLD.parts.filter(([,w])=>w.some(x=>nm.includes(x)));return h.length===1?h[0][0]:''};
+  const tot=new Map();for(const [,sid,a,sub] of G.alloc)if(!sub)tot.set(sid,(tot.get(sid)||0)+n(a));
+  for(const x of G.stages){add('stg',{oid:'home:sg:'+x.id,name:s(x.name)||'?',part:x.gen?'all':partOf(s(x.name)),gen:!!x.gen,from:s(x.from).slice(0,10),to:s(x.to).slice(0,10),memo:s(x.note),total:Math.round((tot.get(x.id)||0)*100)/100});
+    for(const p of x.parts||[])add('stg',{oid:'home:sg:'+p.id,name:s(p.name)||'?',parent:'home:sg:'+x.id,part:partOf(s(p.name)),from:s(p.from).slice(0,10),to:s(p.to).slice(0,10),memo:s(p.note)})}
+  const sub=new Map();for(const [eid,pid,a,isSub] of G.alloc)if(isSub)sub.set(eid,pid);
+  for(const [eid,sid,a,isSub] of G.alloc){if(isSub)continue;const e=E.get(eid);if(!e)continue;const p=sub.get(eid),par=G.stages.find(x=>x.id===sid);
+    add('cost',{oid:'home:e:'+eid+':'+sid,top:'home:sg:'+sid,stage:'home:sg:'+(p&&(par?.parts||[]).some(q=>q.id===p)?p:sid),date:s(e.date).slice(0,10),amt:n(a),cur:baseCur,item:s(e.cat),memo:[s(e.desc),s(e.note)].filter(Boolean).join(' · '),who:LV.get(e.link)||'',tx:e.link?LO.get(e.link)||'':''})}
+  for(const x of S.sgItems||[])if(x&&s(x.name))add('deal',{oid:'home:gi:'+x.id,who:s(x.who),stage:x.sg?'home:sg:'+x.sg:'',name:s(x.name),unit:s(x.unit),qE:n(x.qE),pE:n(x.pE),qA:n(x.qA),pA:n(x.pA),memo:s(x.note)});
+  for(const x of S.vledger||[])if(x&&(n(x.owed)||n(x.paid)))add('vbill',{oid:'home:v:'+x.id,who:VN.get(x.vendor)||'',date:s(x.date).slice(0,10),owed:n(x.owed),paid:n(x.paid),cur:baseCur,memo:s(x.desc),tx:x.link?LO.get(x.link)||'':''});
 }

@@ -8,7 +8,7 @@ export const GROUPS=[
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
   s('units','🏢','العقارات','Properties',3,'prop'),s('leases','📜','العقود والإيجارات','Leases & rent',3,'lease'),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('shop','🏪','المحل','Shop',3),s('cars','🚗','السيارات','Cars',3,'car')]},
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[
-  s('stages','🧱','المراحل','Stages',4),s('workers','👷','المعلمين والموردين','Contractors & suppliers',4),s('deals','🤝','الاتفاقيات','Agreements',4),s('materials','📦','المواد','Materials',4)]},
+  s('stages','🧱','المراحل','Stages',4,'stage'),s('costs','🧾','مصاريف البناء','Building costs',4,'cost'),s('workers','👷','المعلمين والموردين','Contractors & suppliers',4,'vbill'),s('deals','🤝','الاتفاقيات','Agreements',4,'deal'),s('materials','📦','المواد','Materials',4)]},
  {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],short:['الأشخاص','People'],items:[
   s('all','👤','كل الأشخاص','All people',1,'person'),s('marriages','💍','الزواج','Marriages',1,'marriage'),s('tree','🌲','شجرة العائلة','Family tree',4),s('parties','📇','كشوف الجهات','Statements',4),s('events','🎉','المناسبات','Occasions',4),s('trips','✈️','السفرات','Trips',4),s('deaths','🕊️','سجل الوفيات','Memorial record',4)]},
  {id:'docs',icon:'📄',name:['الوثائق','Documents'],items:[
