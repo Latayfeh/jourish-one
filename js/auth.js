@@ -37,10 +37,10 @@ export function gatePage(){
   const U=V.users();if(!U.some(u=>u.id===uid))uid=U[0].id;
   if(mode==='forgot')return {key:'forgot',title:t('forgot'),html:gate('🗝️',t('forgot'),t('forgotText'),form('recover',codeField('rk')+newPw(),'next')+`<button class="lk" data-act="gateMode" data-v="in">${t('backToLogin')}</button>
     <details><summary>${t('lostBoth')}</summary><p>${t('lostBothText')}</p>${form('wipe',`<div class="f"><label for="wp">${t('wipeLabel',{w:t('wipeWord')})}</label><input id="wp" autocomplete="off" required></div>`,'wipeBtn')}</details>`)};
-  const me=U.find(u=>u.id===uid),fast=V.bioFor(uid),pw=form('login',`<input class="vh" tabindex="-1" aria-hidden="true" readonly autocomplete="username" value="${esc(me.name)}">`+field('pw','password'),'login')+`<button class="lk" data-act="gateMode" data-v="forgot">${t('forgot')}</button>`;
+  const me=U.find(u=>u.id===uid),fast=V.bioFor(uid),pw=form('login',`<input class="vh" tabindex="-1" aria-hidden="true" readonly autocomplete="username" value="${esc(me.name)}">`+field('pw','password')+`<label class="ck rem"><input type="checkbox" id="rem" ${V.kept(uid)?'checked':''}> ${t('remMe')}</label>`,'login')+`<button class="lk" data-act="gateMode" data-v="forgot">${t('forgot')}</button>`;
   return {key:'in',title:t('login'),html:gate('',brand(me,'xl')+t('hello',{x:esc(nameOf(me))}),V.offered()?t('offered'):'',
     (U.length>1?`<div class="seg">${U.map(u=>`<button data-act="pickUser" data-v="${u.id}" aria-pressed="${u.id===uid}">${esc(u.name)}</button>`).join('')}</div>`:'')+
-    (fast?`<button class="bio" id="bioBtn" data-act="bioIn" aria-label="${esc(t('bioIn'))}" aria-describedby="bioSay"><span class="ring">${FP}</span></button><p class="biosay" id="bioSay" role="status">${t('bioIn')}</p><div class="orr"><span>${t('byPassword')}</span></div>${pw}`:pw)+(V.offered()?`<button class="lk" data-act="notMine">${t('notMine')}</button>`:''))};
+    (V.kept(uid)?`<button class="btn p wide keptin" data-act="keptIn">▶ ${t('keptIn')}</button><button class="lk" data-act="forgetMe">${t('forgetMe')}</button><div class="orr"><span>${t('byPassword')}</span></div>`:'')+(fast?`<button class="bio" id="bioBtn" data-act="bioIn" aria-label="${esc(t('bioIn'))}" aria-describedby="bioSay"><span class="ring">${FP}</span></button><p class="biosay" id="bioSay" role="status">${t('bioIn')}</p><div class="orr"><span>${t('byPassword')}</span></div>${pw}`:pw)+(V.offered()?`<button class="lk" data-act="notMine">${t('notMine')}</button>`:''))};
 }
 /* الإعدادات ← المستخدمين والأمان */
 export function securityBody(){
@@ -48,6 +48,7 @@ export function securityBody(){
   const me=V.me(),k=V.bioFor(me.id),box=(id,icon,title,body)=>`<details class="panel" id="${id}"><summary><i>${icon}</i><b>${title}</b><span class="chev" aria-hidden="true"></span></summary>${body}</details>`;
   return {key:'sec',live:true,html:`<section class="panel"><div class="set who">${brand(me,'lg')}<div><b>${esc(nameOf(me))}</b><br><span class="mut">${t('roleOwner')}</span></div><label class="btn">${t(data.face(me.id)?'photoChange':'photoAdd')}<input type="file" class="vh" data-change="photo" accept="image/*"></label>${data.face(me.id)?`<button class="btn" data-act="photoOff">${t('photoOff')}</button>`:''}<label class="btn">${t(data.logo(me.id)?'logoChange':'logoAdd')}<input type="file" class="vh" data-change="logo" accept="image/*"></label>${data.logo(me.id)?`<button class="btn" data-act="logoOff">${t('photoOff')}</button>`:''}<span class="sp"></span><button class="btn" data-act="lock">${t('lockNow')}</button></div><form class="row start sname" data-form="shownName"><label for="sn">${t('shownName')}</label><input id="sn" value="${esc(data.shown(me.id))}" placeholder="${esc(me.name)}" maxlength="40"><button class="btn">${t('save')}</button></form><p class="mut">${t('autoLock')}</p></section>`+
     box('dBio',`<span class="fpi ${k?'on':''}">${FP}</span>`,t(k?'bioOn':'bioTitle'),k?`<p>${t(k==='prf'?'bioStrong':'bioSoft')}</p><button class="btn" data-act="bioOff">${t('bioOff')}</button>`:bio?`<p class="mut">${t('bioText')}</p>`+form('bio',field('bpw','password'),'bioEnable'):`<p>${t('bioNone')}</p>`)+
+    (V.kept(me.id)?`<p class="info">💾 ${t('keptOn',{d:new Date(V.keptUntil()).toLocaleDateString('en-GB')})} <button class="btn sm" data-act="forgetMe">${t('forgetMe')}</button></p>`:'')+
     box('dPw','🔑',t('pwChange'),form('pwChange',field('old','pwOld')+newPw(),'save'))+
     box('dTry','🧪',t('rkTry'),`<p class="mut">${t('rkTryText')}</p>`+form('rkTry',codeField('rt'),'rkTryBtn'))+
     box('dNew','🗝️',t('rkRenew'),`<p class="mut">${t('rkRenewText')}</p>`+form('rkRenew',field('npw','password'),'next'))+
@@ -76,7 +77,7 @@ async function submit(f){
 }
 const run={
   async setup(){const n=val('name').trim();if(!n)throw new Say('nameNeeded','name');start(await V.draftNew(n,two()))},
-  async login(){if(!val('pw'))throw new Say('pwNeeded','pw');await wrong(V.unlock(uid,val('pw')),'pw','pwWrong');opened()},
+  async login(){if(!val('pw'))throw new Say('pwNeeded','pw');await wrong(V.unlock(uid,val('pw')),'pw','pwWrong');if($('#rem')?.checked)await V.remember(uid,val('pw')).catch(e=>console.warn('keep:',e?.name));else if(V.kept(uid))await V.forget();opened()},
   async recover(){const c=full('rk'),p=two();start(await wrong(V.draftRecover(uid,c,p),'rk','rkWrong'))},
   async rkConfirm(){
     const g=G(draft.recovery),i=quiz.findIndex((n,i)=>cleanRecovery(val('q'+i))!==g[n]);if(i>=0)throw new Say('rkPartWrong','q'+i);
@@ -116,6 +117,8 @@ actions.rkBack=()=>{quiz=null;redraw(true)};
 actions.gateMode=m=>{mode=m;note='';redraw(true)};
 actions.pickUser=v=>{uid=v;redraw()};
 actions.lock=()=>V.lock();
+actions.keptIn=async()=>{try{await V.unlockKept(uid);opened()}catch(e){console.warn('keep:',e?.name);await V.forget();redraw();toast(t('keptGone'))}};
+actions.forgetMe=async()=>{await V.forget();redraw();toast(t('forgot1'))};
 actions.bioOff=async()=>{await V.disableBio();redraw();toast(t('bioGone'))};
 actions.bioIn=async(_,b)=>{
   if(b.dataset.s==='wait'||b.dataset.s==='ok')return;

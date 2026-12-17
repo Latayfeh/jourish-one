@@ -4,7 +4,7 @@ import * as C from './crypto.js';
 import db from './db.js';
 import * as dbx from './dbx.js';
 import * as P from './passkey.js';
-let header=null,unsaved=null,device=null,session=null,onChange=()=>{};
+let header=null,unsaved=null,device=null,session=null,keep0=null,onChange=()=>{};
 const chan=new BroadcastChannel('j1');
 export class Wrong extends Error{}
 export const exists=()=>!!header;
@@ -14,7 +14,7 @@ export const me=()=>session&&users().find(u=>u.id===session.uid);
 export const can=g=>!!session?.keys[g];
 export const bioFor=uid=>device&&device.vault===header?.id&&device.uid===uid?device.kind:null;
 const find=(id,h=header)=>h.users.find(u=>u.id===id);
-export async function load(cb){onChange=cb||onChange;header=unsaved?.header||await db.get('header')||null;device=await db.get('device')||null}
+export async function load(cb){onChange=cb||onChange;header=unsaved?.header||await db.get('header')||null;device=await db.get('device')||null;keep0=await db.get('keep')||null}
 chan.onmessage=async e=>{if(e.data==='lock')lock(true);else if(e.data==='header'){await load();if(!header)session=null;onChange()}};
 const tries=async f=>{try{return await f()}catch(e){throw e?.name==='OperationError'?new Wrong():e}};
 /* ---- ملف الحساب على Dropbox ---- */
@@ -91,6 +91,13 @@ export async function enableBio(password,okSoft){
   const d={...await P.lockWith(reg,umk,uid),vault:header.id,uid};umk.fill(0);await db.set('device',d);device=d;return true;
 }
 export async function disableBio(){await db.del('device');device=null}
+/* «تذكّرني على هالجهاز»: المفتاح مختوم بمفتاح جهاز ما بينطلع من المتصفح، لمدة 30 يوم. ما في كلمة سر محفوظة. */
+const DAYS=30;
+export const kept=uid=>!!keep0&&keep0.vault===header?.id&&keep0.uid===uid&&keep0.until>Date.now();
+export const keptUntil=()=>keep0?.until||0;
+export async function remember(uid,password){const umk=await C.openPw(find(uid),password),dk=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);const d={vault:header.id,uid,dk,box:await C.seal(dk,umk,'umk|keep|'+uid),until:Date.now()+DAYS*864e5};umk.fill(0);await db.set('keep',d);keep0=d}
+export async function unlockKept(uid){if(!kept(uid))throw new Error('expired');const umk=await C.unseal(keep0.dk,keep0.box,'umk|keep|'+uid);session=await enter(header,uid,umk);umk.fill(0)}
+export async function forget(){await db.del('keep');keep0=null}
 /* الجهاز عليه حساب غير اللي على Dropbox: بياخد حساب Dropbox وبيمسح المحلي */
 export async function useRemote(){const p=await peek();await db.clear();await dbx.keepLink();session=null;chan.postMessage('header');offer(p.h);onChange()}
 export async function wipe(){await dbx.unlink();await db.clear();header=device=session=unsaved=null;chan.postMessage('header');onChange()}

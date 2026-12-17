@@ -448,3 +448,4 @@ table.mt{table-layout:fixed;width:100%}table.mt th,table.mt td{text-align:center
 .sname{margin-top:10px;gap:8px;flex-wrap:wrap}.sname input{max-width:240px}
 .foldbar{display:flex;gap:6px;justify-content:flex-end;margin:0 0 8px}section.fold>h2{cursor:pointer;user-select:none}section.fold>h2::after{content:'▾';margin-inline-start:auto;padding-inline-start:8px;opacity:.6}section.fold.shut>h2::after{content:'▸'}section.fold>h2{display:flex;align-items:center;gap:6px}section.fold.shut>:not(h2){display:none!important}section.fold.shut{padding-bottom:12px}
 .recs .bnk.h1{background:#b0413e}.recs .bnk.h2{background:#2e8b57}.recs .bnk.h3{background:#8a5cc2}.recs .bnk.h4{background:#c77d1a}.recs .bnk.h5{background:#1f8a8a}.recs .bnk.h6{background:#a23d78}.recs .bnk.h7{background:#55627a}
+.ck.rem{display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer}.ck.rem input{width:18px;height:18px}.keptin{margin-bottom:6px}
