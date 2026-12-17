@@ -49,6 +49,9 @@ KINDS.tx.onSet=(f,v,raw)=>{const a=(f==='from'||f==='to')&&v&&A(v);if(!a)return 
 /* تصليح 1.10.0: البيان اللي انكرر بالاستيراد (نفس القطعة مرات ورا بعض) بيرجع مرة وحدة */
 export const cleanMemo=m=>{const P=String(m).split(' · '),out=[];for(const p of P)if(!out.includes(p))out.push(p);return out.join(' · ')};
 data.onStart.push(async()=>{const L=data.list('tx').filter(r=>r.oid&&r.memo&&cleanMemo(r.memo)!==r.memo);if(L.length)await data.saveAll(L.map(r=>['tx',r.id,{memo:cleanMemo(r.memo)}]))});
+/* اسم الحساب مع علم دولته بكل مكان */
+const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'';
+KINDS.acct.name=r=>flag(r.country)+(r.name||'?');
 KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
 const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;
