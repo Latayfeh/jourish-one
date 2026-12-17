@@ -30,6 +30,9 @@ export function check(kind,v,id){
     if((v.roles||[]).includes('dead')&&v.dod){if(v.dod>today())e.dod='futureDate';else if((v.dob&&v.dod<v.dob)||(v.doby&&+v.dod.slice(0,4)<v.doby))e.dod='endBefore'}
   }
   if(kind==='marriage'){
+    const H=v.h&&data.get('person',v.h),W=v.w&&data.get('person',v.w);
+    if(H&&H.g==='f')e.h='marHisF';if(W&&W.g==='m')e.w='marWisM';if(H?.org)e.h='marOrg';if(W?.org)e.w='marOrg';
+    if(H&&W&&!e.h&&!e.w&&v.st==='cur'){const oth=data.list('marriage').find(m=>m.id!==id&&!m._del&&m.st==='cur'&&m.w===v.w&&m.h!==v.h);if(oth)e.w='marWifeTaken'}
     if(v.h&&v.h===v.w)e.w='samePerson';
     else if(v.st==='cur'&&data.list('marriage').some(m=>m.id!==id&&m.st==='cur'&&m.h===v.h&&m.w===v.w))e.w='marExists';
     if(v.st!=='cur'&&v.date&&v.end&&v.end<v.date)e.end='endBefore';
