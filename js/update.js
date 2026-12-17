@@ -2,6 +2,7 @@
 import {t} from './i18n.js';
 import {$,toast,actions} from './ui.js';
 import {isOpen} from './vault.js';
+import {VERSION} from './version.js';
 let reg,wait,last=0;
 /* على شاشة الدخول وما في إشي مكتوب: التحديث لحاله بدون سؤال */
 const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&(!p.value||p.matches(':autofill'))&&!['wait','ok'].includes($('#bioBtn')?.dataset.s)};
@@ -11,21 +12,30 @@ function watch(w){w?.addEventListener('statechange',()=>{if(w.state==='installed
 let going=false;
 const reload=()=>{if(going!=='done'){going='done';location.reload()}};
 actions.updateNow=()=>{if(going)return;going=true;if(wait?.state!=='installed')return reload();wait.postMessage('go');setTimeout(reload,4000)};
+/* خادم النشر ممكن يعطي ملف sw.js قديم لحد 10 دقايق. فبنقرا رقم النسخة (ver.json) برابط ما بيتخزّن،
+   وإذا في أحدث بنسجّل sw.js?v=<الجديد>، فالرابط جديد وما في نسخة قديمة منه بالطريق */
+const num=v=>String(v).split('.').map(Number),newer=(a,b)=>{const x=num(a),y=num(b);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false};
+async function probe(){
+  if(wait||reg?.installing)return true;
+  const r=await fetch('ver.json?x='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('ver');const v=(await r.json()).version;
+  if(!newer(v,VERSION)){await reg.update().catch(()=>{});return !!(reg.installing||reg.waiting)}
+  reg=await navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(v),{updateViaCache:'none'});return true;
+}
 actions.checkUpdate=async()=>{
   if(!reg)return toast(t('checkFail'));
-  try{await reg.update();if(!reg.installing&&!reg.waiting)toast(t('upToDate'))}catch{toast(t('checkFail'))}
+  try{if(!await probe())toast(t('upToDate'))}catch{toast(t('checkFail'))}
 };
 export async function startUpdates(){
   if(!('serviceWorker' in navigator))return;
   try{
-    reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+    reg=await navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(VERSION),{updateViaCache:'none'});
     const had=!!navigator.serviceWorker.controller;let first=!had;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(first){first=false;return}if(going||idle())reload();else ready(navigator.serviceWorker.controller)});
     if(reg.waiting&&navigator.serviceWorker.controller)ready(reg.waiting);
     watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
-    /* الموقع المفتوح بيشيّك كل ما ترجعله، وكل نص ساعة */
-    const look=()=>{if(document.hidden||Date.now()-last<60000)return;last=Date.now();if(wait){if(idle())actions.updateNow();return}reg.update().catch(()=>{})};
-    last=Date.now();document.addEventListener('visibilitychange',look);addEventListener('focus',look);addEventListener('online',look);setInterval(look,1800000);
+    /* الموقع المفتوح بيشيّك أول ما يفتح، وكل ما ترجعله أو تتنقّل، وكل 5 دقايق */
+    const look=()=>{if(document.hidden||Date.now()-last<60000)return;last=Date.now();if(wait){if(idle())actions.updateNow();return}probe().catch(()=>{})};
+    document.addEventListener('visibilitychange',look);addEventListener('focus',look);addEventListener('online',look);addEventListener('hashchange',look);setInterval(look,300000);setTimeout(look,3000);
     navigator.serviceWorker.ready.then(()=>{const e=$('#off');if(e)e.textContent=t('offlineOk')});
   }catch{}
 }
