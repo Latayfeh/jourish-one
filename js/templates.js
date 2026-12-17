@@ -14,5 +14,5 @@ export const WORDS={fam:'عائلة',yes:'نعم',no:'لا',cur:'قائم',femal
 export const OLD={male:'ذكر',female:'أنثى',fam:'عائلة',worker:'معلم',no:'لا',cur:'قائم',div:'طلاق',exp:'مصروف',inc:'دخل',dodAbout:'الوفاة تقريباً سنة ',
   tags:{'عائلة':'عائلة','قرابة':'عائلة','صديق':'صديق','متعامل':'جهة تعامل','عمل':'جهة تعامل','أمانة / عهدة':'عهدة'},notPerson:['بنك','جهة / شركة','بند / مشروع'],
   fee:'عمولة',cusOf:'عهدة ',cash:'نقد',
-  later:[['deposits',2],['stocks',2],['transfers',4],['expenses',4],['props',3],['leases',3],['cars',3],['docs',4],['trips',4],['mort',4],['reg',4]],
+  later:[['transfers',4],['expenses',4],['props',3],['leases',3],['cars',3],['docs',4],['trips',4],['mort',4],['reg',4]],
   names:{accounts:'الحسابات',tx:'الحركات',deposits:'الودائع',stocks:'الأسهم',bank:'حركات البنك',transfers:'التحويلات',custody:'العُهد',expenses:'مصاريف البناء',props:'العقارات',leases:'العقود',cars:'السيارات',docs:'الوثائق',trips:'السفرات',mort:'سجل الوفيات',reg:'السجل'}};

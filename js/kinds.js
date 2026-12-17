@@ -95,6 +95,30 @@ export const KINDS={
       who:{t:'person',n:['لمين أو من مين؟ (اختياري)','Paid to / received from (optional)'],when:v=>v.type==='out'||v.type==='in'},
       memo:{t:'long',n:['البيان','Description'],ar:1,wide:1}}},
     {icon:'📎',n:['الفاتورة والمرفقات','Invoice & attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
+  dep:{g:'main',home:'#/accounts/deposits',icon:'📈',one:['وديعة','Deposit'],title:'bank',sort:'end',asc:1,filter:'pay',dates:'end',find:['bank','no','memo'],sections:[
+    {icon:'📈',n:['الوديعة','Deposit'],f:{
+      bank:{t:'text',n:['البنك','Bank'],req:1,ar:1},
+      country:{t:'country',n:['الدولة','Country'],req:1},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      rate:{t:'number',n:['الفائدة السنوية %','Annual interest %']},
+      start:{t:'date',n:['تاريخ الفتح','Opened on'],def:today},
+      end:{t:'date',n:['تاريخ الاستحقاق','Matures on']},
+      pay:{t:'select',n:['الفائدة بتنزل','Interest paid'],def:()=>'end',o:[['end',['مع الاستحقاق','At maturity']],['m',['شهري','Monthly']],['q',['كل 3 شهور','Quarterly']],['y',['سنوي','Yearly']]]},
+      renew:{t:'yes',n:['بتتجدد لحالها','Renews automatically']},
+      from:{t:'acct',n:['انفتحت من حساب','Opened from account']},
+      intAcc:{t:'acct',n:['الفائدة بتنزل على حساب','Interest goes to account']},
+      no:{t:'text',n:['رقم الوديعة','Deposit no.']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['العقد والمرفقات','Contract & attachments'],wide:1}}}]},
+  stock:{g:'main',home:'#/accounts/stocks',icon:'📊',one:['سهم','Stock'],title:'company',sort:'company',asc:1,filter:'market',find:['company','sym','market'],sections:[
+    {icon:'📊',n:['السهم','Stock'],f:{
+      company:{t:'text',n:['الشركة','Company'],req:1,ar:1,dup:1},
+      sym:{t:'text',n:['الرمز','Symbol']},
+      market:{t:'pick',n:['السوق','Market'],list:'market'},
+      shares:{t:'number',n:['عدد الأسهم','Shares'],req:1},
+      price:{t:'money',n:['سعر السهم الحالي','Current share price'],req:1},
+      date:{t:'date',n:['تاريخ الشراء أو الاكتتاب','Bought on']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   test:{g:'main',home:'#/settings/try',icon:'🧪',one:['تجربة','Test entry'],title:'text',filter:'cat',sections:[
     {icon:'⚙️',n:['الأساسيات','Basics'],f:{
       text:{t:'text',n:['الاسم','Name'],req:1,ar:1,dup:1},

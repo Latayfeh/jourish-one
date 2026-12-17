@@ -8,7 +8,7 @@ import {decimals} from './fields.js';
 import {titleOf,peopleSub} from './fields.js';
 import {TEXT,t,pick} from './i18n.js';
 import {$,esc,toast,ask,actions,changes,forms} from './ui.js';
-const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs']];
+const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs'],['deps','📈','aDeps'],['stks','📊','aStks']];
 let S=null,D=null,W=null,busy=false,run=0;
 export const reset=()=>{S=D=W=null;busy=false;run++};
 const nameOf=id=>{const r=data.get('person',id),x=peopleSub(r||{});return titleOf('person',r)+(x?' ('+x+')':'')};
@@ -23,10 +23,14 @@ function line(o){
 function recon(L){const M=new Map();for(const o of L)if(o.k==='accts'&&o.to&&o.st!=='skip'&&o.st!=='bad'){const x=M.get(o.to)||M.set(o.to,{id:o.to,coin:o.coin,old:[]}).get(o.to);x.old.push({src:o.src,bal:o.oldBal||0})}
   /* الحركة المكررة اللي انتركت كانت محسوبة بالموقعين: بتنطرح مرة */
   for(const o of L)if(o.dup&&o.st==='skip')for(const [a,n] of o.dup){const x=M.get(a);if(x)x.less=(x.less||0)+n}
+  /* الودائع والأسهم: المجموع بكل عملة */
+  for(const [k,lbl] of [['deps','rcDeps'],['stks','rcStks']]){const G=new Map();for(const o of L)if(o.k===k&&o.st!=='bad'&&o.st!=='skip')G.set(o.cur,(G.get(o.cur)||0)+o.amt);for(const [c,v] of G)M.set(k+c,{hold:k,lbl,coin:c,old:[{src:'',bal:Math.round(v*1000)/1000}]})}
   return [...M.values()]}
 function reconBox(R){
   if(!R?.length)return '';const B=balances(),f=(n,c)=>n.toLocaleString('en',{minimumFractionDigits:decimals(c),maximumFractionDigits:decimals(c)});let bad=0;
-  const rows=R.map(x=>{const a=data.get('acct',x.id);if(!a)return '';const now=(B.get(x.id)||0)/10**decimals(a.coin),sum=x.old.reduce((t,y)=>t+y.bal,0)-(x.less||0)/10**decimals(a.coin),okk=x.old.some(y=>Math.abs(y.bal-now)<0.005)||Math.abs(sum-now)<0.005;if(!okk)bad++;
+  const hold=(k,c)=>data.list(k==='deps'?'dep':'stock').filter(r=>!r._del).reduce((t,r)=>t+(k==='deps'?(r.amount?.c===c?r.amount.n:0):(r.price?.c===c?Math.round(r.price.n*(+r.shares||0)):0)),0);
+  const rows=R.map(x=>{if(x.hold){const now=hold(x.hold,x.coin)/10**decimals(x.coin),okk=Math.abs(now-x.old[0].bal)<0.005;if(!okk)bad++;return `<tr class="${okk?'':'late'}"><td>${t(x.lbl)}</td><td dir="ltr">${esc(f(x.old[0].bal,x.coin))}</td><td dir="ltr">${esc(f(now,x.coin))}</td><td>${okk?'✅':'⚠️'}</td><td>${x.coin}</td></tr>`}
+    const a=data.get('acct',x.id);if(!a)return '';const now=(B.get(x.id)||0)/10**decimals(a.coin),sum=x.old.reduce((t,y)=>t+y.bal,0)-(x.less||0)/10**decimals(a.coin),okk=x.old.some(y=>Math.abs(y.bal-now)<0.005)||Math.abs(sum-now)<0.005;if(!okk)bad++;
     return `<tr class="${okk?'':'late'}"><td>${esc(titleOf('acct',a))}</td><td dir="ltr">${x.old.map(y=>esc(f(y.bal,a.coin))+(x.old.length>1?' ('+y.src+')':'')).join('<br>')}</td><td dir="ltr">${esc(f(now,a.coin))}</td><td>${okk?'✅':'⚠️ '+esc(f(now-(x.old.length>1?sum:x.old[0].bal),a.coin))}</td><td>${a.coin}</td></tr>`}).join('');
   return `<section class="panel recon"><h2>🧮 ${t('rcTitle')}</h2><p class="${bad?'info warnbox':'mut'}">${bad?t('rcBad',{n:bad}):t('rcOk',{n:R.length})}</p><div class="tw"><table><thead><tr><th>${t('rcAcct')}</th><th>${t('rcOld')}</th><th>${t('rcNew')}</th><th>${t('rcDiff')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }

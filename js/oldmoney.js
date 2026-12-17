@@ -25,6 +25,8 @@ export function moneyRows(S,site,add){
       else if(tp)add('txs',{...base,oid,type:'ppl',dir:'give',person:tp,amt:n(to.amt),cur:s(to.cur)});
       else if(fp)add('txs',{...base,oid,type:'ppl',dir:'take',person:fp,amt:n(f.amt),cur:s(f.cur)});
     }
+    for(const d of S.deposits||[])add('deps',{oid:'life:'+d.id,bank:s(d.bank)||'?',cc:CC[d.country]||'',amt:n(d.amt),cur:s(d.cur),rate:n(d.rate),start:s(d.start),end:s(d.end),pay:s(d.pay)||'end',renew:!!d.renew&&d.renew!=='no',from:d.fromAcc?'life:'+d.fromAcc:'',intAcc:d.intAcc?'life:'+d.intAcc:'',no:s(d.no||d.num),memo:[s(d.desc),s(d.note)].filter(Boolean).join(' · ')});
+    for(const x of S.stocks||[])add('stks',{oid:'life:'+x.id,company:s(x.company)||'?',sym:s(x.sym),market:s(x.market),shares:n(x.shares),price:n(x.price),cur:'AED',date:s(x.date).slice(0,10)});
     return;
   }
   /* Home: حسابات البنك + العُهد (كل صاحب عهدة حساب). الحركات المربوطة ببعض (link / bkLink) بتصير تحويل وحد */

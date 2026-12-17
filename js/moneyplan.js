@@ -25,6 +25,7 @@ export function planMoney(S,{line,say,put,pid}){
     o.set={name:v.name,type:v.type,country:v.cc||'PS',coin:v.coin,...(v.bank?{bank:v.bank}:{}),...(v.no?{no:v.no}:{}),...(v.open?{open:{n:Math.round(v.open*10**decimals(v.coin)),c:v.coin}}:{}),...(v.memo?{memo:v.memo}:{}),...(hold?.id?{holder:hold.id}:{}),oid:v.oid};
     put('acct',o.to,o.set);
   }
+  planHold(S,{line,say,put,A});
   /* ---- الحركات ---- */
   const IT=[...items('item'),...items('item',true)],itemOf=x=>{const w=norm(x);if(!w)return '';const p=w.split(/\s*[>›\u060C,]\s*/).pop();return (IT.find(i=>[i.ar,i.en].some(a=>a&&norm(a)===w))||IT.find(i=>[i.ar,i.en].some(a=>a&&norm(a)===p)))?.id||''};
   const seen=new Map(),key=(acc,d,n)=>acc+'|'+d+'|'+n;
@@ -52,6 +53,19 @@ export function planMoney(S,{line,say,put,pid}){
     if(o.act==='skip'){o.st='skip';continue}
     o.st='new';o.to=o.id;put('tx',o.id,rec);
   }
+}
+/* الودائع والأسهم */
+export function planHold(S,{line,say,put,A}){
+  const ED=new Set(data.list('dep').map(r=>r.oid).filter(Boolean)),ES=new Set(data.list('stock').map(r=>r.oid).filter(Boolean)),MK=[...items('market'),...items('market',true)],mk=new Map();
+  for(const r of S.rows.filter(r=>r.k==='deps')){const v=r.v,o=line(r,v.bank);o.opts=['new','skip'];o.cur=v.cur;o.amt=v.amt;
+    if(ED.has(v.oid)){o.st='same';o.opts=['skip'];continue}const a=minor(v.amt,v.cur);if(!a){o.bad=true;o.st='bad';say(o,'aNoAmt');continue}
+    o.auto='new';o.act=S.ch[o.key]||'new';if(o.act==='skip'){o.st='skip';continue}o.st='new';
+    put('dep',o.id,{bank:v.bank,country:v.cc||'AE',amount:{n:a,c:v.cur},...(v.rate?{rate:v.rate}:{}),...(v.start?{start:v.start}:{}),...(v.end?{end:v.end}:{}),pay:v.pay,...(v.renew?{renew:true}:{}),...(A.get(v.from)?{from:A.get(v.from)}:{}),...(A.get(v.intAcc)?{intAcc:A.get(v.intAcc)}:{}),...(v.no?{no:v.no}:{}),...(v.memo?{memo:v.memo}:{}),oid:v.oid})}
+  for(const r of S.rows.filter(r=>r.k==='stks')){const v=r.v,o=line(r,v.company);o.opts=['new','skip'];o.cur=v.cur;o.amt=v.shares*v.price;
+    if(ES.has(v.oid)){o.st='same';o.opts=['skip'];continue}const p=minor(v.price,v.cur);
+    o.auto='new';o.act=S.ch[o.key]||'new';if(o.act==='skip'){o.st='skip';continue}o.st='new';
+    let m='';if(v.market){const w=norm(v.market),h=MK.find(x=>[x.ar,x.en].some(y=>y&&norm(y)===w));m=h?h.id:mk.get(w)||(S.extra['mk:'+w]||=newId());if(!h&&!mk.has(w)){mk.set(w,m);put('list',m,{list:'market',[/[\u0600-\u06FF]/.test(v.market)?'ar':'en']:v.market})}}
+    put('stock',o.id,{company:v.company,...(v.sym?{sym:v.sym}:{}),...(m?{market:m}:{}),shares:v.shares,price:{n:p||0,c:v.cur},...(v.date?{date:v.date}:{}),oid:v.oid})}
 }
 /* نفس أثر الحركة بـ money.js، بس على السجل الخام (ما بنستورد money.js هون عشان ما نلف) */
 function eff(r){

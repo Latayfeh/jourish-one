@@ -65,6 +65,13 @@ export function totals(){
 const mt=(n,c)=>moneyText({n,c})+' '+c;
 KINDS.acct.head=()=>{const T=totals();if(!T.length)return '';
   return `<section class="panel tots"><h2>🧮 ${t('totTitle')}</h2>${T.map(x=>`<details open><summary><b>${flag(x.cc)}${esc(x.cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc):'—')}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></summary><ul>${x.L.map(b=>`<li><span>🏦 ${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${esc(mt(b.n,x.cur))}</span></li>`).join('')}</ul>${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}</details>`).join('')}<p class="mut">${t('totNote')}</p></section>`};
+/* الوديعة: قيمتها مبلغها، وتنبيه قبل الاستحقاق بشهر */
+const daysTo=d=>d?Math.round((Date.parse(d)-Date.parse(new Date().toISOString().slice(0,10)))/864e5):null;
+KINDS.dep.badge=r=>{const n=daysTo(r.end);return (r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(n!=null&&n>=0&&n<=30?' · ⏰ '+t('depSoon',{n}):n!=null&&n<0?' · '+t('depDone'):'')};
+KINDS.dep.head=()=>{const L=data.list('dep').filter(r=>!r._arc&&daysTo(r.end)!=null&&daysTo(r.end)>=0&&daysTo(r.end)<=30);return L.length?`<p class="info warnbox">⏰ ${t('depSoonN',{n:L.length})}</p>`:''};
+KINDS.dep.top=r=>{if(!r.amount||!+r.rate||!r.start||!r.end)return '';const y=(Date.parse(r.end)-Date.parse(r.start))/(365*864e5),n=Math.round(r.amount.n*(+r.rate)/100*y);return `<section class="panel"><h2>💰 ${t('depInt')}: <span class="num" dir="ltr">${esc(moneyText({n,c:r.amount.c})+' '+r.amount.c)}</span></h2><p class="mut">${t('depIntNote')}</p></section>`};
+KINDS.stock.badge=r=>r.price&&+r.shares?moneyText({n:Math.round(r.price.n*(+r.shares)),c:r.price.c})+' '+r.price.c:'';
+KINDS.stock.head=()=>{const M=new Map();for(const r of data.list('stock'))if(!r._arc&&r.price)M.set(r.price.c,(M.get(r.price.c)||0)+Math.round(r.price.n*(+r.shares||0)));return M.size?`<section class="panel"><h2>📊 ${t('stkTotal')}: ${[...M].map(([c,n])=>`<span class="num" dir="ltr">${esc(moneyText({n,c})+' '+c)}</span>`).join(' · ')}</h2></section>`:''};
 KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
 const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;
