@@ -1,0 +1,45 @@
+/* ملف «تصدير للموقع الجديد» من Jourish Home / Life (.j1x): بينفك بكلمة سر الملف، وبيتحوّل لأسطر زي أسطر الإكسل.
+   المرحلة 1 بتسحب: الأشخاص، الشجرة، الزواج، البنود، المذكرات، المعلمين. الباقي بيضل بالملف لمراحله. */
+import {OLD} from './templates.js';
+import {newId} from './crypto.js';
+const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export const isOld=o=>o&&o.app==='jourish-export'&&o.v===1&&typeof o.d==='string';
+export async function openOld(o,pw){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:u8(o.kdf.s),iterations:o.kdf.i},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(o.iv),additionalData:new TextEncoder().encode('jourish-export|'+o.site)},k,u8(o.d))))}
+  catch{throw Object.assign(new Error(),{key:'oldBad'})}
+}
+const s=x=>x==null?'':String(x).trim(),strip=x=>s(x).replace(/^[^\p{L}\p{N}]+/u,'').trim();
+/* كم سجل بالملف لسا ما إله مكان بالموقع الجديد */
+export function later(S){const L=[];for(const [k,n] of OLD.later){const v=S[k];const c=Array.isArray(v)?v.length:v&&typeof v==='object'?Object.keys(v).length:0;if(c)L.push({name:OLD.names[k]||k,n,c})}return L}
+export function oldRows(S,site){
+  const out=[],add=(k,v,ref,extra={})=>{const id=extra.id||newId();out.push({key:k[0]+out.length,k,n:out.length+1,v,id,ref,old:true,...extra});return id};
+  const people=(S.people||[]).filter(p=>p.kind!=='item'),byId=new Map(people.map(p=>[p.id,p])),used=new Set(),tagRole=t=>OLD.tags[s(t)];
+  /* الشجرة: كل فرد بسطر، والروابط برقمه */
+  const T=S.tree||{},TP=T.p||[],ids=new Map(TP.map(x=>[x.id,newId()])),tid=new Map(TP.map(x=>[x.id,x]));
+  const full=(x,d=0)=>s(x.full)||(s(x.name)+(d<3&&tid.get(x.fa)?' '+full(tid.get(x.fa),d+1):''));
+  for(const x of TP){
+    const p=x.pid&&byId.get(x.pid);if(p)used.add(p.id);
+    const v={full:full(x),g:x.g==='f'?OLD.female:OLD.male,role:OLD.fam},memo=[s(x.note),s(p?.note)];
+    if(x.dob)x.dobA?v.doby=s(x.dob).slice(0,4):v.dob=s(x.dob);
+    if(x.dod){v.alive=OLD.no;if(x.dodA)memo.push(OLD.dodAbout+s(x.dod).slice(0,4));else v.dod=s(x.dod)}else if(x.mId)v.alive=OLD.no;
+    for(const k of ['pob','burial'])if(s(x[k]))v[k]=s(x[k]);
+    if(p){if(s(p.phone))v.tel=s(p.phone);if(s(p.country)&&p.country!=='Other')v.cty=s(p.country);if(s(p.rel))v.rel=s(p.rel)}
+    if(tid.get(x.fa))v.fa=full(tid.get(x.fa));if(tid.get(x.mo))v.mo=full(tid.get(x.mo));const m=[...new Set(memo.filter(Boolean))].join('\n');if(m)v.note=m;
+    add('people',v,{fa:ids.get(x.fa),mo:ids.get(x.mo)},{id:ids.get(x.id),tree:true});
+  }
+  for(const m of T.m||[]){const a=tid.get(m.a),b=tid.get(m.b);if(!a||!b)continue;const [h,w]=a.g==='f'?[b,a]:[a,b];
+    add('marriages',{h:full(h),w:full(w),st:m.end?OLD.div:OLD.cur,...(m.end&&m.end!=='1'?{end:s(m.end)}:{}),...(m.date?{date:s(m.date)}:{})},{h:ids.get(h.id),w:ids.get(w.id)})}
+  /* جهات التعامل اللي مش بالشجرة: الجنس ما كان مسجّل، فبنسأل */
+  for(const p of people){if(used.has(p.id))continue;const r=tagRole(p.tag);
+    const v={full:s(p.name),...(r?{role:r}:{}),...(s(p.phone)?{tel:s(p.phone)}:{}),...(s(p.country)&&p.country!=='Other'?{cty:s(p.country)}:{}),...(s(p.note)?{note:s(p.note)}:{}),...(s(p.rel)?{rel:s(p.rel)}:{})};
+    add('people',v,null,{askG:true,notPerson:OLD.notPerson.includes(s(p.tag))})}
+  /* معلمين البناء (Jourish Home) */
+  for(const x of S.vendors||[])if(s(x.name))add('people',{full:s(x.name),role:OLD.worker,...(s(x.trade)?{trade:s(x.trade)}:{}),...(s(x.phone||x.tel)?{tel:s(x.phone||x.tel)}:{})},null,{askG:true});
+  /* شجرة البنود */
+  const tree=S.settings?.catTree;if(Array.isArray(tree))for(const c of tree)for(const it of c.subs||[])add('categories',{cat:strip(c.l),item:s(it),type:c.dir==='in'?OLD.inc:OLD.exp});
+  /* المذكرات */
+  for(const m of S.memo||[]){const text=s(m.text),title=s(m.title)||text.split('\n')[0].slice(0,60);if(!title)continue;add('notes',{title,date:s(m.date).slice(0,10),body:[text,s(m.place)].filter(Boolean).join('\n')})}
+  return out;
+}

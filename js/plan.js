@@ -2,6 +2,7 @@
    القاعدة: الموجود بالموقع ما بيتغيّر، بس الفاضي بيتعبّى. */
 import * as data from './data.js';
 import {fieldsOf,today} from './kinds.js';
+import {OLD} from './templates.js';
 import {TYPES,allCodes,items,west,isEmpty,showField} from './fields.js';
 import {marOf} from './people.js';
 import {SHEETS,LATER,ROLES,CC,YES,NO,EXAMPLE,TREE,WORDS} from './templates.js';
@@ -80,12 +81,14 @@ export function plan(S){
     const use=(f,k,fn)=>{const s=c(k);if(!s)return;try{const y=fn(s);if(y===undefined||y===''||y===null)throw 0;v[f]=y}catch{say(o,'iUnread',{f,x:s})}};
     const date=(f,k)=>{if(x[k]===undefined)return;const d=toDate(x[k],r.p1904);if(d.y&&f==='dob'){v.doby=d.y;say(o,'iYearOnly',{x:d.y});return}if(!d.d)return say(o,'iUnread',{f,x:c(k)});if(d.d>now)return say(o,'iFuture',{f,x:d.d});v[f]=d.d};
     if(!c('full')){o.bad=true;say(o,'iNoName')}else v.name=c('full');
-    if(!c('g')){o.bad=true;say(o,'iNoG')}else{use('g','g',s=>/^[mf]$/i.test(s)?s.toLowerCase():option(PF.g,s));if(!v.g)o.bad=true}
+    if(!c('g')&&r.askG){const ch=S.ch[r.key+'g'];o.pk=r.key+'g';if(ch==='m'||ch==='f')x.g=ch==='m'?OLD.male:OLD.female;else{o.gq=true;o.opts=['m','f','skip'];o.act=ch==='skip'||!ch&&r.notPerson?'skip':'';o.auto=r.notPerson?'skip':'';say(o,r.notPerson?'iNotPerson':'iAskG')}}
+    if(o.gq){}else if(!c('g')){o.bad=true;say(o,'iNoG')}else{use('g','g',s=>/^[mf]$/i.test(s)?s.toLowerCase():option(PF.g,s));if(!v.g)o.bad=true}
     for(const [f,k] of [['nick','nick'],['en','en'],['pob','pob'],['burial','burial']])use(f,k,s=>s);
     if(x.note!==undefined)v.memo=west(x.note).trim();
     const roles=new Set();for(const w of c('role').split(/[\u060C,;+]/).map(s=>s.trim()).filter(Boolean)){const y=Object.entries(ROLES).find(([a])=>norm(a)===norm(w));y?y[1]&&roles.add(y[1]):say(o,'iUnread',{f:'roles',x:w})}
     use('ord','ord',s=>TYPES.int.value(s));use('doby','doby',s=>TYPES.year.value(s));date('dob','dob');if(v.dob){if(v.doby&&v.doby!==year({dob:v.dob}))say(o,'iYearDiff');delete v.doby}
-    use('mar','mar',s=>option(PF.mar,s));use('country','cty',country);use('phone','tel',s=>TYPES.phone.value(s));
+    use('mar','mar',s=>option(PF.mar,s));use('rel','rel',s=>{const w=bare(s),y=items('rel').find(i=>[i.ar,i.en].some(a=>a&&(bare(a)===w||bare(a)===w.replace(/^\u0627\u0644/,''))));return y?.id});
+    if(c('trade')){const w=norm(c('trade')),y=items('trade').find(i=>[i.ar,i.en].some(a=>a&&norm(a)===w));if(y)v.trade=y.id;else{v.trade=S.extra['tr:'+w]||=newId();o.newTrade=[v.trade,c('trade')]}}use('country','cty',country);use('phone','tel',s=>TYPES.phone.value(s));
     date('dod','dod');const al=c('alive').toLowerCase();let dead=roles.has('dead')||!!v.dod;
     if(NO.some(w=>norm(w)===norm(al)))dead=true;else if(YES.some(w=>norm(w)===norm(al))){if(dead){o.bad=true;say(o,'iAliveDead')}}else if(al)say(o,'iUnread',{f:'dod',x:al});
     if(v.dod&&year(v)&&(v.dob?v.dod<v.dob:+v.dod.slice(0,4)<v.doby)){o.bad=true;say(o,'iDodBefore')}
@@ -94,6 +97,7 @@ export function plan(S){
   }
   const open=new Set(),seen=new Map(),clash=(a,b)=>(a.g&&b.g&&a.g!==b.g)||(year(a)&&year(b)&&year(a)!==year(b))||(a.dob&&b.dob&&a.dob!==b.dob);
   for(const o of P){
+    if(o.gq){o.to=null;continue}
     if(o.bad){if(o.v.name)for(const g of o.v.g?[o.v.g]:['m','f'])open.add(norm(o.v.name)+g);continue}
     const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
     let def,to=null;
@@ -119,7 +123,7 @@ export function plan(S){
   }
   const merged=o=>o.ex?{...o.ex,...o.set}:o.v;
   for(const o of P){
-    if(o.bad||!o.act||o.act==='skip')continue;
+    if(o.bad||o.gq||!o.act||o.act==='skip')continue;
     for(const [f,g] of [['fa','m'],['mo','f']])if(o[f]){const y=who(o[f],g,o.to,o.v.roles?.includes('fam'),o.ref?.[f]);if(y.id)o.v[f]=y.id;else say(o,y.why,{f,x:o[f]})}
     if(!o.ex){o.set=o.v;continue}
     o.set={};const keep=[];
@@ -139,7 +143,7 @@ export function plan(S){
     if(hit){say(o,'iCycle',{f,x:o[f]});delete o.set[f];now2.set(o.to,merged(o))}
   }
   const all=[...EX,...P.map(o=>o.v).filter(v=>v.name)];for(const m of missing.values())m.near=all.find(r=>(!r.g||r.g===m.g)&&alike(r.name,m.name))?.name;
-  for(const o of P){o.st=o.bad?'bad':!o.act?'ask':o.act==='skip'?'skip':o.act==='new'?'new':Object.keys(o.set).length?'upd':'same';if(o.st==='new'||o.st==='upd')put('person',o.to,o.set)}
+  for(const o of P){o.st=o.bad?'bad':o.gq?(o.act==='skip'?'skip':'ask'):!o.act?'ask':o.act==='skip'?'skip':o.act==='new'?'new':Object.keys(o.set).length?'upd':'same';if(o.st==='new'||o.st==='upd'){put('person',o.to,o.set);if(o.newTrade&&o.set.trade===o.newTrade[0])put('list',o.newTrade[0],{list:'trade',ar:o.newTrade[1]})}}
   /* ---- الزواج ---- */
   const M=new Map(EM.map(m=>[m.id,{...m}])),touched=new Set(),pairs=new Map();
   const isDead=id=>now2.get(id)?.roles?.includes('dead');
@@ -182,11 +186,19 @@ export function plan(S){
     if(it){add(I,it,c('item_en'));if(it.type&&ty&&it.type!==type)say(o,'iKeep',{fs:['type']});it.n=r.n;o.st=chg?'upd':'same'}
     else{const f={list:'item',cat:cid,[lang(c('item'))]:c('item'),o:I.filter(i=>i.cat===cid).length,type};if(c('item_en')&&!f.en)f.en=c('item_en');if(c('note'))f.memo=c('note');if(NO.some(w=>norm(w)===norm(c('act')))){f._arc=true;say(o,'iArc')}I.push({id:o.id,n:r.n,...f});put('list',o.id,f);o.st='new';if(!f.en)say(o,'iNoEn')}
   }
+  /* ---- المذكرات ---- */
+  const N=data.list('note');
+  for(const r of S.rows.filter(r=>r.k==='notes')){
+    const v=r.v,o=line(r,v.title||'—'),d=toDate(v.date||'').d;o.opts=['new','skip'];
+    if(!d){o.bad=true;o.st='bad';say(o,'iUnread',{f:'date',x:v.date||'—'});continue}
+    if(N.some(n=>norm(n.title)===norm(v.title)&&n.date===d)){o.opts=['skip'];o.st='same';continue}
+    o.auto='new';o.act=S.ch[o.key]==='skip'?'skip':'new';o.st=o.act==='skip'?'skip':'new';o.set={title:v.title,date:d,...(v.body?{body:v.body}:{})};if(o.st==='new')put('note',o.id,o.set);
+  }
   const num=k=>out.filter(o=>o.st===k).length;
   return {lines:out,writes:[...W.values()],missing:[...missing.values()],count:Object.fromEntries(['ask','bad','new','upd','same','skip'].map(k=>[k,num(k)]))};
 }
 /* للتراجع: الجديد بينحذف، والمعدّل بيرجع زي ما كان */
 export const inverse=w=>w.map(([c,id,f])=>{const r=data.get(c,id);return [c,id,r&&!r._del?Object.fromEntries(Object.keys(f).map(k=>[k,r[k]??''])):{_del:true}]});
 /* الاسم والقيمة للعرض */
-export const fieldOf=(k,f)=>fieldsOf(k==='marriages'?'marriage':'person')[f];
-export const brief=o=>{if(o.k==='categories')return '';const F=fieldsOf(o.k==='marriages'?'marriage':'person');return Object.keys(o.set||o.v).filter(f=>F[f]&&f!=='name'&&!['fa','mo','h','w','ord','memo'].includes(f)&&!isEmpty((o.set||o.v)[f])).map(f=>'\u2068'+showField(F[f],(o.set||o.v)[f])+'\u2069').join(' · ')};
+export const fieldOf=(k,f)=>fieldsOf(k==='marriages'?'marriage':k==='notes'?'note':'person')[f];
+export const brief=o=>{if(o.k==='categories')return '';if(o.k==='notes')return o.v.date||'';const F=fieldsOf(o.k==='marriages'?'marriage':'person');return Object.keys(o.set||o.v).filter(f=>F[f]&&f!=='name'&&!['fa','mo','h','w','ord','memo'].includes(f)&&!isEmpty((o.set||o.v)[f])).map(f=>'\u2068'+showField(F[f],(o.set||o.v)[f])+'\u2069').join(' · ')};

@@ -6,7 +6,7 @@ import {VERSION} from './version.js';
 let reg,wait,last=0;
 /* على شاشة الدخول وما في إشي مكتوب: التحديث لحاله بدون سؤال */
 const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&(!p.value||p.matches(':autofill'))&&!['wait','ok'].includes($('#bioBtn')?.dataset.s)};
-function ready(w){wait=w;if(idle())return actions.updateNow();$('#update').innerHTML=`<span>${t('newVersion')}</span><button class="btn p" data-act="updateNow">${t('updateNow')}</button>`}
+function ready(w){wait=w;if(idle())return actions.updateNow();const m=`<span>🔄 ${t('newVersion')} ${t('updateHint')}</span>`;$('#update').innerHTML=`<div class="run" aria-hidden="true"><div>${m.repeat(6)}</div><div>${m.repeat(6)}</div></div><span class="vh">${t('newVersion')}</span><button class="btn upbtn" data-act="updateNow">⬆ ${t('updateNow')}</button>`}
 function watch(w){w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ready(w)})}
 /* تبويب ثاني ممكن يكون فعّل النسخة قبلنا، فبيكفي إعادة تحميل. وإذا ما رد خلال 4 ثواني بنعيد التحميل كمان */
 let going=false;

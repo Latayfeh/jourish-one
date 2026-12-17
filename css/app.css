@@ -346,6 +346,13 @@ dialog.edit form{padding-bottom:18px;max-width:none}
 select{width:100%;min-height:48px;border:1px solid var(--mut);border-radius:12px;background:var(--field);color:inherit;font:inherit;padding:8px 12px}
 .tools .f{flex:1;min-width:220px;margin:0}
 
+/* السحب لترتيب القوائم */
+.lst [draggable=true]{cursor:grab}
+.grip{color:var(--mut);font-size:1.2rem;padding:0 2px;cursor:grab;user-select:none}
+.lst .dragging{opacity:.4}
+.lst .dropb{box-shadow:inset 0 3px 0 var(--pri)}
+.lst .dropa{box-shadow:inset 0 -3px 0 var(--pri)}
+@media(pointer:coarse){.grip{display:none}}
 /* الاستيراد */
 .im .im-m{display:block;color:var(--ink)}
 .im.i-ask,.im.i-bad{border-inline-start:4px solid #c98a00;padding-inline-start:12px}
@@ -358,7 +365,15 @@ select{width:100%;min-height:48px;border:1px solid var(--mut);border-radius:12px
 .ibar span{flex:1;min-width:180px}
 
 #bottom{display:none}
-#update:not(:empty){display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;background:var(--info);color:var(--infoink)}
+#update:not(:empty){display:flex;gap:10px;align-items:center;padding:6px 10px;background:#c62828;color:#fff;font-weight:700;overflow:hidden}
+#update .run{flex:1;min-width:0;display:flex;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+#update .run>div{flex:none;display:flex;gap:48px;padding-inline-end:48px;white-space:nowrap;animation:upRun 22s linear infinite}
+[dir=rtl] #update .run>div{animation-name:upRunR}
+@keyframes upRun{to{transform:translateX(-100%)}}
+@keyframes upRunR{to{transform:translateX(100%)}}
+#update .upbtn{flex:none;background:#fff;color:#c62828;border:2px solid #fff;font-weight:800;box-shadow:0 0 0 0 rgb(255 255 255/.7);animation:upPulse 1.6s ease-out infinite}
+@keyframes upPulse{70%{box-shadow:0 0 0 10px rgb(255 255 255/0)}100%{box-shadow:0 0 0 0 rgb(255 255 255/0)}}
+@media(prefers-reduced-motion:reduce){#update .run>div,#update .upbtn{animation:none}}
 #toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#231f20;color:#fff;border-radius:12px;z-index:30}
 #toast.on{padding:11px 18px}
 dialog{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:0;width:min(560px,94vw);max-height:84dvh;overscroll-behavior:contain}

@@ -10,3 +10,8 @@ export const EXAMPLE={people:['full','سامي نبيل المثال'],marriages
 /* ملف «شجرة-العائلة.xlsx» من موقع Life: العناوين بالسطر 1، والروابط بعمود «الرقم» */
 export const TREE={no:'الرقم',name:'الاسم',full:'الاسم الكامل',g:'الجنس',fa:'رقم الأب',mo:'رقم الأم',sp:'أرقام الأزواج',dob:'الميلاد',dobA:'الميلاد تقريبي',dod:'الوفاة',dodA:'الوفاة تقريبية',pob:'مكان الميلاد',burial:'مكان الدفن',note:'ملاحظات'};
 export const WORDS={fam:'عائلة',yes:'نعم',no:'لا',cur:'قائم',female:'أنثى',dodAbout:'الوفاة تقريباً سنة '};
+/* ملف التصدير من الموقعين القديمين */
+export const OLD={male:'ذكر',female:'أنثى',fam:'عائلة',worker:'معلم',no:'لا',cur:'قائم',div:'طلاق',exp:'مصروف',inc:'دخل',dodAbout:'الوفاة تقريباً سنة ',
+  tags:{'عائلة':'عائلة','قرابة':'عائلة','صديق':'صديق','متعامل':'جهة تعامل','عمل':'جهة تعامل','أمانة / عهدة':'عهدة'},notPerson:['بنك','جهة / شركة','بند / مشروع'],
+  later:[['accounts',2],['tx',2],['deposits',2],['stocks',2],['bank',2],['transfers',2],['custody',2],['expenses',4],['props',3],['leases',3],['cars',3],['docs',4],['trips',4],['mort',4],['reg',4]],
+  names:{accounts:'الحسابات',tx:'الحركات',deposits:'الودائع',stocks:'الأسهم',bank:'حركات البنك',transfers:'التحويلات',custody:'العُهد',expenses:'مصاريف البناء',props:'العقارات',leases:'العقود',cars:'السيارات',docs:'الوثائق',trips:'السفرات',mort:'سجل الوفيات',reg:'السجل'}};
