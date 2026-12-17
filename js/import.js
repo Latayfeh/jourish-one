@@ -1,7 +1,7 @@
 /* شاشة «استيراد من إكسل»: اختار الملف ← معاينة ← حفظ ← تراجع إذا بدك */
 import * as data from './data.js';
 import {read} from './xlsx.js';
-import {rowsOf,plan,inverse,fieldOf,brief} from './plan.js';
+import {rowsOf,plan,inverse,fieldOf,brief,dupPeople} from './plan.js';
 import {isOld,openOld,oldRows,later as oldLater} from './oldsite.js';
 import {balances,stockCoin,stockVal} from './money.js';
 import {decimals} from './fields.js';
@@ -38,7 +38,7 @@ const pickBox=()=>`<section class="panel" id="drop"><h2>⬇️ ${t('iPickTitle')
 export function importBody(){
   const r=(html,live=true)=>({key:'import',live,html});
   if(busy)return r(`<p class="none" role="status">${t('wait')}</p>`);
-  if(D)return r(`<section class="panel empty"><h2>✅ ${t(D.undone?'iUndone':'iDone')}</h2>${D.undone?'':`<p>${t('iDoneText',{a:D.a,b:D.b})}</p><p class="mut">${t('iMoveFile')}</p>${reconBox(D.recon)}`}<div class="row">${D.undone?'':`${D.people?`<a class="btn p" href="#/people/all">👤 ${t('iPeople')}</a>`:''}${D.cats?`<a class="btn p" href="#/settings/lists">🗂️ ${t('lCats')}</a>`:''}`}<button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button>${D.undone?'':`<button class="btn" data-act="iUndo">↩ ${t('iUndo')}</button>`}</div></section>`);
+  if(D)return r(`<section class="panel empty"><h2>✅ ${t(D.undone?'iUndone':'iDone')}</h2>${D.undone?'':`<p>${t('iDoneText',{a:D.a,b:D.b})}</p><p class="mut">${t('iMoveFile')}</p>${reconBox(D.recon)}${(n=>n?`<p class="info">🧹 ${t('dupFound',{n})} <button class="btn sm" data-act="dupClean">${t('dupClean')}</button></p>`:'')(dupPeople().length)}`}<div class="row">${D.undone?'':`${D.people?`<a class="btn p" href="#/people/all">👤 ${t('iPeople')}</a>`:''}${D.cats?`<a class="btn p" href="#/settings/lists">🗂️ ${t('lCats')}</a>`:''}`}<button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button>${D.undone?'':`<button class="btn" data-act="iUndo">↩ ${t('iUndo')}</button>`}</div></section>`);
   if(W)return r(`<section class="panel"><h2>🔐 ${t('oldTitle')}</h2><p>${t('oldText',{x:esc(W.olds.map(x=>x.name).join(' · '))})}</p><form data-form="iPw" novalidate><div class="f"><label for="ipw">${t('oldPw')}</label><input id="ipw" type="password" autocomplete="off" dir="ltr"></div><p class="err" id="ipw_e" role="alert">${W.err?t(W.err):''}</p><div class="row start"><button class="btn p">🔓 ${t('oldOpen')}</button><button class="btn" type="button" data-act="iCancel">${t('cancel')}</button></div></form></section>`);
   if(!S)return r(pickBox());
   const p=plan(S),c=p.count,n=c.new+c.upd+(S.add?p.missing.length:0),f=S.f;
@@ -81,6 +81,7 @@ actions.iMore=k=>{S.more[k]=(S.more[k]||PAGE)+200;data.redraw()};
 actions.iAdd=()=>{S.add=!S.add;data.redraw()};
 actions.iCancel=async()=>{if(W){W=null;return data.redraw()}if(!Object.keys(S.ch).length||await ask(t('iCancelAsk'),t('iCancelYes'),t('back'))){S=null;data.redraw()}};
 actions.iAgain=()=>{D=null;data.redraw()};
+actions.dupClean=async()=>{const L=dupPeople();if(!L.length)return;if(!await ask(t('dupAsk',{n:L.length})))return;await data.saveAll(L.map(id=>['person',id,{_del:true}]));toast(t('dupDone',{n:L.length}));data.redraw()};
 actions.iSave=async()=>{
   if(busy||!S)return;const p=plan(S);if(!p.writes.length)return;const back=inverse(p.writes);busy=true;const me=++run;
   try{await data.saveAll(p.writes);if(me!==run)return;const L=p.lines.filter(o=>o.st==='new'||o.st==='upd');D={back,a:p.count.new+(S.add?p.missing.length:0),b:p.count.upd,people:L.some(o=>o.k!=='categories'),cats:L.some(o=>o.k==='categories'),recon:recon(p.lines)};S=null}
