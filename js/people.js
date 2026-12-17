@@ -1,7 +1,7 @@
 /* الأشخاص: الروابط العائلية، والصورة، وبطاقة الشخص. كل شخص سجل واحد، والأب والأم والزوج روابط. */
 import * as data from './data.js';
 import {titleOf,dateText,labelOf} from './fields.js';
-import {today} from './kinds.js';
+import {today,KINDS} from './kinds.js';
 import {t} from './i18n.js';
 import {esc} from './ui.js';
 const P=id=>id?data.get('person',id):null,live=r=>r&&!r._del;
@@ -74,3 +74,5 @@ export function family(r){
 }
 /* الاسم الكامل من أول اسم واسم الأب */
 export const fullName=(name,fa)=>{const r=P(fa),n=name.trim();return r&&n&&!/\s/.test(n)?n+' '+r.name:''};
+
+KINDS.person.cols=['phone','roles','dob','cty'];

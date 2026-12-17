@@ -4,7 +4,7 @@ import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,toast,ask} from './ui.js';
-import {effect,balances} from './money.js';
+import {effect,balances,totals,personBal} from './money.js';
 import {newId} from './crypto.js';
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),m=v=>moneyText(v)+' '+v.c,an=id=>{const a=data.get('acct',id);return a?(KINDS.acct.name?.(a)||a.name):'—'};
 const tbl=(H,rows)=>`<div class="tw"><table class="stmt"><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${H.length}" class="mut">${t('rpNone')}</td></tr>`}</tbody></table></div>`;
@@ -37,3 +37,14 @@ if(KINDS.recur){KINDS.recur.badge=r=>{const n=dueOf(r).length;return n?'⏰ '+n:
     return (top0?top0(r):'')+`<section class="panel"><h2>🔁 ${t('rcDue')}</h2>${D.length?`<ul class="plain cl">${D.map(d=>`<li><span>${esc(dateText(d))}</span><button class="btn sm p" data-act="rcRec" data-v="${esc(r.id)}:${d}">✓ ${t('rcRecord')}</button></li>`).join('')}</ul>`:`<p class="mut">✅ ${t('rcAllDone')}</p>`}
      ${done.length?`<h3>${t('rcPast')} (${done.length})</h3><ul class="plain">${done.slice(0,24).map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a> · <span dir="ltr">${esc(m(x.amount))}</span></li>`).join('')}</ul>`:''}</section>`};
   KINDS.recur.head=()=>{const L=dueAll();return L.length?`<p class="info warnbox">⏰ ${t('rcDueN',{n:L.length})}</p>`:''}}
+/* الرئيسية: ملخص سريع (مجموع كل دولة، هالشهر، الديون) وآخر الحركات */
+export function homeSum(){
+  const T=totals(),ym=today().slice(0,7),M={};for(const x of live('tx'))if((x.type==='in'||x.type==='out')&&x.amount&&x.date?.startsWith(ym)){const y=M[x.amount.c]||(M[x.amount.c]={in:0,out:0});y[x.type]+=x.amount.n}
+  const D={};for(const p of live('person'))for(const [c,n] of personBal(p.id)){const y=D[c]||(D[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
+  const fl=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'',L=live('tx').sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
+  if(!T.length&&!L.length)return '';
+  return `<section class="panel hsum"><div class="k kpis">${T.map(x=>`<a href="${KINDS.acct.home}"><small>${fl(x.cc)}${esc(new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc||'ZZ'))}</small><b dir="ltr">${esc(m({n:x.n,c:x.cur}))}</b></a>`).join('')}
+   ${Object.entries(M).map(([c,y])=>`<a href="#/reports/center"><small>📅 ${t('hsMonth')} · ${c}</small><b dir="ltr"><span class="pos">+${esc(moneyText({n:y.in,c}))}</span> <span class="neg">−${esc(moneyText({n:y.out,c}))}</span></b></a>`).join('')}
+   ${Object.entries(D).map(([c,y])=>`<a href="#/reports/center"><small>👥 ${t('hsDebt')} · ${c}</small><b dir="ltr"><span class="pos">${esc(moneyText({n:y.me,c}))}</span> / <span class="neg">${esc(moneyText({n:y.them,c}))}</span></b></a>`).join('')}</div>
+   ${L.length?`<h3>🕘 ${t('hsLast')}</h3><ul class="plain hlast">${L.map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}"><span>${esc(x.date?dateText(x.date):'')}</span><span>${esc(KINDS.tx.name(x))}</span></a></li>`).join('')}</ul>`:''}</section>`;
+}

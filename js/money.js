@@ -44,7 +44,7 @@ export function confirmTx(v,id){
   return L.length?L.join('\n'):'';
 }
 const NAME={out:'💸',in:'💰',move:'🔁',ppl:'🤝'};
-KINDS.tx.name=r=>{const F=KINDS.tx.sections[0].f,ty=F.type.o.find(o=>o[0]===r.type);const who=r.type==='ppl'&&r.person?titleOf('person',data.get('person',r.person)):r.type==='move'?[r.from,r.to].map(x=>x?titleOf('acct',A(x)):'?').join(' → '):r.item?showField(F.item,r.item):'';return (NAME[r.type]||'')+' '+(r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(who?' · '+who:ty?' · '+pick(ty[1]):'')};
+KINDS.tx.name=r=>{const F=KINDS.tx.sections[0].f,ty=F.type.o.find(o=>o[0]===r.type);const who=r.type==='ppl'&&r.person?titleOf('person',data.get('person',r.person)):r.type==='move'?[r.from,r.to].map(x=>x?titleOf('acct',A(x)):'?').join(' → '):[r.item?showField(F.item,r.item):'',r.who?titleOf('person',data.get('person',r.who)):'',r.memo?cleanMemo(r.memo).slice(0,60):''].filter(Boolean).join(' · ');return (NAME[r.type]||'')+' '+(r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(who?' · '+who:ty?' · '+pick(ty[1]):'')};
 /* العملة بتمشي مع الحساب المختار */
 KINDS.tx.onSet=(f,v,raw)=>{const a=(f==='from'||f==='to')&&v&&A(v);if(!a)return null;if(f==='to'&&raw.type==='move')return raw.got?.a||raw.amount.c===a.coin?null:{got:{...raw.got,c:a.coin}};return raw.amount.a&&raw.amount.c!==a.coin&&f==='to'&&raw.from?null:{amount:{...raw.amount,c:a.coin}}};
 /* تصليح 1.10.0: البيان اللي انكرر بالاستيراد (نفس القطعة مرات ورا بعض) بيرجع مرة وحدة */
@@ -99,3 +99,5 @@ KINDS.person.top=r=>{const B=personBal(r.id),L=data.list('tx').filter(x=>x.perso
   return `<section class="panel"><h2>🤝 ${t('pBal')}</h2>${B.length?B.map(([c,n])=>`<p><b>${t(n>0?'pOwesMe':'pIOwe')}</b> <span class="num" dir="ltr">${esc(moneyText({n:Math.abs(n),c})+' '+c)}</span></p>`).join(''):`<p class="mut">${t('pEven')}</p>`}${txList(L)}</section>`};
 /* أزرار الدولة والنوع بالمجموع هي نفسها فلتر القائمة تحت (بلا تكرار) */
 KINDS.acct.noTags=true;KINDS.acct.only=a=>!TS.cc||(a.country||'')===TS.cc&&(!TS.ty||tyOf(a)===TS.ty);
+
+KINDS.tx.cols=['date','type','from','to','item','person'];KINDS.acct.cols=['country','type','bank','coin','holder'];

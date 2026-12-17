@@ -517,3 +517,20 @@ label.chk{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 @media print{body.printing header,body.printing nav,body.printing #bottom,body.printing #groups,body.printing main>*:not(#paper),body.printing .np{display:none!important}body.printing main{padding:0!important;margin:0!important}body.printing .paper{box-shadow:none;border-radius:0;max-width:none}.paper .hd,.paper th,.paper tfoot td,.paper .k div:first-child,.paper .bar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .tcard.me{outline:3px solid #c0392b;outline-offset:1px}.tcard.me b{color:#c0392b}.tvb .btn{flex:1 1 auto}
 .ck li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.kpis.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:4px 0 10px}
+.kpis.k>*{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);text-decoration:none;color:var(--ink);border-top:3px solid var(--pri)}
+.kpis.k small{color:var(--mut);font-size:.8rem}.kpis.k b{font-size:1.05rem}.pos{color:#1f7a4d}.neg{color:#b42318}
+.hlast li a{display:flex;gap:12px;padding:6px 2px;border-bottom:1px dashed var(--line);text-decoration:none;color:var(--ink)}.hlast li a span:first-child{color:var(--mut);min-width:84px}
+/* جداول موحدة بكل الشاشات (نفس روح ورقة التقرير) */
+table.stmt{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);font-size:.92rem}
+table.stmt th{background:color-mix(in srgb,var(--pri) 12%,var(--card));color:var(--ink);font-weight:700;text-align:start;padding:9px 10px;border-bottom:2px solid color-mix(in srgb,var(--pri) 45%,transparent);white-space:nowrap}
+table.stmt td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.stmt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
+table.stmt tbody tr:hover td{background:color-mix(in srgb,var(--pri) 8%,var(--card))}
+table.stmt tbody tr:last-child td{border-bottom:0}table.stmt tfoot td{font-weight:700;border-top:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}
+table.stmt td.num,table.stmt th.num{text-align:end;direction:ltr;white-space:nowrap}table.stmt a{color:inherit;text-decoration:none;font-weight:600}table.stmt a:hover{color:var(--pri)}
+.ltab .av,.ltab .ic{width:34px;height:34px;font-size:1rem}
+.vsw{margin-inline-start:auto}.vsw button{padding:4px 10px;font-size:.85rem}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.rcd{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);text-decoration:none;color:var(--ink);border-top:4px solid var(--pri)}
+.rcd:hover{transform:translateY(-2px)}.rcd .av,.rcd .ic{width:60px;height:60px;font-size:1.6rem}.rcd small{color:var(--mut);line-height:1.4}.rcd .num{font-weight:700}

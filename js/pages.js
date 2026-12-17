@@ -16,7 +16,7 @@ import {cleanBody} from './clean.js';
 import {reportsBody} from './reports.js';
 import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
-import {transfersBody,custodyBody,dueBox} from './daily.js';
+import {transfersBody,custodyBody,dueBox,homeSum} from './daily.js';
 export const view={arrange:false};
 const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
 const tiles=g=>`<ul class="tiles">${g.items.map(s=>tile(g,s)).join('')}</ul>`;
@@ -35,7 +35,7 @@ function card(g){
 function home(){
   const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id));
   return {title:t('home'),live:true,html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
-    ${ready()?reminders()+dueBox():''}<p class="info">${t('stageNow')}</p><div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
+    ${ready()?reminders()+dueBox():''}${ready()?homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
 }
 const choice=(k,opts)=>`<div class="seg" role="group" aria-labelledby="l_${k}">${opts.map(([v,l])=>`<button data-act="pref" data-v="${k}:${v}" aria-pressed="${prefs[k]===v}">${esc(l)}</button>`).join('')}</div>`;
 const look=()=>`<section class="panel">
