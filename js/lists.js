@@ -4,7 +4,7 @@ import {item,itemName,items,allCodes,west} from './fields.js';
 import {newId} from './crypto.js';
 import {t,pick} from './i18n.js';
 import {$,esc,norm,toast,ask,actions,forms} from './ui.js';
-const TABS=[['cat','🗂️','lCats'],['noteTag','🏷️','lTags'],['trade','🔧','lTrades'],['rel','👪','lRels'],['country','🌍','lCountries'],['coin','💱','lCoins']],CODE=['country','coin'];
+const TABS=[['cat','🗂️','lCats'],['noteTag','🏷️','lTags'],['project','🏗️','lProjects'],['trade','🔧','lTrades'],['rel','👪','lRels'],['country','🌍','lCountries'],['coin','💱','lCoins']],CODE=['country','coin'];
 let tab='cat',arc=false,D=null;
 const TYPE={out:'tOut',in:'tIn',both:'tBoth'};
 function row(r,U,i,n){

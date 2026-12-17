@@ -66,7 +66,7 @@ export async function saveAll(L){if(!E)throw new Error('closed');if(L.length)awa
 /* كم سجل مربوط بكل شخص أو بند أو دولة أو عملة. اللي عليه روابط ما بينحذف */
 export function uses(){
   const M=new Map(),add=x=>x&&M.set(x,(M.get(x)||0)+1);
-  for(const k in KINDS)if(KINDS[k].sections){const F=fieldsOf(k);for(const r of list(k))for(const f in F){const v=r[f];if(!v)continue;const x=F[f].t;if(x==='person'||x==='pick')add(v);else if(x==='tags')v.forEach(add);else if(x==='country')add('cc-'+v);else if(x==='money')add('cm-'+v.c)}}
+  for(const k in KINDS)if(KINDS[k].sections){const F=fieldsOf(k);for(const r of list(k))for(const f in F){const v=r[f];if(!v)continue;const x=F[f].t;if(x==='person'||x==='pick'||x==='acct')add(v);else if(x==='coin')add('cm-'+v);else if(x==='tags')v.forEach(add);else if(x==='country')add('cc-'+v);else if(x==='money')add('cm-'+v.c)}}
   for(const r of list('list'))add(r.cat);
   return M;
 }

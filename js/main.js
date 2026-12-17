@@ -6,6 +6,7 @@ import {page,view} from './pages.js';
 import {openSearch} from './search.js';
 import {startUpdates} from './update.js';
 import {VERSION} from './version.js';
+import './money.js';
 import {startAuth,leave,avatar} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';

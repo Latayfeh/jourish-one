@@ -3,6 +3,7 @@
 import {KINDS,fieldsOf} from './kinds.js';
 import {TYPES,Bad,west,options,labelOf,canAdd,addItem,chips,items,itemName,isEmpty,titleOf} from './fields.js';
 import {check as checkRec,after,isAncestor,fullName} from './people.js';
+import {checkTx,confirmTx} from './money.js';
 import {flip} from './keys.js';
 import * as data from './data.js';
 import {newId} from './crypto.js';
@@ -89,7 +90,7 @@ async function nest(f,name,d){
 }
 /* أقسام كل حقولها مخفية بتختفي كمان */
 function show(){KINDS[S.kind].sections.forEach((s,i)=>{const off=!Object.keys(s.f).some(visible),a=$('#sec'+i),b=$(`.fsecs [data-v="${i}"]`);if(a)a.hidden=off;if(b)b.hidden=off})}
-function set(f,v){S.raw[f]=v;if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);if(f==='fa'&&S.F.name)dup('name');later()}
+function set(f,v){S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c');if(c)c.value=P[x].c}if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);if(f==='fa'&&S.F.name)dup('name');later()}
 /* ---- الحفظ ---- */
 async function save(again){
   if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));const s=S,vals={};let first=null;
@@ -99,8 +100,9 @@ async function save(again){
     err(f,e);if(e){first||=f;continue}
     if(s.id?changed(f):!isEmpty(v))vals[f]=v;
   }
-  if(!first){const now={};for(const f in s.F)if(visible(f))now[f]=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);const bad=checkRec(s.kind,now,s.id);for(const f in bad){err(f,new Bad(bad[f]));first||=f}}
+  const now={};if(!first){for(const f in s.F)if(visible(f))now[f]=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);const bad={...checkRec(s.kind,now,s.id),...checkTx(s.kind,now)};for(const f in bad){err(f,new Bad(bad[f]));first||=f}}
   if(first){const i=$('#'+fid(first));(i.matches('input,textarea,button')?i:$('button',i)).focus({preventScroll:true});i.closest('.fld').scrollIntoView({block:'center'});return toast(t('fixFields'))}
+  if(s.kind==='tx'){const q=confirmTx(now,s.id);if(q){s.busy=true;const ok=await ask(q,t('saveIt'),t('cancel'));s.busy=false;if(!ok||S!==s)return}}
   const id=s.id||newId(),home=KINDS[s.kind].home;let A={};s.busy=true;
   try{
     const ids=Object.keys(vals).filter(f=>s.F[f].t==='files').flatMap(f=>(vals[f]||[]).map(x=>x.i));if(ids.length)await data.files().keep(ids);

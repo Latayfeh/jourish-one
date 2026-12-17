@@ -4,6 +4,7 @@ export const SEEDS=[
   ...seed('rel',[['self','أنا','Me'],['father','أب','Father'],['mother','أم','Mother'],['wife','زوجة','Wife'],['husband','زوج','Husband'],['son','ابن','Son'],['daughter','ابنة','Daughter'],['brother','أخ','Brother'],['sister','أخت','Sister'],['gfather','جد','Grandfather'],['gmother','جدة','Grandmother'],['gson','حفيد','Grandson'],['gdaughter','حفيدة','Granddaughter'],['uncle','عم','Paternal uncle'],['aunt','عمة','Paternal aunt'],['muncle','خال','Maternal uncle'],['maunt','خالة','Maternal aunt'],['cousin','ابن أو بنت عم/خال','Cousin'],['inlaw','نسيب','In-law']]),
   ...seed('trade',[['elec','كهرباء','Electrical'],['plumb','مواسير','Plumbing'],['tile','بلاط','Tiling'],['plaster','قصارة','Plastering'],['alum','ألمنيوم','Aluminium'],['steel','حديد','Steel'],['dig','حفر','Excavation'],['build','بناء','Masonry'],['ac','تكييف','Air conditioning'],['marble','شايش','Marble'],['supply','مواد بناء','Building materials'],['paint','دهان','Painting'],['wood','نجارة','Carpentry']]),
   ...seed('noteTag',[['me','شخصي','Personal'],['family','عائلة','Family'],['build','بناء','Building'],['custody','عهد','Custody funds']]),
+  ...seed('project',[['build','البناء','Building'],['home','البيت','Home'],['shop','المحل','Shop']]),
   ...codes('country','cc',['AE','JO','PS','SA']),...codes('coin','cm',['AED','JOD','ILS','USD','EUR','SAR'])];
 /* وصف كل نوع سجل. الشاشات (القائمة، العرض، الإدخال، المحذوفات) بتنبني من هون لحالها.
    g = مجموعة التشفير. الحقل: t نوعه · n اسمه · req إجباري · def قيمة البداية · when متى بيظهر · list قائمته · dup نبّه إذا مكرر · ar بيتحوّل لعربي إذا الكيبورد غلط */
@@ -67,6 +68,33 @@ export const KINDS={
       date:{t:'date',n:['تاريخ الزواج','Marriage date']},
       end:{t:'date',n:['تاريخ الانتهاء','End date'],when:v=>v.st!=='cur'},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  acct:{g:'main',home:'#/accounts/banks',icon:'🏦',one:['حساب','Account'],title:'name',sort:'name',asc:1,filter:'type',find:['name','bank','no'],sections:[
+    {icon:'🏦',n:['الحساب','Account'],f:{
+      name:{t:'text',n:['اسم الحساب','Account name'],req:1,ar:1,dup:1},
+      type:{t:'select',n:['النوع','Type'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['cash',['💵 كاش','💵 Cash']],['card',['💳 بطاقة','💳 Card']],['cus',['💼 عهدة','💼 Custody']],['wallet',['👛 محفظة','👛 Wallet']]]},
+      country:{t:'country',n:['الدولة','Country'],req:1},
+      coin:{t:'coin',n:['العملة','Currency'],req:1},
+      bank:{t:'text',n:['البنك','Bank'],ar:1,when:v=>v.type==='bank'||v.type==='card'},
+      no:{t:'text',n:['رقم الحساب أو آخر 4 أرقام','Account no. or last 4 digits'],when:v=>v.type==='bank'||v.type==='card'},
+      holder:{t:'person',n:['مع مين؟','Held by'],req:1,when:v=>v.type==='cus'},
+      open:{t:'money',n:['الرصيد الافتتاحي','Opening balance']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  tx:{g:'main',home:'#/daily/moves',icon:'💸',one:['حركة','Transaction'],title:'amount',sort:'date',filter:'type',dates:'date',find:['memo'],sections:[
+    {icon:'💸',n:['الحركة','Transaction'],f:{
+      type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['out',['💸 صرفت','💸 Spent']],['in',['💰 قبضت','💰 Received']],['move',['🔁 حوّلت بين حساباتي','🔁 Moved between my accounts']],['ppl',['🤝 مع شخص','🤝 With a person']]]},
+      person:{t:'person',n:['مع مين؟','With whom?'],req:1,when:v=>v.type==='ppl'},
+      dir:{t:'select',n:['مين صار إله عند مين؟','Who owes whom?'],def:()=>'give',wide:1,when:v=>v.type==='ppl',o:[['give',['🟢 أنا إلي عنده (أعطيته أو صرفت عنه)','🟢 They owe me (I gave or paid for them)']],['take',['🔴 هو إله عندي (أعطاني أو دفع عني)','🔴 I owe them (they gave or paid for me)']]]},
+      moved:{t:'yes',n:['تحرّكت مصاري من حساباتي هلأ؟','Did money move in my accounts now?'],when:v=>v.type==='ppl'},
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      from:{t:'acct',n:['من حساب','From account'],req:1,when:v=>v.type==='out'||v.type==='move'||(v.type==='ppl'&&v.moved&&v.dir==='give')},
+      to:{t:'acct',n:['لحساب','To account'],req:1,when:v=>v.type==='in'||v.type==='move'||(v.type==='ppl'&&v.moved&&v.dir==='take')},
+      got:{t:'money',n:['اللي وصل للحساب الثاني (إذا العملة غير)','Amount received (if another currency)'],when:v=>v.type==='move'},
+      item:{t:'pick',n:['البند','Item'],list:'item',when:v=>v.type==='out'||v.type==='in'},
+      project:{t:'pick',n:['المشروع (اختياري)','Project (optional)'],list:'project'},
+      who:{t:'person',n:['لمين أو من مين؟ (اختياري)','Paid to / received from (optional)'],when:v=>v.type==='out'||v.type==='in'},
+      memo:{t:'long',n:['البيان','Description'],ar:1,wide:1}}},
+    {icon:'📎',n:['الفاتورة والمرفقات','Invoice & attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   test:{g:'main',home:'#/settings/try',icon:'🧪',one:['تجربة','Test entry'],title:'text',filter:'cat',sections:[
     {icon:'⚙️',n:['الأساسيات','Basics'],f:{
       text:{t:'text',n:['الاسم','Name'],req:1,ar:1,dup:1},

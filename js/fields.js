@@ -41,18 +41,20 @@ export const peopleSub=r=>[r.nick,r.dob?r.dob.slice(0,4):r.doby].filter(Boolean)
 /* اسم السجل للعرض، بأي نوع */
 export function titleOf(k,r){
   const K=KINDS[k];if(!r)return '?';if(K.pair)return K.pair.map(f=>titleOf('person',data.get('person',r[f]))).join(' 💍 ');
+  if(K.name)return K.name(r);
   return String((K.titleEn&&prefs.lang==='en'&&r[K.titleEn])||showField(fieldsOf(k)[K.title],r[K.title]));
 }
 export function options(f,q=''){
   const w=norm(q);let L;
   if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!r.g||r.g===f.g)).map(r=>({v:r.id,l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.en,r.phone].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='country')L=enabled('country',COUNTRIES).map(c=>({v:c,l:dn('region',c),i:flag(c),s:c}));
+  else if(f.t==='acct')L=data.list('acct').filter(r=>!r._arc).map(r=>({v:r.id,l:titleOf('acct',r),d:[r.bank,r.coin].filter(Boolean).join(' · '),s:[r.name,r.bank,r.no,r.coin].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='coin')L=enabled('coin',COINS).map(c=>({v:c,l:c,d:dn('currency',c),s:c}));
   else L=items(f.list).map(r=>({v:r.id,l:itemName(r),s:(r.ar||'')+' '+(r.en||'')}));
   const hit=L.filter(o=>!w||norm(o.l+' '+(o.d||'')+' '+o.s).includes(w));
   return w?hit.sort((a,b)=>norm(b.l).startsWith(w)-norm(a.l).startsWith(w)):hit;
 }
-export const labelOf=(f,v)=>!v?'':f.t==='country'?dn('region',v):f.t==='coin'?v:f.t==='person'?titleOf('person',data.get('person',v)):f.t==='flags'?(fieldsOf('person').roles.o.filter(o=>v.includes(o[0])).map(o=>pick(o[1])).join(t('comma'))):f.t==='select'?pick(fieldsOf(f.k)[f.f].o.find(o=>o[0]===v)?.[1]||['?','?']):itemName(item(v));
+export const labelOf=(f,v)=>!v?'':f.t==='country'?dn('region',v):f.t==='coin'?v:f.t==='person'?titleOf('person',data.get('person',v)):f.t==='acct'?titleOf('acct',data.get('acct',v)):f.t==='flags'?(fieldsOf('person').roles.o.filter(o=>v.includes(o[0])).map(o=>pick(o[1])).join(t('comma'))):f.t==='select'?pick(fieldsOf(f.k)[f.f].o.find(o=>o[0]===v)?.[1]||['?','?']):itemName(item(v));
 export const canAdd=f=>f.t==='pick'||f.t==='tags'||f.t==='person';
 export async function addItem(list,name,id){const x=west(name).trim().replace(/\s+/g,' ');await data.save('list',id,{list,[/[\u0600-\u06FF]/.test(x)?'ar':'en']:x});return id}
 
@@ -77,6 +79,8 @@ export const TYPES={
   int:{raw:v=>v==null||v===''?'':String(v),html:(id,f,v)=>inp(id,f,v,'inputmode="numeric" dir="ltr" autocomplete="off"'),value:r=>{const s=west(r).trim();if(!s)return '';if(!/^\d{1,6}$/.test(s))throw new Bad('badNumber');return Number(s)},show:String},
   year:{raw:v=>v?String(v):'',html:(id,f,v)=>inp(id,f,v,'inputmode="numeric" dir="ltr" autocomplete="off" maxlength="4" placeholder="1950"'),value:r=>{const s=west(r).trim();if(!s)return '';if(!/^(1[6-9]|20|21)\d\d$/.test(s)||+s>new Date().getFullYear())throw new Bad('badYear');return Number(s)},show:String},
   url:{...text,html:(id,f,v)=>inp(id,f,v,'type="url" dir="ltr" autocomplete="off" inputmode="url" placeholder="https://"'),value:r=>{let s=r.trim();if(!s)return '';if(!/^[a-z]+:/i.test(s))s='https://'+s;try{const u=new URL(s);if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.'))throw 0;return u.href}catch{throw new Bad('badUrl')}}},
+  acct:{raw:v=>v??'',html:combo,value:id0,show:(v,f)=>labelOf(f,v)},
+  coin:{raw:v=>v??'',html:combo,value:id0,show:v=>v},
   country:{raw:v=>v??'',html:combo,value:id0,show:(v,f)=>flag(v)+' '+labelOf(f,v)},
   tags:{raw:v=>[...(v||[])],html:(id,f,v)=>`<div class="tags" id="${id}_t">${chips(id,f,v)}</div>${combo(id,{...f,t:'tags'},'')}`,value:r=>r.length?[...r].sort():'',show:(v,f)=>v.map(x=>itemName(item(x))).join(t('comma'))}
 };

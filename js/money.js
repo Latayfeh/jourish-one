@@ -1,0 +1,55 @@
+/* الحسابات والحركات: دفتر واحد. كل حركة بتأثر على حساب أو حسابين، والرصيد بينحسب من الحركات. */
+import {KINDS} from './kinds.js';
+import * as data from './data.js';
+import {moneyText,titleOf,showField,dateText} from './fields.js';
+import {t,pick} from './i18n.js';
+import {esc} from './ui.js';
+const A=id=>data.get('acct',id),iso=s=>'⁨'+s+'⁩';
+/* أثر الحركة: [[حساب، مبلغ بعملة الحساب]] */
+export function effect(r){
+  if(!r||r._del||!r.amount)return [];const n=r.amount.n,got=r.got?r.got.n:n;
+  if(r.type==='out')return r.from?[[r.from,-n]]:[];
+  if(r.type==='in')return r.to?[[r.to,n]]:[];
+  if(r.type==='move')return [[r.from,-n],[r.to,got]].filter(x=>x[0]);
+  if(r.type==='ppl'&&r.moved)return r.dir==='give'?(r.from?[[r.from,-n]]:[]):(r.to?[[r.to,n]]:[]);
+  return [];
+}
+export function balances(skip){
+  const M=new Map();for(const a of data.list('acct'))M.set(a.id,a.open?.n||0);
+  for(const r of data.list('tx'))if(r.id!==skip)for(const [id,n] of effect(r))if(M.has(id))M.set(id,M.get(id)+n);
+  return M;
+}
+export const balText=(id,n)=>{const a=A(id);return a?moneyText({n,c:a.coin})+' '+a.coin:''};
+/* رصيد الشخص: موجب = إلي عنده، سالب = إله عندي. لكل عملة لحالها */
+export function personBal(pid){
+  const M=new Map();for(const r of data.list('tx'))if(r.person===pid&&r.type==='ppl'&&r.amount){const c=r.amount.c;M.set(c,(M.get(c)||0)+(r.dir==='give'?1:-1)*r.amount.n)}
+  return [...M].filter(x=>x[1]);
+}
+/* أخطاء ما بيمسكها نوع الحقل */
+export function checkTx(kind,v){
+  const e={};
+  if(kind==='acct'&&v.open&&v.coin&&v.open.c!==v.coin)e.open='coinMismatch';
+  if(kind!=='tx'||!v.amount)return e;
+  const fit=(f,m)=>{const a=v[f]&&A(v[f]);if(a&&m&&m.c!==a.coin)e[f]='coinMismatch'};
+  if(v.amount.n<=0)e.amount='mustPositive';
+  if(v.type==='move'){if(v.from&&v.from===v.to)e.to='sameAcct';fit('from',v.amount);if(v.got)fit('to',v.got);else{const a=v.to&&A(v.to);if(a&&a.coin!==v.amount.c)e.got='needGot'}}
+  else{fit('from',v.amount);fit('to',v.amount)}
+  return e;
+}
+/* جملة التأكيد قبل الحفظ: الرصيد قبل وبعد */
+export function confirmTx(v,id){
+  const B=balances(id),L=effect({...v,_del:false}).map(([a,n])=>{const b=B.get(a)||0;return t('txBal',{x:iso(titleOf('acct',A(a))),b:iso(balText(a,b)),c:iso(balText(a,b+n))})});
+  if(v.type==='ppl'&&v.person){const p=iso(titleOf('person',data.get('person',v.person))),m=iso(moneyText(v.amount)+' '+v.amount.c);L.unshift(t(v.dir==='give'?'txOwesMe':'txIOwe',{x:p,m}))}
+  return L.length?L.join('\n'):'';
+}
+const NAME={out:'💸',in:'💰',move:'🔁',ppl:'🤝'};
+KINDS.tx.name=r=>{const F=KINDS.tx.sections[0].f,ty=F.type.o.find(o=>o[0]===r.type);const who=r.type==='ppl'&&r.person?titleOf('person',data.get('person',r.person)):r.type==='move'?[r.from,r.to].map(x=>x?titleOf('acct',A(x)):'?').join(' → '):r.item?showField(F.item,r.item):'';return (NAME[r.type]||'')+' '+(r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(who?' · '+who:ty?' · '+pick(ty[1]):'')};
+/* العملة بتمشي مع الحساب المختار */
+KINDS.tx.onSet=(f,v,raw)=>{const a=(f==='from'||f==='to')&&v&&A(v);if(!a)return null;if(f==='to'&&raw.type==='move')return raw.got?.a||raw.amount.c===a.coin?null:{got:{...raw.got,c:a.coin}};return raw.amount.a&&raw.amount.c!==a.coin&&f==='to'&&raw.from?null:{amount:{...raw.amount,c:a.coin}}};
+KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
+const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
+const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;
+KINDS.acct.top=r=>{const n=balances().get(r.id)||0,L=data.list('tx').filter(x=>effect(x).some(e=>e[0]===r.id)).sort(byDate);
+  return `<section class="panel"><h2>💰 ${t('balNow')}: <span class="num ${n<0?'late':''}" dir="ltr">${esc(balText(r.id,n))}</span></h2><div class="row start"><a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('newX',{x:pick(KINDS.tx.one)})}</a></div>${txList(L)}</section>`};
+KINDS.person.top=r=>{const B=personBal(r.id),L=data.list('tx').filter(x=>x.person===r.id).sort(byDate);if(!L.length)return '';
+  return `<section class="panel"><h2>🤝 ${t('pBal')}</h2>${B.length?B.map(([c,n])=>`<p><b>${t(n>0?'pOwesMe':'pIOwe')}</b> <span class="num" dir="ltr">${esc(moneyText({n:Math.abs(n),c})+' '+c)}</span></p>`).join(''):`<p class="mut">${t('pEven')}</p>`}${txList(L)}</section>`};
