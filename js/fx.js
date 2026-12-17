@@ -48,10 +48,10 @@ async function metals(){if(metBusy||MET&&Date.now()-MET.t<5*60e3)return;metBusy=
     if(+a.price&&+b.price){MET={t:Date.now(),au:+a.price,ag:+b.price};localStorage.setItem('j1.metals',JSON.stringify(MET));if(location.hash.includes('/rates'))data.redraw()}}catch{}metBusy=false}
 const OZ=31.1035;
 function metBox(){metals();if(!MET)return `<section class="panel"><h2>🥇 ${t('mtTitle')}</h2><p class="mut">${t('wait')}</p></section>`;
-  const r=(n,d=2)=>esc((+n).toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d})),gm=MET.au/OZ,ils=per('USD','ILS'),jod=per('USD','JOD');
-  const row=(l,usd)=>`<tr><td>${l}</td><td dir="ltr">$${r(usd)}</td><td dir="ltr">${ils?r(usd*ils)+' ₪':'—'}</td><td dir="ltr">${jod?r(usd*jod,3)+' JD':'—'}</td></tr>`;
+  const r=(n,d=2)=>esc((+n).toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d})),gm=MET.au/OZ,MC=['AED','USD','ILS','JOD'];
+  const row=(l,usd)=>`<tr><td>${l}</td>${MC.map(c=>{const x=c==='USD'?1:per('USD',c);return `<td><bdi>${x?r(usd*x,c==='JOD'?3:2):'—'}</bdi></td>`}).join('')}</tr>`;
   return `<section class="panel"><h2>🥇 ${t('mtTitle')}</h2><p class="mut">${t('mtNote',{d:new Date(MET.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})})}</p>
-   <div class="recon"><div class="tw"><table><thead><tr><th></th><th>USD</th><th>ILS</th><th>JOD</th></tr></thead><tbody>
+   <div class="recon"><div class="tw"><table class="mt"><thead><tr><th></th>${MC.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>
    ${row(t('mtOz'),MET.au)}${row(t('mtG24'),gm)}${row(t('mtG21'),gm*21/24)}${row(t('mtG18'),gm*18/24)}${row(t('mtAgOz'),MET.ag)}${row(t('mtAgG'),MET.ag/OZ)}
    </tbody></table></div></div><div class="row start"><button class="btn" type="button" data-act="mtNow">🔄 ${t('fxNow')}</button></div></section>`}
 actions.mtNow=()=>{MET=null;metals()};
