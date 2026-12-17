@@ -81,7 +81,7 @@ actions.iMore=k=>{S.more[k]=(S.more[k]||PAGE)+200;data.redraw()};
 actions.iAdd=()=>{S.add=!S.add;data.redraw()};
 actions.iCancel=async()=>{if(W){W=null;return data.redraw()}if(!Object.keys(S.ch).length||await ask(t('iCancelAsk'),t('iCancelYes'),t('back'))){S=null;data.redraw()}};
 actions.iAgain=()=>{D=null;data.redraw()};
-actions.dupClean=async()=>{const L=dupPeople();if(!L.length)return;if(!await ask(t('dupAsk',{n:L.length})))return;await data.saveAll(L.map(id=>['person',id,{_del:true}]));toast(t('dupDone',{n:L.length}));data.redraw()};
+actions.dupClean=async()=>{const L=dupPeople();if(!L.length)return;if(!await ask(t('dupAsk',{n:L.length}),'🧹 '+t('dupClean'),t('cancel')))return;await data.saveAll(L.map(id=>['person',id,{_del:true}]));toast(t('dupDone',{n:L.length}));data.redraw()};
 actions.iSave=async()=>{
   if(busy||!S)return;const p=plan(S);if(!p.writes.length)return;const back=inverse(p.writes);busy=true;const me=++run;
   try{await data.saveAll(p.writes);if(me!==run)return;const L=p.lines.filter(o=>o.st==='new'||o.st==='upd');D={back,a:p.count.new+(S.add?p.missing.length:0),b:p.count.upd,people:L.some(o=>o.k!=='categories'),cats:L.some(o=>o.k==='categories'),recon:recon(p.lines)};S=null}
