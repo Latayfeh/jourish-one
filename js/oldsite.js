@@ -58,7 +58,7 @@ export function oldRows(S,site){
   for(const [v,oid,ask] of own)add('people',v,null,{oid,askG:ask});
   for(const d of docs)add('docs',d);
   /* معلمين البناء (Jourish Home) */
-  for(const x of S.vendors||[])if(s(x.name))add('people',{full:s(x.name),role:OLD.worker,...(s(x.trade)?{trade:s(x.trade)}:{}),...(s(x.phone||x.tel)?{tel:s(x.phone||x.tel)}:{})},null,{askG:true,oid:'home:vd:'+x.id});
+  for(const x of S.vendors||[])if(s(x.name))add('people',{full:s(x.name),g:'m',role:OLD.worker,...(s(x.trade)?{trade:s(x.trade)}:{}),...(s(x.phone||x.tel)?{tel:s(x.phone||x.tel)}:{})},null,{oid:'home:vd:'+x.id});
   /* شجرة البنود */
   const tree=S.settings?.catTree;if(Array.isArray(tree))for(const c of tree)for(const it of c.subs||[])add('categories',{cat:strip(c.l),item:s(it),type:c.dir==='in'?OLD.inc:OLD.exp});
   /* الحسابات والحركات (المرحلة 2) */
