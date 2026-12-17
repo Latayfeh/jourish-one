@@ -41,6 +41,11 @@ const est=x=>(+x.qE||0)*(+x.pE||0),act=x=>(+x.qA||0)*(+x.pA||0);
 KINDS.deal.badge=r=>[est(r)?t('dlEst')+' '+ils(est(r)*100):'',act(r)?t('dlAct')+' '+ils(act(r)*100):''].filter(Boolean).join(' · ');
 KINDS.deal.name=r=>[r.name,titleOf('person',data.get('person',r.who))].filter(Boolean).join(' · ');
 /* بصفحة المعلم: كشفه حسب المرحلة واتفاقاته */
+/* بالنيابة: حركات استلمها أو سلّمها هالشخص على حساب غيره (للعلم) */
+const pTop0=KINDS.person.top;
+KINDS.person.top=r=>{const V=L('tx').filter(x=>x.via===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));const base=pTop0?pTop0(r):'';if(!V.length)return base;
+  const S={};for(const x of V)if(x.amount)S[x.amount.c]=(S[x.amount.c]||0)+x.amount.n;
+  return base+`<section class="panel"><h2>🔁 ${t('viaTitle')} (${V.length})</h2><p class="mut">${t('viaNote')}</p><p><b dir="ltr">${Object.entries(S).map(([c,n])=>esc(moneyText({n,c})+' '+c)).join(' · ')}</b></p><ul class="plain">${V.slice(0,200).map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a> · <span dir="ltr">${x.amount?esc(moneyText(x.amount)+' '+x.amount.c):''}</span> · ${esc(titleOf('person',data.get('person',x.person)))}${x.memo?' · <small class="mut">'+esc(x.memo)+'</small>':''}</li>`).join('')}</ul></section>`};
 const pTop=KINDS.person.top;
 KINDS.person.top=r=>{const R=vRows(r.id),D=L('deal').filter(x=>x.who===r.id);if(!R.length&&!D.length)return pTop?pTop(r):'';
   const S=new Map();for(const x of R){const k=x.stage||'';const v=S.get(k)||{o:0,d:0};v.o+=x.owed?.n||0;v.d+=x.paid?.n||0;S.set(k,v)}

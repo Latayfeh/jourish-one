@@ -14,7 +14,7 @@ export function moneyRows(S,site,add){
     for(const t of S.tx||[]){
       const f=t.frm||null,to=t.to||null,base={date:s(t.date).slice(0,10),memo:[s(t.desc),s(t.note)].filter(Boolean).join(' · '),item:s(t.cat),project:t.hb?'build':'',...(t.lease?{lease:'life:'+t.lease}:{}),...(t.car?{car:'life:'+t.car}:{}),...(t.trip?{trip:'life:'+t.trip}:{})},oid='life:'+t.id;
       const acc=x=>x&&x.kind==='acct'?'life:'+x.id:'',pp=x=>x&&x.kind==='party'?pn(x.id)||'?':'';
-      const fa=acc(f),ta=acc(to),fp=pp(f),tp=pp(to);
+      const fa=acc(f),ta=acc(to),fp=pp(f),tp=pp(to),vv=(to?.kind==='party'&&to.via?pn(to.via):'')||(f?.kind==='party'&&f.via?pn(f.via):'');if(vv)base.via=vv;
       if(fa&&n(t.fee))add('txs',{...base,oid:oid+':fee',type:'out',amt:n(t.fee),cur:s(f.cur),from:fa,item:'',memo:OLD.fee+(base.memo?' · '+base.memo:'')});
       if(fa&&ta)add('txs',{...base,oid,type:'move',amt:n(f.amt),cur:s(f.cur),from:fa,to:ta,...(s(f.cur)!==s(to.cur)||n(f.amt)!==n(to.amt)?{got:n(to.amt),gotCur:s(to.cur)}:{})});
       else if(fa&&tp){if(s(f.cur)===s(to.cur))add('txs',{...base,oid,type:'ppl',dir:'give',moved:true,person:tp,amt:n(to.amt),cur:s(to.cur),from:fa});else{add('txs',{...base,oid,type:'ppl',dir:'give',person:tp,amt:n(to.amt),cur:s(to.cur)});add('txs',{...base,oid:oid+':acc',type:'out',amt:n(f.amt),cur:s(f.cur),from:fa,who:tp})}}

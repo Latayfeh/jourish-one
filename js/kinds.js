@@ -86,6 +86,7 @@ export const KINDS={
       type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['out',['💸 صرفت','💸 Spent']],['in',['💰 قبضت','💰 Received']],['move',['🔁 حوّلت بين حساباتي','🔁 Moved between my accounts']],['ppl',['🤝 مع شخص','🤝 With a person']]]},
       person:{t:'person',n:['مع مين؟','With whom?'],req:1,when:v=>v.type==='ppl'},
       dir:{t:'select',n:['مين صار إله عند مين؟','Who owes whom?'],def:()=>'give',wide:1,when:v=>v.type==='ppl',o:[['give',['🟢 أنا إلي عنده (أعطيته أو صرفت عنه)','🟢 They owe me (I gave or paid for them)']],['take',['🔴 هو إله عندي (أعطاني أو دفع عني)','🔴 I owe them (they gave or paid for me)']]]},
+      via:{t:'person',n:['استلمها أو سلّمها بالنيابة (للعلم، ما بتأثر على رصيده)','Handled on behalf by (for info, no balance effect)'],when:v=>v.type==='ppl'},
       moved:{t:'yes',n:['تحرّكت مصاري من حساباتي هلأ؟','Did money move in my accounts now?'],when:v=>v.type==='ppl'},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
