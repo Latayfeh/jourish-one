@@ -50,15 +50,16 @@ function kpis(C){const b=C.bal,it=[[`📍 ${t('shUae')}`,(b[C.cash]||0)+(b[C.ban
 /* المطابقة مع القديم: حساب القديم حرفياً (shCalc) على ملف المحل القديم، ومقارنته بالجديد */
 function oldCalc(s){const txm=new Map(s.tx.map(t=>[t.id,t])),A=s.acc||[],cash=(A.find(a=>a.k==='cash')||{}).id,bank=(A.find(a=>a.k==='bank')||{}).id,ev=[];
   s.tx.forEach(t=>ev.push({d:t.d||'',o:t.k==='set'?1:0,t}));(s.bank||[]).forEach(b=>{if(!(b.x&&txm.has(b.x)))ev.push({d:b.d,o:0,b})});
-  ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.o-b.o);const bal={};A.forEach(a=>bal[a.id]=0);let inT=0,outT=0;
+  ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.o-b.o);const bal={},Y={};A.forEach(a=>bal[a.id]=0);let inT=0,outT=0;const yy=d=>Y[(d||'').slice(0,4)]||(Y[(d||'').slice(0,4)]={i:0,o:0});
   for(const e of ev){if(e.b){bal[bank]=(bal[bank]||0)+e.b.v;bal[cash]=(bal[cash]||0)-e.b.v;continue}
    const t=e.t,a=+t.a||0;if(t.us&&(t.k==='in'||t.k==='out')){bal[t.acc]=(bal[t.acc]||0)+(t.k==='in'?a:-a);continue}
-   if(t.k==='in'){bal[t.acc]=(bal[t.acc]||0)+a;inT+=a}else if(t.k==='out'){bal[t.acc]=(bal[t.acc]||0)-a;if(!NOPL.includes(t.c))outT+=a}
-   else if(t.k==='tr'){bal[t.acc]=(bal[t.acc]||0)-a;bal[t.to]=(bal[t.to]||0)+a}else if(t.k==='cap')bal[t.acc]=(bal[t.acc]||0)+a;else if(t.k==='draw')bal[t.acc]=(bal[t.acc]||0)-a;
+   if(t.k==='in'){bal[t.acc]=(bal[t.acc]||0)+a;inT+=a;yy(t.d).i+=a}else if(t.k==='out'){bal[t.acc]=(bal[t.acc]||0)-a;if(!NOPL.includes(t.c)){outT+=a;yy(t.d).o+=a}}
+   else if(t.k==='tr'){bal[t.acc]=(bal[t.acc]||0)-a;bal[t.to]=(bal[t.to]||0)+a;if(!A.some(x=>x.id===t.to))(TRB.length<50&&TRB.push(t))}else if(t.k==='cap')bal[t.acc]=(bal[t.acc]||0)+a;else if(t.k==='draw')bal[t.acc]=(bal[t.acc]||0)-a;
    else if(t.k==='set')bal[t.acc]=a}
-  return {bal,inT,outT,ev}}
+  return {bal,inT,outT,ev,Y}}
+let TRB=[];
 function cmpBox(C){const s=lastShop.s;if(!s)return `<section class="panel"><h3>🔎 ${t('shCmp')}</h3><p class="mut">${t('shCmpHow')}</p></section>`;
-  const O=oldCalc(s),byOid=new Map(live('sbox').map(b=>[b.oid,b])),S=live('shop'),so=new Map(S.map(x=>[x.oid,x])),k100=v=>Math.round(v*100);
+  TRB=[];const O=oldCalc(s),byOid=new Map(live('sbox').map(b=>[b.oid,b])),S=live('shop'),so=new Map(S.map(x=>[x.oid,x])),k100=v=>Math.round(v*100);
   const rows=(s.acc||[]).map(a=>{const b=byOid.get('life:sa:'+a.id),nv=b?C.bal[b.id]||0:null,ov=k100(O.bal[a.id]||0);return [a.ar||a.nm||a.id,ov,nv]});
   const TY={in:'in',out:'out',tr:'tr',cap:'cap',draw:'draw',set:'set'},bad=[];
   for(const e of O.ev){if(e.b){const x=so.get('life:sb:'+(e.b.id||e.b.d+':'+e.b.v));const v=k100(Math.abs(e.b.v));if(!x)bad.push([e.b.d,t('shCmpMissBk'),e.b.ds||e.b.n||'',k100(e.b.v)]);else if((x.amount?.n||0)!==v||x.type!==(e.b.v>0?'bkin':'bkout'))bad.push([e.b.d,t('shCmpDiff'),e.b.ds||'',k100(e.b.v)]);continue}
@@ -69,6 +70,8 @@ function cmpBox(C){const s=lastShop.s;if(!s)return `<section class="panel"><h3>�
   const extra=S.filter(x=>!x.oid||!/^life:s[tb]:/.test(x.oid)).length;
   return `<section class="panel"><h3>🔎 ${t('shCmp')}</h3><table class="stmt"><thead><tr><th>${t('shBox')}</th><th class="num">${t('shOld')}</th><th class="num">${t('shNew')}</th><th class="num">${t('shDiff')}</th></tr></thead><tbody>${rows.map(([n,o,v])=>`<tr><td>${esc(n)}</td>${N(o)}${v===null?`<td>${t('shCmpNoBox')}</td><td></td>`:N(v)+N(v-o)}</tr>`).join('')}</tbody></table>
    <p>${t('shCmpOldPl',{i:esc(mm(k100(O.inT))),o:esc(mm(k100(O.outT)))})} · ${t('shCmpNewPl',{i:esc(mm(C.inT)),o:esc(mm(C.outT))})}</p>
+   <h4>📊 ${t('shYearTbl')}</h4><div class="tw"><table class="stmt"><thead><tr><th>${t('shYear')}</th><th class="num">${t('shIn')} · ${t('shOld')}</th><th class="num">${t('shNew')}</th><th class="num">${t('shOut')} · ${t('shOld')}</th><th class="num">${t('shNew')}</th></tr></thead><tbody>${Object.keys(O.Y).filter(Boolean).sort().map(y=>{const o=O.Y[y],n=C.Y[y]||{inT:0,outT:0},a=k100(o.i),b=k100(o.o);return `<tr><td>${y}</td>${N(a)}<td class="num ${a!==n.inT?'neg':''}" dir="ltr">${esc(mm(n.inT))}</td>${N(b)}<td class="num ${b!==n.outT?'neg':''}" dir="ltr">${esc(mm(n.outT))}</td></tr>`}).join('')}</tbody></table></div>
+   ${TRB.length?`<p class="neg">⚠️ ${t('shCmpTrTo',{n:TRB.length})}: ${TRB.map(x=>esc((x.d||'')+' '+(x.a||'')+' → '+JSON.stringify(x.to))).join(' · ')}</p>`:''}
    ${extra?`<p class="mut">${t('shCmpExtra',{n:extra})}</p>`:''}
    ${bad.length?`<h4>⚠️ ${t('shCmpBad',{n:bad.length})}</h4><div class="tw"><table class="stmt"><tbody>${bad.slice(0,300).map(([d,w,ds,v])=>`<tr><td>${esc(d||'')}</td><td><b>${esc(w)}</b></td><td>${esc(ds)}</td>${N(v)}</tr>`).join('')}</tbody></table></div>`:`<p class="pos">✓ ${t('shCmpOk')}</p>`}</section>`}
 const R={};
