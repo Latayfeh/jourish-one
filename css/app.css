@@ -583,3 +583,4 @@ table.stmt tfoot td,table.stmt tr.tot td{font-weight:800;border-top:2px solid va
 }
 
 .qbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;flex-basis:100%}.qbtns .btn{padding:6px 12px;min-height:0}
+.rpbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px;align-items:end;margin-bottom:10px}.rpbar .fld{margin:0}.rpbar select,.rpbar input{width:100%}.rpbar .qbtns{grid-column:1/-1}.rpbar .qbtns .btn.p{box-shadow:0 0 0 2px var(--accent,#7a1f3d) inset}

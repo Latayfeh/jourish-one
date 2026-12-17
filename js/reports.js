@@ -29,10 +29,11 @@ function period(){
      `<h2>💸 ${t('rpOut')}</h2>${tbl([t('rpItem'),t('rpAmt'),'%'],rows(g.out,O),`<tr><td>${t('rpTot')}</td>${N(O,c)}<td></td></tr>`)}<h2>💰 ${t('rpIn')}</h2>${tbl([t('rpItem'),t('rpAmt'),'%'],rows(g.in,I),`<tr><td>${t('rpTot')}</td>${N(I,c)}<td></td></tr>`)}`}).join('')||`<p>${t('rpNone')}</p>`;
 }
 function acct(){
-  const a=data.get('acct',R.acct);if(!a)return `<p>${t('rpPickAcct')}</p>`;const c=a.coin,L=live('tx').flatMap(x=>effect(x).filter(e=>e[0]===a.id).map(e=>({x,n:e[1]}))).sort((p,q)=>p.x.date<q.x.date?-1:p.x.date>q.x.date?1:0);
+  const a=data.get('acct',R.acct);if(!a){const B=balances();return `<p class="mut">${t('rpPickHint')}</p>`+tbl([t('rpAcctN'),t('rpCoin'),t('rpBal')],live('acct').filter(x=>!x._arc).sort((u,v)=>(u.name||'').localeCompare(v.name||'')).map(x=>`<tr><td><a href="javascript:void 0" data-act="rpAcct" data-v="${esc(x.id)}">${esc(KINDS.acct.name?.(x)||x.name||'')}</a></td><td>${esc(x.coin||'')}</td><td class="n">${B.has(x.id)?esc(m(B.get(x.id),x.coin)):''}</td></tr>`))}const c=a.coin,L=live('tx').flatMap(x=>effect(x).filter(e=>e[0]===a.id).map(e=>({x,n:e[1]}))).sort((p,q)=>p.x.date<q.x.date?-1:p.x.date>q.x.date?1:0);
   let run=(a.open?.n||0)+L.filter(r=>R.from&&r.x.date<R.from).reduce((s,r)=>s+r.n,0);const start=run;let I=0,O=0;
-  const rows=L.filter(r=>inRange(r.x.date)).map(({x,n})=>{run+=n;n>0?I+=n:O-=n;return `<tr><td>${esc(dateText(x.date))}</td><td>${esc(x.memo||(x.item?itemName(item(x.item)):'')||(x.person?titleOf('person',data.get('person',x.person)):'')||'—')}</td>${N(n>0?n:0,c,'pos')}${N(n<0?-n:0,c,'neg')}<td class="n">${esc(m(run,c))}</td></tr>`});
-  return K([[t('rpEnd'),m(run,c)],[t('rpStart'),m(start,c)],['💰 '+t('rpIn'),m(I,c)],['💸 '+t('rpOut'),m(O,c)]])+tbl([t('rpDate'),t('rpMemo'),t('rpIn'),t('rpOut'),t('rpBal')],rows,`<tr><td colspan="2">${t('rpTot')}</td>${N(I,c)}${N(O,c)}<td class="n">${esc(m(run,c))}</td></tr>`);
+  const rows=L.filter(r=>inRange(r.x.date)).map(({x,n})=>{run+=n;n>0?I+=n:O-=n;return `<tr><td><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a></td><td>${esc(x.memo||(x.item?itemName(item(x.item)):'')||(x.person?titleOf('person',data.get('person',x.person)):'')||'—')}</td>${N(n>0?n:0,c,'pos')}${N(n<0?-n:0,c,'neg')}<td class="n">${esc(m(run,c))}</td></tr>`});
+  if(R.from)rows.unshift(`<tr class="tot"><td>${esc(dateText(R.from))}</td><td>${t('rbPrev')}</td><td></td><td></td><td class="n"><b>${esc(m(start,c))}</b></td></tr>`);
+  return K([[t('rpStart'),m(start,c)],['💰 '+t('rpIn'),m(I,c)],['💸 '+t('rpOut'),m(O,c)],[t('rpEnd'),m(run,c),run<0?'neg':'pos']])+tbl([t('rpDate'),t('rpMemo'),t('rpIn'),t('rpOut'),t('rpBal')],rows,`<tr><td colspan="2">${t('rpTot')}</td>${N(I,c)}${N(O,c)}<td class="n">${esc(m(run,c))}</td></tr>`);
 }
 function items(){
   const L=live('tx').filter(x=>x.type==='out'&&x.amount&&x.date?.startsWith(R.yr)),G={};
@@ -57,10 +58,17 @@ function ppl(){
    G.map(([k,n])=>{const L=P.filter(p=>k?p.roles?.includes(k):!p.roles?.length).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)));return L.length?`<h2>${esc(n)} (${L.length})</h2>`+tbl([t('rpPerson'),t('rpTel'),t('rpCty'),t('rpBal')],L.map(p=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n">${esc(p.tel||'')}</td><td>${esc(p.cty||'')}</td><td class="n">${personBal(p.id).map(([c,n])=>esc(m(n,c))).join('<br>')}</td></tr>`)):''}).join('');
 }
 function party(){
-  const p=data.get('person',R.pid);if(!p)return `<p>${t('rpPickP')}</p>`;const L=fullRows(p.id).filter(r=>inRange(String(r.x.date))),T={};
-  for(const r of L){const c=r.x.amount.c,y=T[c]||(T[c]={give:0,take:0});if(r.kind!=='via')y[r.kind]+=r.x.amount.n}
-  return K(Object.entries(T).flatMap(([c,y])=>[[t('rpBal')+' · '+c,m(y.give-y.take,c),y.give-y.take<0?'neg':'pos'],[t('stGive')+' · '+c,m(y.give,c)],[t('stTake')+' · '+c,m(y.take,c)]]))+
-   tbl([t('rpDate'),t('rpMemo'),t('stGive'),t('stTake'),t('rpBal')],L.map(r=>{const c=r.x.amount.c,n=r.x.amount.n;return `<tr><td>${esc(dateText(r.x.date))}</td><td>${esc(r.x.memo||r.src||'')}${r.kind==='via'?' <i>('+esc(t('viaTitle'))+')</i>':''}</td>${N(r.kind==='give'?n:0,c,'pos')}${N(r.kind==='take'?n:0,c,'neg')}<td class="n">${r.kind==='via'?'':esc(m(r.bal,c))}</td></tr>`}));
+  const p=data.get('person',R.pid);
+  if(!p){const P=live('person').filter(x=>!x._arc).map(x=>({x,b:personBal(x.id)})).filter(r=>r.b.length).sort((u,v)=>titleOf('person',u.x).localeCompare(titleOf('person',v.x)));
+    return `<p class="mut">${t('rpPickHint')}</p>`+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],P.map(({x,b})=>`<tr><td><a href="javascript:void 0" data-act="rpPid" data-v="${esc(x.id)}">${esc(titleOf('person',x))}</a></td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`))}
+  const A=fullRows(p.id),pre=r=>R.from&&String(r.x.date)<R.from,L=A.filter(r=>!pre(r)&&inRange(String(r.x.date))),T={};
+  for(const r of A){if(r.kind==='via')continue;const c=r.x.amount.c,y=T[c]||(T[c]={start:0,give:0,take:0,end:0}),v=(r.kind==='give'?1:-1)*r.x.amount.n;if(pre(r))y.start+=v;else if(inRange(String(r.x.date))){y[r.kind]+=r.x.amount.n}}
+  for(const y of Object.values(T))y.end=y.start+y.give-y.take;
+  const lbl=v=>v>0?t('rpOwesMe'):v<0?t('rpIOwe'):t('pEven'),run={...Object.fromEntries(Object.entries(T).map(([c,y])=>[c,y.start]))};
+  const rows=[...Object.entries(T).filter(([,y])=>y.start).map(([c,y])=>`<tr class="tot"><td>${esc(dateText(R.from))}</td><td>${t('rbPrev')}</td><td></td><td></td><td class="n"><b>${esc(m(y.start,c))}</b></td></tr>`),
+   ...L.map(r=>{const c=r.x.amount.c,n=r.x.amount.n;if(r.kind!=='via')run[c]=(run[c]||0)+(r.kind==='give'?n:-n);return `<tr><td><a href="${KINDS.tx.home}/${esc(r.x.id)}">${esc(dateText(r.x.date))}</a></td><td>${esc(r.x.memo||r.src||'')}${r.kind==='via'?' <i>('+esc(t('viaTitle'))+')</i>':''}</td>${N(r.kind==='give'?n:0,c,'pos')}${N(r.kind==='take'?n:0,c,'neg')}<td class="n">${r.kind==='via'?'':esc(m(run[c],c))}</td></tr>`})];
+  return Object.entries(T).map(([c,y])=>K([...(y.start?[[t('rbPrev')+' · '+c,m(y.start,c)]]:[]),['📤 '+t('stGive'),m(y.give,c)],['📥 '+t('stTake'),m(y.take,c)],[lbl(y.end),m(Math.abs(y.end),c),y.end<0?'neg':'pos']])).join('')+
+   tbl([t('rpDate'),t('rpMemo'),t('stGive'),t('stTake'),t('rpBal')],rows,Object.entries(T).map(([c,y])=>`<tr><td colspan="2">${t('rpTot')} · ${c}</td>${N(y.give,c)}${N(y.take,c)}<td class="n">${esc(m(y.end,c))}</td></tr>`).join(''));
 }
 /* البناء: لكل معلم/مورّد شو إله (اتفاق + فواتير مواد) وشو وصله (دفعات)، والباقي. بفلتر شخص/مرحلة/فترة */
 const C0='ILS',stOk=s=>!R.stg||s===R.stg;
@@ -89,13 +97,23 @@ function build(){
    Object.entries(G).map(([c,g])=>{const tot=[...g.values()].reduce((a,b)=>a+b,0),rows=[...S0.map(s=>[s.id,s]),['',null]].filter(([id])=>g.get(id)).map(([id,s])=>`<tr><td>${esc(s?s.name||'?':t('rpNoItem'))}</td>${N(g.get(id),c)}<td class="n">${Math.round(g.get(id)/tot*100)}%</td></tr>`);
     return `<h2>🧱 ${t('rbByStage')} · ${c}</h2>`+tbl([t('rpStage'),t('rpAmt'),'%'],rows,`<tr><td>${t('rpTot')}</td>${N(tot,c)}<td></td></tr>`)}).join('')}
 const BODY={period,acct,items,banks,people,ppl,party,build};
+/* بس الناس اللي إلهم حركات (دفعات، مصاريف، اتفاقات، مواد) */
+function dealt(){const ids=new Set();for(const x of live('tx'))for(const k of ['person','who','via'])if(x[k])ids.add(x[k]);for(const k of ['cost','deal','mat'])for(const r of live(k))if(r.who)ids.add(r.who);
+  for(const a of live('acct'))if(a.owner&&ids.size&&live('tx').some(x=>x.from===a.id||x.to===a.id))ids.add(a.owner);
+  return [...ids].map(id=>data.get('person',id)).filter(p=>p&&!p._del).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b),'ar'))}
+function pGroups(P){const O=ROLES(),en=document.documentElement.lang==='en'?1:0,used=new Set(),out=[];
+  for(const [k,n] of O){const L=P.filter(p=>!used.has(p.id)&&p.roles?.includes(k));L.forEach(p=>used.add(p.id));if(L.length)out.push([n[en],L])}
+  const rest=P.filter(p=>!used.has(p.id));if(rest.length)out.push([t('rpNoRole'),rest]);
+  return out.map(([g,L])=>`<optgroup label="${esc(g)} (${L.length})">${L.map(p=>`<option value="${esc(p.id)}" ${p.id===R.pid?'selected':''}>${esc(titleOf('person',p))}</option>`).join('')}</optgroup>`).join('')}
+const qRange=v=>{const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),f=(Y,M,D)=>new Date(Date.UTC(Y,M,D)).toISOString().slice(0,10);return v==='m'?[f(y,mo,1),f(y,mo+1,0)]:v==='pm'?[f(y,mo-1,1),f(y,mo,0)]:v==='y'?[f(y,0,1),f(y,11,31)]:['','']};
+const qAct=()=>['m','pm','y',''].find(v=>{const [a,b]=qRange(v);return a===R.from&&b===R.to})??'x';
 function opts(x){
-  const A=live('acct').filter(a=>!a._arc).sort((a,b)=>(a.name||'').localeCompare(b.name||'')),P=live('person').filter(p=>!p._arc&&(p.roles?.some(r=>r!=='fam')||personBal(p.id).length)).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)));
+  const A=live('acct').filter(a=>!a._arc).sort((a,b)=>(a.name||'').localeCompare(b.name||'')),P=dealt();
   const yrs=[...new Set(live('tx').map(x=>x.date?.slice(0,4)).filter(Boolean))].sort().reverse();
-  return `<div class="row wrap">${R.k==='acct'?`<label class="fld"><span>${t('rpPickAcct')}</span><select data-change="rpAcct"><option value="">—</option>${A.map(a=>`<option value="${esc(a.id)}" ${a.id===R.acct?'selected':''}>${esc(KINDS.acct.name?.(a)||a.name)} · ${esc(a.coin||'')}</option>`).join('')}</select></label>`:''}
+  return `<div class="rpbar">${R.k==='acct'?`<label class="fld"><span>${t('rpPickAcct')}</span><select data-change="rpAcct"><option value="">—</option>${A.map(a=>`<option value="${esc(a.id)}" ${a.id===R.acct?'selected':''}>${esc(KINDS.acct.name?.(a)||a.name)} · ${esc(a.coin||'')}</option>`).join('')}</select></label>`:''}
    ${R.k==='build'?`<label class="fld"><span>${t('rbPick')}</span><select data-change="rbSup"><option value="">${t('rbAllP')}</option>${buildPeople().map(p=>`<option value="${esc(p.id)}" ${p.id===R.sup?'selected':''}>${esc(titleOf('person',p))}</option>`).join('')}</select></label><label class="fld"><span>${t('rpStage')}</span><select data-change="rbStg"><option value="">${t('rbAllS')}</option>${live('stage').sort((a,b)=>(a.from||'').localeCompare(b.from||'')).map(s=>`<option value="${esc(s.id)}" ${s.id===R.stg?'selected':''}>${esc(s.name||'?')}</option>`).join('')}</select></label>`:''}
-   ${R.k==='party'?`<label class="fld"><span>${t('rpPickP')}</span><select data-change="rpPid"><option value="">—</option>${P.map(p=>`<option value="${esc(p.id)}" ${p.id===R.pid?'selected':''}>${esc(titleOf('person',p))}</option>`).join('')}</select></label>`:''}
-   ${x[4]?`<label class="fld"><span>${t('rpFrom')}</span><input type="date" value="${esc(R.from)}" data-change="rpFrom"></label><label class="fld"><span>${t('rpTo')}</span><input type="date" value="${esc(R.to)}" data-change="rpTo"></label><span class="qbtns">${[['m',t('rpThisM')],['pm',t('rpLastM')],['y',t('rpThisY')],['',t('totAll')]].map(([v,n])=>`<button class="btn sm" data-act="rpQuick" data-v="${v}">${esc(n)}</button>`).join('')}</span>`:''}
+   ${R.k==='party'?`<label class="fld"><span>${t('rpPickP')}</span><select data-change="rpPid"><option value="">—</option>${pGroups(P)}</select></label>`:''}
+   ${x[4]?`<label class="fld"><span>${t('rpFrom')}</span><input type="date" value="${esc(R.from)}" data-change="rpFrom"></label><label class="fld"><span>${t('rpTo')}</span><input type="date" value="${esc(R.to)}" data-change="rpTo"></label><span class="qbtns">${[['m',t('rpThisM')],['pm',t('rpLastM')],['y',t('rpThisY')],['',t('totAll')]].map(([v,n])=>`<button class="btn sm ${qAct()===v?'p':''}" data-act="rpQuick" data-v="${v}">${esc(n)}</button>`).join('')}</span>`:''}
    ${R.k==='items'?yrs.map(y=>`<button class="btn sm ${y===R.yr?'p':''}" data-act="rpYr" data-v="${y}">${y}</button>`).join(''):''}</div>
    <div class="row wrap"><label class="chk"><input type="checkbox" data-change="rpSig" ${R.sig?'checked':''}> ✍️ ${t('rpSig')}</label><label class="chk"><input type="checkbox" data-change="rpSig2" ${R.sig2?'checked':''}> ✍️ ${t('rpSig2')}</label>
    <button class="btn p" data-act="rpPrint">🖨 ${t('rpPrintPdf')}</button><button class="btn" data-act="rpCsv">⬇ Excel</button><button class="btn" data-act="rpK" data-v="">↩ ${t('rpAll')}</button></div>`;
@@ -123,6 +141,8 @@ changes.rpAcct=i=>{R.acct=i.value;data.redraw()};
 actions.rbSup=v=>{R.sup=v;data.redraw();scrollTo(0,0)};
 changes.rbSup=i=>{R.sup=i.value;data.redraw()};
 changes.rbStg=i=>{R.stg=i.value;data.redraw()};
+actions.rpPid=v=>{R.pid=v;data.redraw();scrollTo(0,0)};
+actions.rpAcct=v=>{R.acct=v;data.redraw();scrollTo(0,0)};
 changes.rpPid=i=>{R.pid=i.value;data.redraw()};
 changes.rpSig=i=>{R.sig=i.checked;localStorage.setItem('j1.rsig',R.sig?'1':'0');data.redraw()};
 changes.rpSig2=i=>{R.sig2=i.checked;localStorage.setItem('j1.rsig2',R.sig2?'1':'0');data.redraw()};
