@@ -343,6 +343,11 @@ export const KINDS={
       items:{t:'long',n:['المواد','Items'],ar:1,wide:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['صورة الفاتورة','Invoice photo'],wide:1}}}]},
+  mtot:{g:'main',home:'#/building/materials',icon:'📄',one:['آخر كشف مورّد','Latest supplier statement'],title:'at',sort:'at',sections:[
+    {icon:'📄',n:['الكشف','Statement'],f:{
+      who:{t:'person',n:['المورّد','Supplier'],req:1},at:{t:'date',n:['تاريخ الاستيراد','Imported on']},from:{t:'date',n:['أول حركة بالكشف','First move']},
+      open:{t:'money',n:['الرصيد المدوّر','Carried balance']},dr:{t:'money',n:['مجموع المدين','Total debit']},cr:{t:'money',n:['مجموع الدائن','Total credit']},bal:{t:'money',n:['رصيد آخر الكشف','Closing balance']},
+      ids:{t:'long',n:['أرقام أسطر الكشف','Statement line ids'],wide:1}}}]},
   est:{g:'main',home:'#/building/estimates',icon:'📐',one:['بند تقديري','Estimate line'],title:'item',sort:'stage',find:['item','memo'],sections:[
     {icon:'📐',n:['البند','Line'],f:{
       stage:{t:'rec',of:'stage',n:['المرحلة','Stage'],req:1},

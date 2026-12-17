@@ -14,6 +14,7 @@ import './build.js';
 import './stmt.js';
 import './recon.js';
 import './daily.js';
+import './matui.js';
 import {startAuth,leave,brand,nameOf} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';
