@@ -70,7 +70,11 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
     return opt({prop:p,unit:v.unit,tenant:tn.id,status:v.status,start:v.start,end:v.end,rent,every:v.every,paid:v.paid,acct:A.get(v.acct)||'',deposit:mon(v.deposit,v.cur)})});
   /* الشخص: برقمه القديم أول، بعدين بالاسم */
   const PO=new Map(data.list('person').filter(r=>r.oid).map(r=>[r.oid,r.id])),pers=w=>{if(!w)return {};for(const o of w.oids||[]){const x=PO.get(o)||rowOid?.get(o);if(x)return {id:x}}return w.name?pid(w.name):{}};
-  one('docs','doc',v=>[v.tyName||v.type,v.who?.name].filter(Boolean).join(' · '),(v,o)=>{const p=pers(v.who);if(!p.id){o.bad=true;say(o,p.why||'iLinkNone',{x:v.who?.name||'—'})}return opt({country:v.cc,person:p.id,type:v.type,num:v.num,issue:v.issue,exp:v.exp,issuer:v.issuer,memo:[v.type==='other'?v.tyName:'',v.memo].filter(Boolean).join(' · ')})});
+  one('docs','doc',v=>[v.tyName||v.type,v.who?.name].filter(Boolean).join(' · '),(v,o)=>{let pr='',hold='';
+    /* صاحب الوثيقة ممكن يكون عقار (عقد إيجار لشقة)، وإذا ما انعرف بينكتب اسمه بالملاحظات بدل ما تنرفض */
+    if(v.who?.name){const w=norm(v.who.name),e=data.list('prop').find(r=>norm(r.name)===w)||[...S.rows].find(r=>r.k==='props'&&norm(r.v.name)===w);pr=e?(e.id&&!e.k?e.id:RM.get(e.v.oid)):''}
+    const p=pr?{}:pers(v.who);if(!pr&&!p.id)hold=v.who?.name||'';
+    return opt({country:v.cc,person:p.id,prop:pr,type:v.type,num:v.num,issue:v.issue,exp:v.exp,issuer:v.issuer,memo:[v.type==='other'?v.tyName:'',hold,v.memo].filter(Boolean).join(' · ')})});
   one('trips','trip',v=>v.name,v=>opt({country:v.cc||'AE',name:v.name,city:v.city,from:v.from||'2000-01-01',to:v.to,memo:v.memo}));
   /* سطور السفرات القديمة: على صندوق وهمي لكل عملة، رصيده بيبدأ بمجموعها وبيخلص صفر، ومؤرشف */
   {const L=S.rows.filter(r=>r.k==='tripl'),ET2=new Set(data.list('tx').map(x=>x.oid).filter(Boolean)),box=new Map(),sum=new Map();

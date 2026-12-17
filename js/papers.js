@@ -8,7 +8,7 @@ const days=d=>d?Math.round((Date.parse(d)-Date.parse(today()))/864e5):null;
 const mt=m=>m?.c?moneyText(m)+' '+m.c:'';
 const opt=(k,f,v)=>{const o=KINDS[k].sections[0].f[f].o.find(x=>x[0]===v);return o?pick(o[1]):''};
 /* ---- الوثيقة: تنبيه قبل 3 شهور، وأحمر قبل شهر ---- */
-KINDS.doc.name=r=>[opt('doc','type',r.type),titleOf('person',data.get('person',r.person))].filter(Boolean).join(' · ')||'?';
+KINDS.doc.name=r=>[opt('doc','type',r.type),r.person?titleOf('person',data.get('person',r.person)):r.prop?titleOf('prop',data.get('prop',r.prop)):''].filter(Boolean).join(' · ')||'?';
 KINDS.doc.badge=r=>{const n=days(r.exp);return [r.num,n==null?'':n<0?'⚪ '+t('dcGone'):n<=90?(n<=30?'🔴 ':'⏰ ')+t('dcLeft',{n}):''].filter(Boolean).join(' · ')};
 KINDS.doc.head=()=>{const n=data.list('doc').filter(r=>!r._arc&&days(r.exp)!=null&&days(r.exp)>=0&&days(r.exp)<=90).length;return n?`<p class="info warnbox">⏰ ${t('dcSoonN',{n})}</p>`:''};
 /* وثائق الشخص بصفحته */

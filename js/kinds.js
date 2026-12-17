@@ -167,7 +167,8 @@ export const KINDS={
   doc:{g:'main',home:'#/docs/papers',icon:'🪪',one:['وثيقة','Document'],title:'type',sort:'exp',asc:1,filter:'type',dates:'exp',find:['num','issuer','memo'],sections:[
     {icon:'🪪',n:['الوثيقة','Document'],f:{
       country:{t:'country',n:['الدولة','Country']},
-      person:{t:'person',n:['صاحب الوثيقة','Holder'],req:1},
+      person:{t:'person',n:['صاحب الوثيقة','Holder']},
+      prop:{t:'rec',of:'prop',n:['العقار (إذا الوثيقة لعقار)','Property (if it is for a property)']},
       type:{t:'select',n:['النوع','Type'],def:()=>'passport',o:[['passport',['🛂 جواز سفر','🛂 Passport']],['id',['🪪 هوية','🪪 ID card']],['res',['🏷️ إقامة','🏷️ Residence permit']],['drive',['🚘 رخصة سواقة','🚘 Driving licence']],['visa',['✈️ فيزا','✈️ Visa']],['birth',['👶 شهادة ميلاد','👶 Birth certificate']],['other',['📄 غير','📄 Other']]]},
       num:{t:'text',n:['الرقم','Number']},
       issue:{t:'date',n:['تاريخ الإصدار','Issued on']},
