@@ -7,9 +7,12 @@ import {esc,toast,ask,actions,norm} from './ui.js';
 const people=()=>data.list('person').filter(r=>!r._del&&!r._arc);
 export const noG=()=>people().filter(r=>!r.g);
 /* مجموعات نفس الاسم، إلا اللي انقال عنها «غيره» */
+/* ما بيكونوا نفس الشخص إذا اختلف الأب أو الميلاد أو الجنس، أو انقال «غيره» */
+const dif=(x,y)=>x&&y&&x!==y,yr=r=>r.dob?r.dob.slice(0,4):r.doby?String(r.doby):'';
+const may=(a,b)=>!dif(a.fa,b.fa)&&!dif(a.mo,b.mo)&&!dif(a.g,b.g)&&!dif(yr(a),yr(b))&&!(a.notDup||[]).includes(b.id)&&!(b.notDup||[]).includes(a.id);
 export function twins(){
   const M=new Map();for(const r of people()){const k=norm(r.name||'');if(k)(M.get(k)||M.set(k,[]).get(k)).push(r)}
-  return [...M.values()].filter(G=>G.length>1&&G.some(a=>G.some(b=>a!==b&&!(a.notDup||[]).includes(b.id)&&!(b.notDup||[]).includes(a.id))));
+  return [...M.values()].filter(G=>G.length>1).map(G=>G.filter(a=>G.some(b=>a!==b&&may(a,b)))).filter(G=>G.length>1);
 }
 const info=r=>[r.g==='m'?'♂':r.g==='f'?'♀':'',r.dob?dateText(r.dob):r.doby||'',r.fa?t('clFa',{x:titleOf('person',data.get('person',r.fa))}):'',r.phone||'',(r.roles||[]).includes('dead')?'🕊':'',r.oid?.startsWith('life:t:')?'🌳':''].filter(Boolean).join(' · ');
 /* الدمج: كل اللي بيأشّر على الثاني بيصير يأشّر على الأول، والفاضي بالأول بيتعبّى من الثاني، والثاني بينحذف */
