@@ -539,3 +539,5 @@ table.stmt td.num,table.stmt th.num{text-align:end;direction:ltr;white-space:now
 .acts.stk{position:sticky;top:var(--head,64px);z-index:6;background:var(--bg);padding:8px 0;margin:0 0 6px}
 @media print{.acts.stk{display:none!important}}
 .kpis.k>.main{background:var(--pri);color:#fff}.kpis.k>.main small{color:#ffffffcc}
+.shhd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,var(--pri),color-mix(in srgb,var(--pri) 55%,#000));color:#fff;margin-bottom:10px}.shhd b{font-size:1.25rem;display:block}.shhd small,.shhd .mut{color:#ffffffcc;margin:0}
+.shtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.shal>div{padding:6px 10px;border-radius:8px;background:color-mix(in srgb,orange 15%,var(--card));margin:4px 0}.shal>.bad{background:color-mix(in srgb,red 15%,var(--card))}.warnc{color:#b45309;font-weight:700}

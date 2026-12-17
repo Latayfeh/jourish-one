@@ -1,0 +1,79 @@
+/* المحل التجاري: شاشة وحدة بتبويبات، نفس ترتيب الموقع القديم وحسابه. حسابات المحل منفصلة عن الحسابات الشخصية */
+import {KINDS,today} from './kinds.js';
+import * as data from './data.js';
+import {moneyText,dateText} from './fields.js';
+import {t,pick} from './i18n.js';
+import {esc,actions} from './ui.js';
+import {me} from './vault.js';
+
+const live=k=>data.list(k).filter(r=>!r._del&&!r._arc);
+const NOPL=['dep','jrep'];
+const F=()=>KINDS.shop.sections[0].f;
+const cur=()=>live('sbox').find(b=>b.open?.c)?.open.c||live('shop').find(x=>x.amount?.c)?.amount.c||'AED';
+const mm=n=>moneyText({n:Math.round(n),c:cur()});
+const N=n=>`<td class="num ${n<0?'neg':''}" dir="ltr">${n?esc(mm(n)):''}</td>`;
+const cat=(k,c)=>{if(!c)return '—';const o=F()[k==='in'?'cin':'cout'].o.find(o=>o[0]===c);return o?pick(o[1]):c};
+const kname=v=>{const o=F().type.o.find(o=>o[0]===v);return o?pick(o[1]):v};
+const yr=d=>(d||'').slice(0,4);
+const box=id=>data.get('sbox',id)?.name||'—';
+const days=d=>d?Math.round((new Date(d)-new Date(today()))/864e5):null;
+
+/* نفس حساب القديم: أسطر كشف البنك بتزيد البنك وبتنقّص الكاش، تثبيت الرصيد آخر اليوم، حركات أمريكا برا الأرقام */
+export function calc(){const bx=live('sbox'),cash=bx.find(b=>b.kind==='cash')?.id,bank=bx.find(b=>b.kind==='bank')?.id,usa=bx.find(b=>b.kind==='usa')?.id,rcv=bx.find(b=>b.kind==='rcv')?.id;
+  const ev=live('shop').map((x,i)=>({x,d:x.date||'',o:x.type==='set'?2:x.type==='bkin'||x.type==='bkout'?1:0,i})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.o-b.o||a.i-b.i);
+  const bal={},Y={},mb={},sets=[],y=k=>Y[k]||(Y[k]={in:{},out:{},inT:0,outT:0,np:0});for(const b of bx)bal[b.id]=0;
+  for(const {x,d} of ev){const a=x.amount?.n||0,ad=(id,v)=>{if(id)bal[id]=(bal[id]||0)+v};
+   if(x.type==='bkin'||x.type==='bkout'){const v=x.type==='bkin'?a:-a;ad(bank,v);ad(cash,-v);mb[d.slice(0,7)]=bal[bank];continue}
+   if(x.us&&(x.type==='in'||x.type==='out')){ad(x.box,x.type==='in'?a:-a);continue}
+   const Yy=y(yr(d));
+   if(x.type==='in'){ad(x.box,a);Yy.in[x.cin||'']=(Yy.in[x.cin||'']||0)+a;Yy.inT+=a}
+   else if(x.type==='out'||x.type==='sal'){ad(x.box,-a);const c=x.type==='sal'?'sal':x.cout||'';Yy.out[c]=(Yy.out[c]||0)+a;if(NOPL.includes(c))Yy.np+=a;else Yy.outT+=a}
+   else if(x.type==='tr'){ad(x.box,-a);ad(x.to,a)}else if(x.type==='cap')ad(x.box,a);else if(x.type==='draw')ad(x.box,-a);
+   else if(x.type==='set'){const b0=bal[x.box]||0;sets.push({x,b0,df:a-b0});bal[x.box]=a}
+   if(x.box===bank||x.to===bank)mb[d.slice(0,7)]=bal[bank]}
+  const inT=Object.values(Y).reduce((s,v)=>s+v.inT,0),outT=Object.values(Y).reduce((s,v)=>s+v.outT,0);
+  return {bal,Y,mb,sets,cash,bank,usa,rcv,inT,outT}}
+
+let T='sum',YS='',BV='lines';
+actions.shTab=v=>{T=v;data.redraw()};actions.shY=v=>{YS=v;data.redraw()};actions.shBv=v=>{BV=v;data.redraw()};
+const TABS=[['sum','🏠','shTSum'],['bank','🏦','shTBank'],['out','💸','shTOut'],['in','💰','shTIn'],['cont','🚢','shTCont'],['cars','🚗','shTCars'],['emp','👷','shTEmp'],['pt','🤝','shTPt'],['usa','🌎','shTUsa'],['rep','📑','shTRep']];
+const years=()=>[...new Set(live('shop').map(x=>yr(x.date)).filter(Boolean))].sort().reverse();
+const ysel=(all)=>{const Y=years(),c=YS||(all?'':Y[0]||'');return `<div class="seg">${[...(all?[['',t('shAll')]]:[]),...Y.map(y=>[y,y])].map(([v,l])=>`<button data-act="shY" data-v="${v}" aria-pressed="${c===v}">${l}</button>`).join('')}</div>`};
+const cy=all=>YS||(all?'':years()[0]||'');
+const txTable=L=>L.length?`<div class="tw"><table class="stmt"><thead><tr><th>${t('shDt')}</th><th>${t('shKind')}</th><th>${t('shDesc')}</th><th>${t('shBox')}</th><th class="num">${t('shAmt')}</th></tr></thead><tbody>${L.map(x=>`<tr><td><a href="${KINDS.shop.home}/${esc(x.id)}">${esc(x.date?dateText(x.date):'')}</a></td><td>${esc(x.type==='in'?cat('in',x.cin):x.type==='out'?cat('out',x.cout):kname(x.type))}</td><td>${esc([x.memo,x.party,x.cont].filter(Boolean).join(' · '))}</td><td>${esc(x.box?box(x.box):'')}${x.to?' → '+esc(box(x.to)):''}</td>${N((x.type==='out'||x.type==='sal'||x.type==='draw'||x.type==='bkout'?-1:1)*(x.amount?.n||0))}</tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`;
+const sec=(h,b)=>`<section class="panel"><h3>${h}</h3>${b}</section>`;
+
+function kpis(C){const b=C.bal,it=[[`📍 ${t('shUae')}`,(b[C.cash]||0)+(b[C.bank]||0),1],...live('sbox').filter(x=>x.kind==='bank'||x.kind==='cash'||(x.kind!=='usa'&&Math.abs(b[x.id]||0)>0)).map(x=>[`${pick(KINDS.sbox.sections[0].f.kind.o.find(o=>o[0]===x.kind)?.[1]||['',''] ).split(' ')[0]} ${x.name}`,b[x.id]||0,0,x.id]),...live('sbox').filter(x=>x.kind==='usa').map(x=>[`🌎 ${x.name}`,b[x.id]||0,0,x.id])];
+  return `<div class="k kpis">${it.map(([l,v,m,id])=>`<a ${m?'class="main"':''} href="${id?KINDS.sbox.home+'/'+esc(id):'#/shop/main'}"><small>${esc(l)}</small><b dir="ltr" class="${v<0&&!m?'neg':''}">${esc(mm(v))}</b></a>`).join('')}</div>`}
+
+const R={};
+R.sum=C=>{const E=live('semp').filter(e=>!e.to),al=[];for(const e of E)for(const [k,l] of [['iq','shIq'],['pp','shPp']]){const n=days(e[k]);if(n!==null&&n<=30)al.push(`<div class="${n<0?'bad':''}">👷 ${t(l)} ${esc(e.name)}: ${n<0?t('shExpired',{n:-n}):t('shExpires',{n})}</div>`)}
+  const cl=C.sets[0],Y=Object.keys(C.Y).sort();
+  return (al.length?`<section class="panel shal">${al.join('')}</section>`:'')+
+   (cl?sec(`📌 ${t('shClose')} (${esc(dateText(cl.x.date))})`,`<div class="k kpis"><div><small>${t('shCl1')}</small><b dir="ltr">${esc(mm(cl.x.amount?.n||0))}</b></div><div><small>${t('shCl2')}</small><b dir="ltr">${esc(mm(cl.b0))}</b></div><div><small>${t('shCl3')}</small><b dir="ltr" class="${cl.df<0?'neg':''}">${esc(mm(cl.df))}</b></div></div><p class="mut">${esc(box(cl.x.box))}: ${esc(mm(cl.x.amount?.n||0))} ← ${esc(mm(C.bal[cl.x.box]||0))}</p>`):'')+
+   sec(`📊 ${t('shYearTbl')}`,Y.length?`<div class="tw"><table class="stmt"><thead><tr><th>${t('shYear')}</th><th class="num">${t('shIn')}</th><th class="num">${t('shOut')}</th><th class="num">${t('shDiff')}</th><th class="num">${t('shNp')}</th></tr></thead><tbody>${Y.map(y=>{const x=C.Y[y];return `<tr><td>${y}${cl&&y>yr(cl.x.date)?` <span class="badge">${t('shAfter')}</span>`:''}</td>${N(x.inT)}${N(x.outT)}${N(x.inT-x.outT)}${N(x.np)}</tr>`}).join('')}</tbody><tfoot><tr><td></td>${N(C.inT)}${N(C.outT)}${N(C.inT-C.outT)}<td></td></tr></tfoot></table></div><p class="mut">${t('shNotProfit')}</p>`:`<p class="none">${t('noneYet')}</p>`)};
+R.bank=C=>{const y=cy(0),L=live('shop').filter(x=>(x.type==='bkin'||x.type==='bkout'||x.box===C.bank||x.to===C.bank)&&yr(x.date)===y).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),M=Object.keys(C.mb).filter(m=>m.startsWith(y)).sort().reverse();
+  return `<div class="k kpis"><a class="main" href="${C.bank?KINDS.sbox.home+'/'+esc(C.bank):'#'}"><small>🏦 ${esc(box(C.bank))}</small><b dir="ltr">${esc(mm(C.bal[C.bank]||0))}</b></a><div><small>${t('shBkLines')}</small><b>${live('shop').filter(x=>x.type==='bkin'||x.type==='bkout').length}</b></div></div>
+   <div class="row start">${ysel(0)}<span class="seg">${[['lines',t('shBvL')],['rec',t('shBvR')]].map(([v,l])=>`<button data-act="shBv" data-v="${v}" aria-pressed="${BV===v}">${l}</button>`).join('')}</span></div>
+   ${BV==='rec'?sec(`📅 ${t('shBvR')}`,`<table class="stmt"><thead><tr><th>${t('shMonth')}</th><th class="num">${t('shBal')}</th></tr></thead><tbody>${M.map(m=>`<tr><td>${m}</td>${N(C.mb[m])}</tr>`).join('')}</tbody></table>`):sec(`🏦 ${y}`,txTable(L))}`};
+const listTab=k=>C=>{const y=cy(1),L=live('shop').filter(x=>!x.us&&(k==='out'?x.type==='out'||x.type==='sal':x.type==='in')&&(!y||yr(x.date)===y)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),S={};
+  for(const x of L){const c=k==='out'?(x.type==='sal'?'sal':x.cout||''):x.cin||'';S[c]=(S[c]||0)+(x.amount?.n||0)}const tot=Object.values(S).reduce((a,b)=>a+b,0);
+  return `${ysel(1)}${sec(`${k==='out'?'💸':'💰'} ${t('shByCat')}`,`<table class="stmt"><tbody>${Object.entries(S).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<tr><td>${esc(c==='sal'?t('shSal'):cat(k,c))}${NOPL.includes(c)?` <span class="badge">${t('shNpShort')}</span>`:''}</td>${N(n)}</tr>`).join('')}</tbody><tfoot><tr><td></td>${N(tot)}</tr></tfoot></table>`)}${sec(`📋 ${L.length}`,txTable(L.slice(0,400)))}`};
+R.out=listTab('out');R.in=listTab('in');
+R.cont=()=>{const S=live('shop'),Cr=live('scar'),L=live('scont').map(c=>{const cars=Cr.filter(x=>x.cont===c.code);return {c,n:cars.length,cost:cars.reduce((a,x)=>a+(x.cost?.n||0),0),sales:S.filter(x=>x.type==='in'&&x.cont===c.code).reduce((a,x)=>a+(x.amount?.n||0),0),cexp:S.filter(x=>x.type==='out'&&x.cont===c.code).reduce((a,x)=>a+(x.amount?.n||0),0)}});
+  return sec(`🚢 ${t('shTCont')} (${L.length})`,L.length?`<div class="tw"><table class="stmt"><thead><tr><th>${t('shCode')}</th><th>${t('shDate')}</th><th class="num">${t('shTCars')}</th><th class="num">${t('shCost')}</th><th class="num">${t('shCexp')}</th><th class="num">${t('shSales')}</th></tr></thead><tbody>${L.map(x=>`<tr><td><a href="${KINDS.scont.home}/${esc(x.c.id)}">${esc(x.c.code)}</a> ${esc(x.c.name||'')}</td><td>${esc(x.c.d?dateText(x.c.d):'')}</td><td class="num">${x.n}</td>${N(x.cost)}${N(x.cexp)}${N(x.sales)}</tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`)};
+R.cars=()=>{const L=live('scar');return sec(`🚗 ${t('shTCars')} (${L.length})`,L.length?`<div class="tw"><table class="stmt"><thead><tr><th>#</th><th>Lot</th><th>${t('shCar')}</th><th>${t('shTCont')}</th><th class="num">$</th><th class="num">${t('shCost')}</th><th>${t('shStatus')}</th><th class="num">${t('shSale')}</th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.no||'')}</td><td>${esc(c.lot||'')}</td><td><a href="${KINDS.scar.home}/${esc(c.id)}">${esc(c.name)}</a> ${esc(c.yr&&!String(c.name).includes(c.yr)?c.yr:'')}</td><td>${esc(c.cont||'')}</td><td class="num">${esc(c.usd||'')}</td>${N(c.cost?.n||0)}<td>${esc(c.st||'')}</td>${N(c.sold?.n||0)}</tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`)};
+R.emp=()=>{const S=live('shop'),L=live('semp'),paid=e=>S.filter(x=>x.emp===e.id).reduce((a,x)=>a+(x.amount?.n||0),0),dc=d=>{const n=days(d);return n===null?'':n<0?'neg':n<=30?'warnc':''};
+  return sec(`👷 ${t('shTEmp')} (${L.length})`,L.length?`<div class="tw"><table class="stmt"><thead><tr><th>${t('shName')}</th><th>${t('shJob')}</th><th>${t('shNat')}</th><th class="num">${t('shSalary')}</th><th>${t('shFromTo')}</th><th>${t('shIq')}</th><th>${t('shPp')}</th><th class="num">${t('shPaid')}</th></tr></thead><tbody>${L.map(e=>`<tr><td><a href="${KINDS.semp.home}/${esc(e.id)}">${esc(e.name)}</a></td><td>${esc(e.job||'')}</td><td>${esc(e.nat||'')}</td>${N(e.sal?.n||0)}<td>${esc([e.from,e.to].filter(Boolean).map(dateText).join(' – '))}</td><td class="${dc(e.iq)}">${esc(e.iq?dateText(e.iq):'')}</td><td class="${dc(e.pp)}">${esc(e.pp?dateText(e.pp):'')}</td>${N(paid(e))}</tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`)};
+R.pt=C=>{const S=live('shop'),L=live('spart'),sum=(id,k)=>S.filter(x=>x.type===k&&x.pt===id).reduce((a,x)=>a+(x.amount?.n||0),0);
+  return sec(`🤝 ${t('shTPt')}`,L.length?`<div class="tw"><table class="stmt"><thead><tr><th>${t('shName')}</th><th>${t('shWhere')}</th><th class="num">%</th><th class="num">${t('shCapPaid')}</th><th class="num">${t('shDraws')}</th><th class="num">${t('shDebt')}</th><th class="num">${t('shCapAcc')}</th></tr></thead><tbody>${L.map(p=>`<tr><td><a href="${KINDS.spart.home}/${esc(p.id)}">${esc(p.name)}</a></td><td>${esc(p.loc||'')}</td><td class="num">${esc(p.share||'')}</td>${N(sum(p.id,'cap'))}${N(sum(p.id,'draw'))}${N(p.debt?.n||0)}${N(p.box?C.bal[p.box]||0:0)}</tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`)};
+R.usa=C=>{const L=live('shop').filter(x=>x.us).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),S={};for(const x of L){const k=x.type+'|'+(x.type==='in'?x.cin:x.cout);S[k]=(S[k]||0)+(x.type==='in'?1:-1)*(x.amount?.n||0)}
+  return `<div class="k kpis">${live('sbox').filter(b=>b.kind==='usa').map(b=>`<a class="main" href="${KINDS.sbox.home}/${esc(b.id)}"><small>🌎 ${esc(b.name)}</small><b dir="ltr">${esc(mm(C.bal[b.id]||0))}</b></a>`).join('')}</div>${sec(`🌎 ${t('shByCat')}`,`<table class="stmt"><tbody>${Object.entries(S).map(([k,n])=>{const [ty,c]=k.split('|');return `<tr><td>${esc(cat(ty,c))}</td>${N(n)}</tr>`}).join('')}</tbody></table>`)}${sec(`📋 ${L.length}`,txTable(L))}<p class="mut">${t('shUsaLater')}</p>`};
+
+export function shopMain(rep){const C=calc(),bx=live('sbox');
+  if(!bx.length&&!live('shop').length)return `<p class="info">🔒 ${t('shSep')}</p><p class="none">${t('noneYet')}</p>`;
+  const q=[['out','💸'],['in','💰'],['sal','👷'],['tr','🔁'],['cap','🤝']].map(([v,i])=>`<a class="btn ${v==='out'||v==='in'?'p':''}" href="${KINDS.shop.home}/new/type:${v}">＋ ${i} ${esc(kname(v).replace(/^\S+\s/,''))}</a>`).join('');
+  return `<div class="shhd np"><div><b>🏪 ${esc(me()?.name||'')}</b><small>${live('shop').length} ${t('shMoves')} · ${live('shop').filter(x=>x.type==='bkin'||x.type==='bkout').length} ${t('shBkLines')}</small></div><p class="mut">🔒 ${t('shSep')}</p></div>
+   <div class="row start np">${q}</div>
+   <div class="seg shtabs np">${TABS.map(([k,i,l])=>`<button data-act="shTab" data-v="${k}" aria-pressed="${T===k}">${i} ${t(l)}</button>`).join('')}</div>
+   ${kpis(C)}<div id="shbody">${T==='rep'?rep():R[T](C)}</div>`}
