@@ -581,3 +581,5 @@ table.stmt tfoot td,table.stmt tr.tot td{font-weight:800;border-top:2px solid va
  .banner{padding:10px 12px;border-radius:14px}.banner .ic{width:44px;height:44px;font-size:1.4rem}.banner h1{font-size:1.2rem}
  .gtabs{padding:4px;margin-bottom:10px}.gtabs a{padding:5px 10px;font-size:.82rem}
 }
+
+.qbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;flex-basis:100%}.qbtns .btn{padding:6px 12px;min-height:0}

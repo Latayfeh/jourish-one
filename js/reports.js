@@ -7,7 +7,8 @@ import {esc,actions,changes} from './ui.js';
 import {effect,balances,personBal,totals} from './money.js';
 import {fullRows} from './stmt.js';
 import {me} from './vault.js';
-const R={k:'',from:'',to:'',acct:'',pid:'',yr:String(new Date().getFullYear()),sig:localStorage.getItem('j1.rsig')!=='0',sig2:localStorage.getItem('j1.rsig2')==='1'};
+import {matLedger} from './matui.js';
+const R={sup:'',stg:'',k:'',from:'',to:'',acct:'',pid:'',yr:String(new Date().getFullYear()),sig:localStorage.getItem('j1.rsig')!=='0',sig2:localStorage.getItem('j1.rsig2')==='1'};
 /* [مفتاح، رمز، اسم، وصف، فيه فترة؟] */
 const LIST=()=>[
  ['📒',t('rgMoney'),[['period','📅',t('rpPeriod'),t('rdPeriod'),1],['acct','🧾',t('rpAcct'),t('rdAcct'),1],['items','🗂️',t('rpItems'),t('rdItems'),0]]],
@@ -61,19 +62,40 @@ function party(){
   return K(Object.entries(T).flatMap(([c,y])=>[[t('rpBal')+' · '+c,m(y.give-y.take,c),y.give-y.take<0?'neg':'pos'],[t('stGive')+' · '+c,m(y.give,c)],[t('stTake')+' · '+c,m(y.take,c)]]))+
    tbl([t('rpDate'),t('rpMemo'),t('stGive'),t('stTake'),t('rpBal')],L.map(r=>{const c=r.x.amount.c,n=r.x.amount.n;return `<tr><td>${esc(dateText(r.x.date))}</td><td>${esc(r.x.memo||r.src||'')}${r.kind==='via'?' <i>('+esc(t('viaTitle'))+')</i>':''}</td>${N(r.kind==='give'?n:0,c,'pos')}${N(r.kind==='take'?n:0,c,'neg')}<td class="n">${r.kind==='via'?'':esc(m(r.bal,c))}</td></tr>`}));
 }
+/* البناء: لكل معلم/مورّد شو إله (اتفاق + فواتير مواد) وشو وصله (دفعات)، والباقي. بفلتر شخص/مرحلة/فترة */
+const C0='ILS',stOk=s=>!R.stg||s===R.stg;
+function ledger(pid){const E=[],hasMat=live('mat').some(r=>r.who===pid);
+  for(const d of live('deal'))if(d.who===pid&&stOk(d.stage)){const v=Math.round(((+d.qA||+d.qE||0)*(+d.pA||+d.pE||0))*100);if(v)E.push({date:'',desc:'🤝 '+(d.name||''),own:v,paid:0,href:KINDS.deal.home+'/'+d.id})}
+  if(hasMat&&!R.stg){const M=matLedger(pid);if(M.open)E.push({date:M.open.date,desc:'📦 '+t('rbOpen'),own:M.open.n,paid:0,open:1});
+    for(const r of M.rows){const n=r.amount?.n||0,ty=r.ty;E.push({date:r.date||'',desc:(ty==='inv'?'🧾 ':ty==='ret'?'↩️ ':'💵 ')+(r.inv||'')+(r.memo?' · '+r.memo:''),own:ty==='inv'?n:ty==='ret'?-n:0,paid:ty==='rcv'||ty==='pay'?n:0,href:KINDS.mat.home+'/'+r.id})}}
+  else if(hasMat)for(const r of live('mat'))if(r.who===pid&&stOk(r.stage)){const n=r.amount?.n||0;E.push({date:r.date||'',desc:'🧾 '+(r.inv||''),own:r.ty==='inv'?n:r.ty==='ret'?-n:0,paid:r.ty==='rcv'||r.ty==='pay'?n:0,href:KINDS.mat.home+'/'+r.id})}
+  for(const x of live('cost'))if(x.who===pid&&x.amount&&stOk(x.stage))E.push({date:x.date||'',desc:'💵 '+(x.item||x.memo||''),own:0,paid:hasMat?0:x.amount.n,book:hasMat?x.amount.n:0,href:KINDS.cost.home+'/'+x.id});
+  return E.sort((a,b)=>a.date.localeCompare(b.date))}
+function sumL(E){const pre=E.filter(e=>R.from&&e.date&&e.date<R.from),inn=E.filter(e=>!(R.from&&e.date&&e.date<R.from)&&(!R.to||!e.date||e.date<=R.to)),S=(L,f)=>L.reduce((a,e)=>a+(e[f]||0),0);
+  return {start:S(pre,'own')-S(pre,'paid'),inn,own:S(inn,'own'),paid:S(inn,'paid'),book:S(inn,'book')}}
+export const buildPeople=()=>{const ids=new Set([...live('cost'),...live('deal'),...live('mat')].map(r=>r.who).filter(Boolean));return [...ids].map(id=>data.get('person',id)).filter(p=>p&&!p._del).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)))};
 function build(){
-  const S=live('stage').sort((a,b)=>(a.from||'').localeCompare(b.from||'')),C=live('cost').filter(x=>x.amount&&inRange(x.date||'')),G={};
+  if(R.sup){const E=ledger(R.sup),T=sumL(E),bal=T.start+T.own-T.paid;let run=T.start;
+    const rows=T.inn.map(e=>{run+=(e.own||0)-(e.paid||0);return `<tr class="${e.open?'tot':''}"><td>${e.date?esc(dateText(e.date)):''}</td><td>${e.href?`<a href="${e.href}">${esc(e.desc)}</a>`:esc(e.desc)}</td>${N(e.own>0?e.own:0,C0)}${N(e.paid||(e.own<0?-e.own:0),C0)}<td class="n">${e.book?esc(m(e.book,C0)):''}</td><td class="n"><b>${esc(m(run,C0))}</b></td></tr>`});
+    if(T.start)rows.unshift(`<tr class="tot"><td>${R.from?esc(dateText(R.from)):''}</td><td>${t('rbPrev')}</td><td></td><td></td><td></td><td class="n"><b>${esc(m(T.start,C0))}</b></td></tr>`);
+    return K([...(T.start?[[t('rbPrev'),m(T.start,C0)]]:[]),[T.start||R.to?t('rbOwnP'):t('rbOwn'),m(T.own,C0)],[T.start||R.to?t('rbPaidP'):t('rbPaid'),m(T.paid,C0),'pos'],[bal>=0?t('rbDue'):t('rbOver'),m(Math.abs(bal),C0),bal>0?'neg':'pos']])+
+     (T.book?`<p class="mut">${t('rbBookNote',{x:m(T.book,C0)})}</p>`:'')+
+     tbl([t('rpDate'),t('rpMemo'),t('rbOwn'),t('rbPaid'),t('rbBook'),t('rpBal')],rows,`<tr><td colspan="2">${t('rpTot')}</td>${N(T.own,C0)}${N(T.paid,C0)}<td class="n">${T.book?esc(m(T.book,C0)):''}</td><td class="n">${esc(m(bal,C0))}</td></tr>`)}
+  const P=buildPeople().map(p=>{const T=sumL(ledger(p.id));return {p,own:T.start+T.own,paid:T.paid,bal:T.start+T.own-T.paid}}).filter(x=>x.own||x.paid),S=f=>P.reduce((a,x)=>a+x[f],0);
+  const S0=live('stage').sort((a,b)=>(a.from||'').localeCompare(b.from||'')),C=live('cost').filter(x=>x.amount&&inRange(x.date||'')&&stOk(x.stage)),G={};
   for(const x of C){const c=x.amount.c,g=G[c]||(G[c]=new Map());g.set(x.stage||'',(g.get(x.stage||'')||0)+x.amount.n)}
-  return Object.entries(G).map(([c,g])=>{const tot=[...g.values()].reduce((a,b)=>a+b,0),rows=[...S.map(s=>[s.id,s]),['',null]].filter(([id])=>g.get(id)).map(([id,s])=>`<tr><td>${esc(s?s.name||'?':t('rpNoItem'))}</td>${N(g.get(id),c)}<td class="n">${Math.round(g.get(id)/tot*100)}%</td><td style="width:30%"><div class="bar"><i style="width:${Math.round(g.get(id)/tot*100)}%"></i></div></td></tr>`);
-    return K([[t('rpTot')+' · '+c,m(tot,c)],[t('rpStages'),String(rows.length)]])+tbl([t('rpStage'),t('rpAmt'),'%',''],rows,`<tr><td>${t('rpTot')}</td>${N(tot,c)}<td></td><td></td></tr>`)}).join('')||`<p>${t('rpNone')}</p>`;
-}
+  return K([[t('rbOwn'),m(S('own'),C0)],[t('rbPaid'),m(S('paid'),C0),'pos'],[t('rbDue'),m(S('bal'),C0),'neg']])+
+   `<h2>👷 ${t('rbPeople')}</h2>`+tbl([t('rpPerson'),t('rbOwn'),t('rbPaid'),t('rbDue')],P.sort((a,b)=>b.bal-a.bal).map(x=>`<tr><td><a href="javascript:void 0" data-act="rbSup" data-v="${esc(x.p.id)}">${esc(titleOf('person',x.p))}</a></td>${N(x.own,C0)}${N(x.paid,C0,'pos')}${N(x.bal,C0,x.bal>0?'neg':'pos')}</tr>`),`<tr><td>${t('rpTot')}</td>${N(S('own'),C0)}${N(S('paid'),C0)}${N(S('bal'),C0)}</tr>`)+
+   Object.entries(G).map(([c,g])=>{const tot=[...g.values()].reduce((a,b)=>a+b,0),rows=[...S0.map(s=>[s.id,s]),['',null]].filter(([id])=>g.get(id)).map(([id,s])=>`<tr><td>${esc(s?s.name||'?':t('rpNoItem'))}</td>${N(g.get(id),c)}<td class="n">${Math.round(g.get(id)/tot*100)}%</td></tr>`);
+    return `<h2>🧱 ${t('rbByStage')} · ${c}</h2>`+tbl([t('rpStage'),t('rpAmt'),'%'],rows,`<tr><td>${t('rpTot')}</td>${N(tot,c)}<td></td></tr>`)}).join('')}
 const BODY={period,acct,items,banks,people,ppl,party,build};
 function opts(x){
   const A=live('acct').filter(a=>!a._arc).sort((a,b)=>(a.name||'').localeCompare(b.name||'')),P=live('person').filter(p=>!p._arc&&(p.roles?.some(r=>r!=='fam')||personBal(p.id).length)).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)));
   const yrs=[...new Set(live('tx').map(x=>x.date?.slice(0,4)).filter(Boolean))].sort().reverse();
   return `<div class="row wrap">${R.k==='acct'?`<label class="fld"><span>${t('rpPickAcct')}</span><select data-change="rpAcct"><option value="">—</option>${A.map(a=>`<option value="${esc(a.id)}" ${a.id===R.acct?'selected':''}>${esc(KINDS.acct.name?.(a)||a.name)} · ${esc(a.coin||'')}</option>`).join('')}</select></label>`:''}
+   ${R.k==='build'?`<label class="fld"><span>${t('rbPick')}</span><select data-change="rbSup"><option value="">${t('rbAllP')}</option>${buildPeople().map(p=>`<option value="${esc(p.id)}" ${p.id===R.sup?'selected':''}>${esc(titleOf('person',p))}</option>`).join('')}</select></label><label class="fld"><span>${t('rpStage')}</span><select data-change="rbStg"><option value="">${t('rbAllS')}</option>${live('stage').sort((a,b)=>(a.from||'').localeCompare(b.from||'')).map(s=>`<option value="${esc(s.id)}" ${s.id===R.stg?'selected':''}>${esc(s.name||'?')}</option>`).join('')}</select></label>`:''}
    ${R.k==='party'?`<label class="fld"><span>${t('rpPickP')}</span><select data-change="rpPid"><option value="">—</option>${P.map(p=>`<option value="${esc(p.id)}" ${p.id===R.pid?'selected':''}>${esc(titleOf('person',p))}</option>`).join('')}</select></label>`:''}
-   ${x[4]?`<label class="fld"><span>${t('rpFrom')}</span><input type="date" value="${esc(R.from)}" data-change="rpFrom"></label><label class="fld"><span>${t('rpTo')}</span><input type="date" value="${esc(R.to)}" data-change="rpTo"></label>${[['m',t('rpThisM')],['pm',t('rpLastM')],['y',t('rpThisY')],['',t('totAll')]].map(([v,n])=>`<button class="btn sm" data-act="rpQuick" data-v="${v}">${esc(n)}</button>`).join('')}`:''}
+   ${x[4]?`<label class="fld"><span>${t('rpFrom')}</span><input type="date" value="${esc(R.from)}" data-change="rpFrom"></label><label class="fld"><span>${t('rpTo')}</span><input type="date" value="${esc(R.to)}" data-change="rpTo"></label><span class="qbtns">${[['m',t('rpThisM')],['pm',t('rpLastM')],['y',t('rpThisY')],['',t('totAll')]].map(([v,n])=>`<button class="btn sm" data-act="rpQuick" data-v="${v}">${esc(n)}</button>`).join('')}</span>`:''}
    ${R.k==='items'?yrs.map(y=>`<button class="btn sm ${y===R.yr?'p':''}" data-act="rpYr" data-v="${y}">${y}</button>`).join(''):''}</div>
    <div class="row wrap"><label class="chk"><input type="checkbox" data-change="rpSig" ${R.sig?'checked':''}> ✍️ ${t('rpSig')}</label><label class="chk"><input type="checkbox" data-change="rpSig2" ${R.sig2?'checked':''}> ✍️ ${t('rpSig2')}</label>
    <button class="btn p" data-act="rpPrint">🖨 ${t('rpPrintPdf')}</button><button class="btn" data-act="rpCsv">⬇ Excel</button><button class="btn" data-act="rpK" data-v="">↩ ${t('rpAll')}</button></div>`;
@@ -81,7 +103,7 @@ function opts(x){
 export function reportsBody(){
   const x=cur();
   if(!x)return LIST().map(([i,n,L])=>`<section class="panel"><h2>${i} ${esc(n)}</h2><div class="rcards">${L.map(([k,ic,nm,ds])=>`<button class="rcard" data-act="rpK" data-v="${k}"><i>${ic}</i><b>${esc(nm)}</b><small>${esc(ds)}</small></button>`).join('')}</div></section>`).join('');
-  const sub=[R.k==='acct'&&data.get('acct',R.acct)?.name,R.k==='party'&&R.pid&&titleOf('person',data.get('person',R.pid)),R.k==='items'&&R.yr,x[4]&&(R.from||R.to)?`${R.from?dateText(R.from):'…'} – ${R.to?dateText(R.to):'…'}`:x[4]?t('totAll'):''].filter(Boolean).join(' · ');
+  const sub=[R.k==='acct'&&data.get('acct',R.acct)?.name,R.k==='party'&&R.pid&&titleOf('person',data.get('person',R.pid)),R.k==='items'&&R.yr,R.k==='build'&&R.sup&&titleOf('person',data.get('person',R.sup)),R.k==='build'&&R.stg&&data.get('stage',R.stg)?.name,x[4]&&(R.from||R.to)?`${R.from?dateText(R.from):'…'} – ${R.to?dateText(R.to):'…'}`:x[4]?t('totAll'):''].filter(Boolean).join(' · ');
   const d=new Date(),now=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
   return `<section class="panel np">${opts(x)}</section>
   <article class="paper" id="paper" data-title="${esc(x[2])}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${x[1]} ${esc(x[2])}</b></div><div>${esc(sub)}</div></div><div>${t('rpPrinted')}: ${now}</div></div>
@@ -98,6 +120,9 @@ actions.rpCsv=()=>{const p=document.getElementById('paper');if(!p)return;const L
 changes.rpFrom=i=>{R.from=i.value;data.redraw()};
 changes.rpTo=i=>{R.to=i.value;data.redraw()};
 changes.rpAcct=i=>{R.acct=i.value;data.redraw()};
+actions.rbSup=v=>{R.sup=v;data.redraw();scrollTo(0,0)};
+changes.rbSup=i=>{R.sup=i.value;data.redraw()};
+changes.rbStg=i=>{R.stg=i.value;data.redraw()};
 changes.rpPid=i=>{R.pid=i.value;data.redraw()};
 changes.rpSig=i=>{R.sig=i.checked;localStorage.setItem('j1.rsig',R.sig?'1':'0');data.redraw()};
 changes.rpSig2=i=>{R.sig2=i.checked;localStorage.setItem('j1.rsig2',R.sig2?'1':'0');data.redraw()};
