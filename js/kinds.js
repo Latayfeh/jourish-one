@@ -101,6 +101,7 @@ export const KINDS={
       car:{t:'rec',of:'car',n:['السيارة (اختياري)','Car (optional)'],when:v=>v.type==='out'},
       trip:{t:'rec',of:'trip',n:['السفرة (اختياري)','Trip (optional)'],when:v=>v.type==='out'||v.type==='in'||v.type==='ppl'},
       who:{t:'person',n:['لمين أو من مين؟ (اختياري)','Paid to / received from (optional)'],when:v=>v.type==='out'||v.type==='in'},
+      recur:{t:'rec',of:'recur',n:['من الدفعات المتكررة','From recurring payment']},
       memo:{t:'long',n:['البيان','Description'],ar:1,wide:1}}},
     {icon:'📎',n:['الفاتورة والمرفقات','Invoice & attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   dep:{g:'main',home:'#/accounts/deposits',icon:'📈',one:['وديعة','Deposit'],title:'bank',sort:'end',asc:1,filter:'pay',dates:'end',find:['bank','no','memo'],sections:[
@@ -257,6 +258,19 @@ export const KINDS={
       price:{t:'number',n:['سعر السهم الحالي','Current share price'],req:1},
       coin:{t:'coin',n:['العملة','Currency'],req:1,def:()=>'AED'},
       date:{t:'date',n:['تاريخ الشراء أو الاكتتاب','Bought on']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  recur:{g:'main',home:'#/daily/recurring',icon:'🔁',one:['دفعة متكررة','Recurring payment'],title:'name',sort:'name',asc:1,filter:'type',find:['memo'],sections:[
+    {icon:'🔁',n:['الدفعة','Payment'],f:{
+      name:{t:'text',n:['الاسم','Name'],req:1,ar:1,dup:1},
+      type:{t:'select',n:['النوع','Type'],def:()=>'out',wide:1,o:[['out',['💸 بصرفها','💸 I pay']],['in',['💰 بقبضها','💰 I receive']],['ppl',['🤝 لشخص (على حسابه)','🤝 To a person (on account)']]]},
+      amount:{t:'money',n:['المبلغ كل شهر','Monthly amount'],req:1},
+      day:{t:'int',n:['يوم بالشهر (1–28)','Day of month (1–28)'],def:()=>1},
+      start:{t:'date',n:['من تاريخ','From'],req:1,def:today},
+      end:{t:'date',n:['لتاريخ (اختياري)','Until (optional)']},
+      acct:{t:'acct',n:['من أو لحساب','From / to account']},
+      person:{t:'person',n:['الشخص أو الجهة','Person or party']},
+      item:{t:'pick',n:['البند','Item'],list:'item',when:v=>v.type!=='ppl'},
+      lease:{t:'rec',of:'lease',n:['عقد الإيجار (اختياري)','Lease (optional)'],when:v=>v.type==='in'},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   logo:{g:'main',home:'#/settings/logos',icon:'🖼️',one:['شعار','Logo'],title:'name',sort:'name',asc:1,filter:'what',sections:[
     {icon:'🖼️',n:['الشعار','Logo'],f:{

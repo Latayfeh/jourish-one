@@ -1,0 +1,39 @@
+/* اليومية: التحويلات بين الحسابات، العُهد (حسابات مع ناس)، والدفعات المتكررة وتذكيرها */
+import {KINDS,today} from './kinds.js';
+import * as data from './data.js';
+import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
+import {t} from './i18n.js';
+import {esc,actions,toast,ask} from './ui.js';
+import {effect,balances} from './money.js';
+import {newId} from './crypto.js';
+const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),m=v=>moneyText(v)+' '+v.c,an=id=>{const a=data.get('acct',id);return a?(KINDS.acct.name?.(a)||a.name):'—'};
+const tbl=(H,rows)=>`<div class="tw"><table class="stmt"><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${H.length}" class="mut">${t('rpNone')}</td></tr>`}</tbody></table></div>`;
+const add=`<a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('dyAdd')}</a>`;
+export function transfersBody(){
+  const L=live('tx').filter(x=>x.type==='move'&&x.amount).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<section class="panel"><p class="mut">${t('dyMoveNote')}</p><p>${add}</p>${tbl([t('rpDate'),t('dyFrom'),t('dyTo'),t('rpAmt'),t('dyGot'),t('rpMemo')],L.map(x=>`<tr><td><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a></td><td>${esc(an(x.from))}</td><td>${esc(an(x.to))}</td><td class="num" dir="ltr">${esc(m(x.amount))}</td><td class="num" dir="ltr">${x.got?esc(m(x.got)):''}</td><td><small>${esc(x.memo||'')}</small></td></tr>`))}</section>`;
+}
+export function custodyBody(){
+  const B=balances(),A=live('acct').filter(a=>a.type==='cus');
+  return `<section class="panel"><p class="mut">${t('dyCusNote')}</p><p><a class="btn p" href="${KINDS.acct.home}/new">＋ ${t('dyCusAdd')}</a></p>${tbl([t('dyCus'),t('dyHolder'),t('rpBal'),t('dyLast')],A.map(a=>{const n=B.get(a.id)||0,last=live('tx').filter(x=>effect(x).some(e=>e[0]===a.id)).sort((p,q)=>q.date.localeCompare(p.date))[0];
+    return `<tr><td><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(an(a.id))}</a></td><td>${a.holder?`<a href="${KINDS.person.home}/${esc(a.holder)}">${esc(titleOf('person',data.get('person',a.holder)))}</a>`:''}</td><td class="num ${n<0?'late':''}" dir="ltr">${esc(m({n,c:a.coin}))}</td><td>${last?esc(dateText(last.date)):''}</td></tr>`}))}</section>`;
+}
+/* المتكررة: كل شهر بيوم معيّن، من شهر لشهر. المستحق وما انسجّل بيطلع بالرئيسية وبالقائمة */
+const ym=d=>d.slice(0,7),months=(a,b)=>{const o=[];let [y,mo]=a.split('-').map(Number);const [Y,M]=b.split('-').map(Number);while(y<Y||(y===Y&&mo<=M)){o.push(`${y}-${String(mo).padStart(2,'0')}`);if(++mo>12){mo=1;y++}}return o};
+export function dueOf(r,now=today()){if(!r.start||!r.amount)return [];const end=r.end&&r.end<now?r.end:now,done=new Set(live('tx').filter(x=>x.recur===r.id).map(x=>ym(x.date))),day=String(Math.min(+r.day||1,28)).padStart(2,'0');
+  return months(ym(r.start),ym(end)).map(p=>p+'-'+day).filter(d=>d>=r.start&&d<=end&&!done.has(ym(d)))}
+export function dueAll(){return live('recur').flatMap(r=>dueOf(r).map(d=>({r,d})))}
+export function dueBox(){const L=dueAll();if(!L.length)return '';
+  return `<section class="panel remind"><h2>🔁 ${t('rcDue')} <span class="num">${L.length}</span></h2><ul class="plain cl">${L.slice(0,10).map(({r,d})=>`<li><span>${esc(dateText(d))} · <b>${esc(r.name||'')}</b> · <span dir="ltr">${esc(m(r.amount))}</span></span><span class="row"><button class="btn sm p" data-act="rcRec" data-v="${esc(r.id)}:${d}">✓ ${t('rcRecord')}</button></span></li>`).join('')}</ul></section>`}
+const pp=v=>{const i=v.indexOf(':');return [v.slice(0,i),v.slice(i+1)]};
+actions.rcRec=async v=>{const [id,d]=pp(v),r=data.get('recur',id);if(!r)return;
+  const base={date:d,amount:r.amount,recur:id,memo:r.name+(r.memo?' · '+r.memo:''),...(r.item?{item:r.item}:{}),...(r.project?{project:r.project}:{})};
+  const x=r.type==='in'?{type:'in',to:r.acct,...(r.person?{who:r.person}:{}),...(r.lease?{lease:r.lease}:{})}:r.type==='ppl'?{type:'ppl',person:r.person,dir:'give',moved:!!r.acct,...(r.acct?{from:r.acct}:{})}:{type:'out',from:r.acct,...(r.person?{who:r.person}:{})};
+  if((x.type!=='ppl'&&!r.acct)||(x.type==='ppl'&&!r.person))return toast(t('rcNeed'));
+  await data.save('tx',newId(),{...base,...x});toast(t('rcDone'));data.redraw()};
+const top0=KINDS.recur?.top;
+if(KINDS.recur){KINDS.recur.badge=r=>{const n=dueOf(r).length;return n?'⏰ '+n:''};
+  KINDS.recur.top=r=>{const D=dueOf(r),done=live('tx').filter(x=>x.recur===r.id).sort((a,b)=>b.date.localeCompare(a.date));
+    return (top0?top0(r):'')+`<section class="panel"><h2>🔁 ${t('rcDue')}</h2>${D.length?`<ul class="plain cl">${D.map(d=>`<li><span>${esc(dateText(d))}</span><button class="btn sm p" data-act="rcRec" data-v="${esc(r.id)}:${d}">✓ ${t('rcRecord')}</button></li>`).join('')}</ul>`:`<p class="mut">✅ ${t('rcAllDone')}</p>`}
+     ${done.length?`<h3>${t('rcPast')} (${done.length})</h3><ul class="plain">${done.slice(0,24).map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a> · <span dir="ltr">${esc(m(x.amount))}</span></li>`).join('')}</ul>`:''}</section>`};
+  KINDS.recur.head=()=>{const L=dueAll();return L.length?`<p class="info warnbox">⏰ ${t('rcDueN',{n:L.length})}</p>`:''}}
