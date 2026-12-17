@@ -94,6 +94,7 @@ export const KINDS={
       project:{t:'pick',n:['المشروع (اختياري)','Project (optional)'],list:'project'},
       lease:{t:'rec',of:'lease',n:['عقد الإيجار (اختياري)','Lease (optional)'],when:v=>v.type==='in'},
       car:{t:'rec',of:'car',n:['السيارة (اختياري)','Car (optional)'],when:v=>v.type==='out'},
+      trip:{t:'rec',of:'trip',n:['السفرة (اختياري)','Trip (optional)'],when:v=>v.type==='out'||v.type==='in'||v.type==='ppl'},
       who:{t:'person',n:['لمين أو من مين؟ (اختياري)','Paid to / received from (optional)'],when:v=>v.type==='out'||v.type==='in'},
       memo:{t:'long',n:['البيان','Description'],ar:1,wide:1}}},
     {icon:'📎',n:['الفاتورة والمرفقات','Invoice & attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
@@ -163,6 +164,26 @@ export const KINDS={
       salePrice:{t:'money',n:['سعر البيع','Sale price'],when:v=>v.status==='sold'},
       buyer:{t:'text',n:['لمين','Sold to'],ar:1,when:v=>v.status==='sold'}}},
     {icon:'📎',n:['الصور والأوراق','Photos & papers'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
+  doc:{g:'main',home:'#/docs/papers',icon:'🪪',one:['وثيقة','Document'],title:'type',sort:'exp',asc:1,filter:'type',dates:'exp',find:['num','issuer','memo'],sections:[
+    {icon:'🪪',n:['الوثيقة','Document'],f:{
+      country:{t:'country',n:['الدولة','Country']},
+      person:{t:'person',n:['صاحب الوثيقة','Holder'],req:1},
+      type:{t:'select',n:['النوع','Type'],def:()=>'passport',o:[['passport',['🛂 جواز سفر','🛂 Passport']],['id',['🪪 هوية','🪪 ID card']],['res',['🏷️ إقامة','🏷️ Residence permit']],['drive',['🚘 رخصة سواقة','🚘 Driving licence']],['visa',['✈️ فيزا','✈️ Visa']],['birth',['👶 شهادة ميلاد','👶 Birth certificate']],['other',['📄 غير','📄 Other']]]},
+      num:{t:'text',n:['الرقم','Number']},
+      issue:{t:'date',n:['تاريخ الإصدار','Issued on']},
+      exp:{t:'date',n:['تاريخ الانتهاء','Expires on']},
+      issuer:{t:'text',n:['جهة الإصدار','Issued by'],ar:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['صورة الوثيقة','Scan / photo'],wide:1}}}]},
+  trip:{g:'main',home:'#/daily/trips',icon:'✈️',one:['سفرة','Trip'],title:'name',sort:'from',filter:'country',dates:'from',find:['name','city','memo'],sections:[
+    {icon:'✈️',n:['السفرة','Trip'],f:{
+      country:{t:'country',n:['الدولة','Country'],req:1},
+      name:{t:'text',n:['اسم السفرة','Trip name'],req:1,ar:1},
+      city:{t:'text',n:['المدينة','City'],ar:1},
+      from:{t:'date',n:['من','From'],req:1},
+      to:{t:'date',n:['لـ','To']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['تذاكر وحجوزات وصور','Tickets, bookings & photos'],wide:1}}}]},
   stock:{g:'main',home:'#/accounts/stocks',icon:'📊',one:['سهم','Stock'],title:'company',sort:'company',asc:1,filter:'market',find:['company','sym','market'],sections:[
     {icon:'📊',n:['السهم','Stock'],f:{
       company:{t:'text',n:['الشركة','Company'],req:1,ar:1,dup:1},

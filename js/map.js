@@ -2,7 +2,7 @@
 const s=(id,icon,ar,en,stage,kind)=>({id,icon,name:[ar,en],stage,kind});
 export const GROUPS=[
  {id:'daily',icon:'💸',name:['اليومية','Daily'],items:[
-  s('moves','📥','الحركات','Transactions',2,'tx'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2),s('notes','📝','المذكرة','Notebook',1,'note')]},
+  s('moves','📥','الحركات','Transactions',2,'tx'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2),s('trips','✈️','السفرات','Trips',4,'trip'),s('notes','📝','المذكرة','Notebook',1,'note')]},
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
   s('banks','🏦','الحسابات والبنوك','Accounts & banks',2,'acct'),s('rates','💱','أسعار الصرف','Exchange rates',2),s('deposits','📈','الودائع','Deposits',2,'dep'),s('stocks','📊','الأسهم','Stocks',2,'stock'),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2),s('safe','🔐','الخزنة','Safe',2)]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
@@ -12,7 +12,7 @@ export const GROUPS=[
  {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],short:['الأشخاص','People'],items:[
   s('all','👤','كل الأشخاص','All people',1,'person'),s('marriages','💍','الزواج','Marriages',1,'marriage'),s('tree','🌲','شجرة العائلة','Family tree',4),s('parties','📇','كشوف الجهات','Statements',4),s('events','🎉','المناسبات','Occasions',4),s('trips','✈️','السفرات','Trips',4),s('deaths','🕊️','سجل الوفيات','Memorial record',4)]},
  {id:'docs',icon:'📄',name:['الوثائق','Documents'],items:[
-  s('papers','🪪','الوثائق الشخصية','Personal papers',4),s('archive','🗄️','الأرشيف','Archive',4),s('will','🖋️','الوصية والطوارئ','Will & emergency',4)]},
+  s('papers','🪪','الوثائق الشخصية','Personal papers',4,'doc'),s('archive','🗄️','الأرشيف','Archive',4),s('will','🖋️','الوصية والطوارئ','Will & emergency',4)]},
  {id:'reports',icon:'📊',name:['التقارير','Reports'],items:[
   s('center','🖨','مركز التقارير','Report centre',5),s('stats','📊','الإحصائيات','Statistics',5),s('checks','🔎','النواقص والتكرار','Gaps & duplicates',5)]},
  {id:'settings',icon:'⚙️',name:['الإعدادات','Settings'],items:[

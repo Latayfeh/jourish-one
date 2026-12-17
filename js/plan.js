@@ -84,7 +84,7 @@ export function plan(S){
     if(!c('full')){o.bad=true;say(o,'iNoName')}else v.name=c('full');
     if(!c('g')&&r.askG){const ch=S.ch[r.key+'g'];o.pk=r.key+'g';if(ch==='m'||ch==='f')x.g=ch==='m'?OLD.male:OLD.female;else{o.gq=true;o.opts=['m','f','skip'];o.act=ch==='skip'||!ch&&r.notPerson?'skip':'';o.auto=r.notPerson?'skip':'';say(o,r.notPerson?'iNotPerson':'iAskG')}}
     if(o.gq){}else if(!c('g')){o.bad=true;say(o,'iNoG')}else{use('g','g',s=>/^[mf]$/i.test(s)?s.toLowerCase():option(PF.g,s));if(!v.g)o.bad=true}
-    for(const [f,k] of [['nick','nick'],['en','en'],['pob','pob'],['burial','burial']])use(f,k,s=>s);
+    for(const [f,k] of [['nick','nick'],['en','en'],['pob','pob'],['burial','burial'],['dplace','dplace'],['dcause','dcause'],['obit','obit'],['email','email']])use(f,k,s=>s);
     if(x.note!==undefined)v.memo=west(x.note).trim();
     const roles=new Set();for(const w of c('role').split(/[\u060C,;+]/).map(s=>s.trim()).filter(Boolean)){const y=Object.entries(ROLES).find(([a])=>norm(a)===norm(w));y?y[1]&&roles.add(y[1]):say(o,'iUnread',{f:'roles',x:w})}
     use('ord','ord',s=>TYPES.int.value(s));use('doby','doby',s=>TYPES.year.value(s));date('dob','dob');if(v.dob){if(v.doby&&v.doby!==year({dob:v.dob}))say(o,'iYearDiff');delete v.doby}
@@ -101,7 +101,7 @@ export function plan(S){
   const claimed=new Set(),fan=r=>norm(byId.get(r.fa)?.name||''),mine=o=>{if(!o.oid)return null;let e=EX.find(r=>r.oid===o.oid);
     if(!e)e=EX.find(r=>!r.oid&&!claimed.has(r.id)&&(norm(r.name)===norm(o.v.name)||o.was&&norm(r.name)===norm(o.was))&&(!r.g||!o.v.g||r.g===o.v.g)&&(r.dob||'')===(o.v.dob||'')&&String(r.doby||'')===String(o.v.doby||'')&&fan(r)===norm(o.fa||''));if(e)claimed.add(e.id);return e};
   for(const o of P){
-    if(o.gq){o.to=null;continue}
+    if(o.gq){const e=o.oid&&EX.find(r=>r.oid===o.oid);if(!e){o.to=null;continue}o.gq=false;o.v.g=e.g;o.msgs=o.msgs.filter(m=>m[0]!=='iAskG'&&m[0]!=='iNotPerson')}
     if(!o.bad){const e=mine(o);if(e){o.opts=['upd','skip'];const ch=S.ch[o.key];o.act=ch==='skip'?'skip':'upd';o.auto='upd';o.to=o.act==='upd'?e.id:null;o.ex=o.act==='upd'?e:null;o.mine=true;if(o.to){reg(o.v.name,o.to,o.v.g);seen.set(norm(o.v.name)+o.v.g,o)}continue}}
     if(o.bad){if(o.v.name)for(const g of o.v.g?[o.v.g]:['m','f'])open.add(norm(o.v.name)+g);continue}
     const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
@@ -140,7 +140,7 @@ export function plan(S){
     }
     if(o.set.dob&&o.ex.doby)o.set.doby='';
     if(o.oid&&o.ex.oid!==o.oid)o.set.oid=o.oid;
-    if(o.mine&&norm(o.ex.name)!==norm(o.v.name))o.set.name=o.v.name;
+    if(o.mine&&o.was&&norm(o.ex.name)!==norm(o.v.name))o.set.name=o.v.name;
     if(keep.length&&!o.mine)say(o,'iKeep',{fs:keep});
   }
   /* ما حدا بيصير جد حاله */
@@ -177,7 +177,8 @@ export function plan(S){
   for(const o of P)if(o.set&&o.ex&&isDead(o.to)&&!(o.ex.roles||[]).includes('dead'))for(const m of M.values())if(m.st==='cur'&&(m.h===o.to||m.w===o.to)){const d=now2.get(o.to).dod,f={st:'dead',...(d&&!(m.date&&d<m.date)?{end:d}:{})};Object.assign(m,f);put('marriage',m.id,f);touched.add(m.h);touched.add(m.w);say(o,'iEnded')}
   /* ---- الحسابات والحركات ---- */
   const pid=(name,soft)=>{const L=[...(names.get(norm(name))||new Map()).keys()];if(L.length===1)return {id:L[0]};if(L.length)return {why:'iLinkMany'};if(soft)return {};const k=norm(name)+'?',m=missing.get(k)||missing.set(k,{name:clean(name),id:S.extra[k]||=newId(),n:0,party:true}).get(k);m.n++;return S.add?{id:m.id}:{why:'iLinkNone'}};
-  planMoney(S,{line,say,put,pid});
+  const byOid=new Map(P.filter(o=>o.oid&&o.to).map(o=>[o.oid,o.to]));
+  planMoney(S,{line,say,put,pid,rowOid:byOid});
   if(S.add)for(const m of missing.values())put('person',m.id,{name:m.name,...(m.g?{g:m.g}:{}),...(newFam.has(m.id)?{roles:['fam']}:m.party?{roles:['party']}:{})});
   for(const id of touched){const s=marOf([...M.values()].filter(m=>m.h===id||m.w===id)),cur=W.get('person/'+id)?.[2].mar??byId.get(id)?.mar;if(s&&cur!==s&&!(isDead(id)&&s==='w'))put('person',id,{mar:s})}
   /* ---- الأقسام والبنود ---- */

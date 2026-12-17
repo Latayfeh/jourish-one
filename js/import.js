@@ -8,7 +8,7 @@ import {decimals} from './fields.js';
 import {titleOf,peopleSub} from './fields.js';
 import {TEXT,t,pick} from './i18n.js';
 import {$,esc,toast,ask,actions,changes,forms} from './ui.js';
-const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs'],['deps','📈','aDeps'],['stks','📊','aStks'],['props','🏢','aProps'],['leases','📜','aLeases'],['cars','🚗','aCars']];
+const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs'],['deps','📈','aDeps'],['stks','📊','aStks'],['props','🏢','aProps'],['leases','📜','aLeases'],['cars','🚗','aCars'],['docs','🪪','aDocs'],['trips','✈️','aTrips'],['tripl','🧳','aTripL']];
 let S=null,D=null,W=null,busy=false,run=0;
 export const reset=()=>{S=D=W=null;busy=false;run++};
 const nameOf=id=>{const r=data.get('person',id),x=peopleSub(r||{});return titleOf('person',r)+(x?' ('+x+')':'')};
@@ -25,7 +25,7 @@ function recon(L){const M=new Map();for(const o of L)if(o.k==='accts'&&o.to&&o.s
   for(const o of L)if(o.dup&&o.st==='skip')for(const [a,n] of o.dup){const x=M.get(a);if(x)x.less=(x.less||0)+n}
   /* الودائع والأسهم: المجموع بكل عملة */
   for(const [k,lbl] of [['deps','rcDeps'],['stks','rcStks']]){const G=new Map();for(const o of L)if(o.k===k&&o.st!=='bad'&&o.st!=='skip')G.set(o.cur,(G.get(o.cur)||0)+o.amt);for(const [c,v] of G)M.set(k+c,{hold:k,lbl,coin:c,old:[{src:'',bal:Math.round(v*1000)/1000}]})}
-  for(const [k,kind,lbl] of [['leases','lease','rcLeases'],['cars','car','rcCars']]){const n=L.filter(o=>o.k===k&&o.st!=='skip').length;if(n)M.set(k,{cnt:kind,lbl,coin:'',old:[{src:'',bal:n}]})}
+  for(const [k,kind,lbl] of [['leases','lease','rcLeases'],['cars','car','rcCars'],['docs','doc','rcDocs'],['trips','trip','rcTrips']]){const n=L.filter(o=>o.k===k&&o.st!=='skip').length;if(n)M.set(k,{cnt:kind,lbl,coin:'',old:[{src:'',bal:n}]})}
   return [...M.values()]}
 function reconBox(R){
   if(!R?.length)return '';const B=balances(),f=(n,c)=>n.toLocaleString('en',{minimumFractionDigits:decimals(c),maximumFractionDigits:decimals(c)});let bad=0;
