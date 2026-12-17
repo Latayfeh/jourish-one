@@ -1,4 +1,4 @@
-:root{--bg:#f1f2f5;--card:#fff;--ink:#1f1d22;--mut:#5d5963;--line:#dfe0e6;--field:#f7f7fa;--pri:#7a1f35;--bar:#641729;--sh:0 1px 2px rgb(31 29 34/.06),0 6px 18px rgb(31 29 34/.06);--info:#fdf3dc;--infoink:#5c4300;--focus:#2563c9;font-size:16px}
+:root{--bg:#efe9e4;--card:#fbf8f5;--ink:#1f1d22;--mut:#5d5963;--line:#e4dad3;--field:#f5efea;--pri:#7a1f35;--bar:#641729;--sh:0 1px 2px rgb(31 29 34/.06),0 6px 18px rgb(31 29 34/.06);--info:#fdf3dc;--infoink:#5c4300;--focus:#2563c9;font-size:16px}
 :root[data-theme=dark]{color-scheme:dark;--bg:#171416;--card:#221e20;--ink:#f1ecee;--mut:#b5abaf;--line:#3d3639;--field:#1b1719;--pri:#b0405c;--bar:#2b1119;--sh:none;--info:#3a3013;--infoink:#ffe2a0;--focus:#8ab4ff}
 :root[data-size=m]{font-size:18px}
 :root[data-size=l]{font-size:20.5px}
@@ -541,3 +541,10 @@ table.stmt td.num,table.stmt th.num{text-align:end;direction:ltr;white-space:now
 .kpis.k>.main{background:var(--pri);color:#fff}.kpis.k>.main small{color:#ffffffcc}
 .shhd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,var(--pri),color-mix(in srgb,var(--pri) 55%,#000));color:#fff;margin-bottom:10px}.shhd b{font-size:1.25rem;display:block}.shhd small,.shhd .mut{color:#ffffffcc;margin:0}
 .shtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.shal>div{padding:6px 10px;border-radius:8px;background:color-mix(in srgb,orange 15%,var(--card));margin:4px 0}.shal>.bad{background:color-mix(in srgb,red 15%,var(--card))}.warnc{color:#b45309;font-weight:700}
+/* الوضع النهاري: ألوان خفيفة دافية بدل الأبيض */
+:root:not([data-theme=dark]) body{background:linear-gradient(180deg,#f3ece6 0%,#ece6ef 55%,#e8edf0 100%) fixed}
+:root:not([data-theme=dark]) .panel,:root:not([data-theme=dark]) .recs a{background:linear-gradient(180deg,#fdfaf7,#f8f3ef);border-color:#e7ddd6}
+:root:not([data-theme=dark]) table.stmt{background:#fdfbf9}:root:not([data-theme=dark]) table.stmt tbody tr:nth-child(even) td{background:#f6f0eb}
+:root:not([data-theme=dark]) .kpis.k>*:not(.main){background:linear-gradient(180deg,#fffaf6,#f6eee8)}
+:root:not([data-theme=dark]) input,:root:not([data-theme=dark]) select,:root:not([data-theme=dark]) textarea{background:#fffdfb}
+@media print{body{background:#fff!important}.panel,table.stmt,table.stmt td{background:#fff!important}}
