@@ -101,6 +101,8 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
    one('will','will',v=>v.title,(v,o)=>opt({part:v.part,cat:v.cat,title:v.title,person:pers(v.who).id,rel:v.rel,shares:v.shares,loc:v.loc,text:v.text}));
    one('zakat','zakat',v=>[v.hawl,v.date].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,hawl:v.hawl,amount:mon(v.amt,v.cur),to:v.to,memo:v.memo}));
    one('remit','remit',v=>[v.toWho||v.toBank,v.date].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,fromCc:v.fromCc,fromBank:v.fromBank,toCc:v.toCc,toBank:v.toBank,toWho:v.toWho,sent:mon(v.sent,v.sentCur),rate:v.rate,got:mon(v.got,v.gotCur||v.sentCur),fee:mon(v.fee,v.sentCur),status:v.status,ref:v.ref,tx:tx(v,o),memo:v.memo}));
+   one('mat','mat',v=>[v.who?.name,v.inv].filter(Boolean).join(' · ')||v.date,(v,o)=>opt({ty:v.ty,who:who(v.who),date:v.date,inv:v.inv,amount:mon(v.amt,v.cur),items:v.items,memo:v.memo}));
+   one('est','est',v=>v.item,(v,o)=>{const st=RM.get(v.stage);if(!st){o.bad=true;say(o,'aNoStage')}return opt({stage:st,item:v.item,amount:mon(v.amt,v.cur),memo:v.memo})});
    one('vbill','vbill',v=>[v.who?.name,v.memo].filter(Boolean).join(' · ')||v.date,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{f:'who',x:v.who?.name||'—'})}return opt({who:w,date:v.date,owed:mon(v.owed,v.cur),paid:mon(v.paid,v.cur),tx:tx(v,o),memo:v.memo})})}
   planDeps(S,{line,say,put,A});return RM;
 }

@@ -329,6 +329,23 @@ export const KINDS={
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
       to:{t:'text',n:['لمين','Paid to'],ar:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  mat:{g:'main',home:'#/building/materials',icon:'📦',one:['سطر كشف مواد','Materials statement line'],title:'inv',sort:'date',dates:'date',filter:'ty',find:['inv','items','memo'],sections:[
+    {icon:'📦',n:['السطر','Line'],f:{
+      ty:{t:'select',n:['شو هو؟','What is it?'],def:()=>'inv',wide:1,o:[['inv',['🧾 فاتورة مواد','🧾 Invoice']],['pay',['💵 دفعة للمورّد','💵 Payment']],['ret',['↩️ مرتجع','↩️ Return']],['rcv',['📥 استلام منه','📥 Received']]]},
+      who:{t:'person',n:['المورّد','Supplier'],req:1},
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      inv:{t:'text',n:['رقم الفاتورة أو البيان','Invoice no. or note']},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      stage:{t:'rec',of:'stage',n:['المرحلة','Stage']},
+      items:{t:'long',n:['المواد','Items'],ar:1,wide:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['صورة الفاتورة','Invoice photo'],wide:1}}}]},
+  est:{g:'main',home:'#/building/estimates',icon:'📐',one:['بند تقديري','Estimate line'],title:'item',sort:'stage',find:['item','memo'],sections:[
+    {icon:'📐',n:['البند','Line'],f:{
+      stage:{t:'rec',of:'stage',n:['المرحلة','Stage'],req:1},
+      item:{t:'text',n:['البند','Item'],req:1,ar:1},
+      amount:{t:'money',n:['المقدّر','Estimate'],req:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   logo:{g:'main',home:'#/settings/logos',icon:'🖼️',one:['شعار','Logo'],title:'name',sort:'name',asc:1,filter:'what',sections:[
     {icon:'🖼️',n:['الشعار','Logo'],f:{
       what:{t:'select',n:['شعار لـ','Logo for'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['org',['🏢 شركة أو جهة','🏢 Company']],['country',['🏳️ دولة','🏳️ Country']]]},

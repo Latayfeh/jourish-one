@@ -3,6 +3,7 @@ import {KINDS,fieldsOf,nextDue,today} from './kinds.js';
 import {showField,isEmpty,items,itemName,dateText,titleOf} from './fields.js';
 import {head as personHead,family,face,isDead,HOME} from './people.js';
 import * as data from './data.js';
+import {me} from './vault.js';
 import {when,ago} from './fmt.js';
 import {conflictBox} from './syncui.js';
 import {OLD} from './templates.js';
@@ -58,7 +59,9 @@ actions.rTag=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);st(k).tag=
 actions.rClear=k=>{Object.assign(st(k),{q:'',tag:'',from:'',to:''});$('#rq').value='';data.redraw()};
 actions.rArc=k=>{st(k).arc=!st(k).arc;data.redraw()};
 actions.rPrint=k=>{st(k).n=1e9;redo(k);setTimeout(()=>print(),50)};
-actions.vPrint=()=>print();
+actions.vPrint=()=>{const m=document.querySelector('main'),h=m.querySelector('.fhead h1')?.textContent||'',ic=m.querySelector('.fhead .ic')?.textContent||'',d=new Date(),now=[d.getDate(),d.getMonth()+1].map(x=>String(x).padStart(2,'0')).join('/')+'/'+d.getFullYear(),S=localStorage.getItem('j1.rsig')==='1',S2=localStorage.getItem('j1.rsig2')==='1';
+  const P=document.createElement('article');P.className='paper';P.id='paper';P.innerHTML=`<div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${esc(ic)} ${esc(h)}</b></div></div><div>${t('rpPrinted')}: ${now}</div></div>`+[...m.querySelectorAll('section.panel')].filter(x=>x.querySelector('dl')).map(x=>`<h3>${x.querySelector('h2')?.innerHTML||''}</h3><table class="stmt"><tbody>${[...x.querySelectorAll('dl>div')].map(r=>`<tr><th>${r.querySelector('dt')?.innerHTML||''}</th><td>${r.querySelector('dd')?.innerHTML||''}</td></tr>`).join('')}</tbody></table>`).join('')+(S||S2?`<div class="sig">${S?`<div>${t('rpSigLine')}: ............</div>`:''}${S2?`<div>${t('rpSig2Line')}: ............</div>`:''}<div>${t('rpDate')}: ............</div></div>`:'');
+  m.append(P);const b=document.body,ot=document.title;b.classList.add('printing');document.title=h;const off=()=>{b.classList.remove('printing');P.remove();document.title=ot;removeEventListener('afterprint',off)};addEventListener('afterprint',off);print()};
 actions.rMore=k=>{st(k).n+=100;redo(k)};
 
 /* ---- عرض سجل ---- */
@@ -69,9 +72,9 @@ export function viewPage(k,id){
   const K=KINDS[k],r=data.get(k,id);if(!r)return null;
   const F=fieldsOf(k),d=data.draft(k+'|'+id),v=`${k}/${id}`,H=conflictBox(`${k}/${id}`),U=r._del?0:data.uses().get(id)||0;
   return {title:titleOf(k,r),html:`<div class="fhead"><a class="ib" href="${K.home}" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></a><span class="ic">${K.icon}</span><h1>${esc(titleOf(k,r))}</h1>${r._del?`<span class="badge late">${t('inTrash')}</span>`:r._arc?`<span class="badge">${t('archived')}</span>`:''}</div>
+   <div class="row start acts stk">${r._del?`<button class="btn p" data-act="rBack" data-v="${v}">↩ ${t('restoreIt')}</button>`:`<a class="btn p" href="${K.home}/${esc(id)}/edit">✏️ ${t('edit')}</a>${r.remind&&!r.done?`<button class="btn" data-act="rDone" data-v="${esc(id)}">✓ ${t('done')}</button>`:''}<a class="btn" href="${K.home}/${esc(id)}/copy">📄 ${t('copyNew')}</a><button class="btn" data-act="vPrint">🖨 ${t('print')}</button><button class="btn" data-act="rArchive" data-v="${v}">🗄️ ${t(r._arc?'unarchive':'archive')}</button>${U?'':`<button class="btn" data-act="rDel" data-v="${v}">🗑 ${t('del')}</button>`}`}</div>${U?`<p class="mut np">🔒 ${t('lockedN',{n:U})}</p>`:''}
    ${d&&!r._del?`<p class="info">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/${esc(id)}/edit">${t('draftGo')}</a></p>`:''}${H}${k==='person'?personHead(r)+family(r):''}${K.top&&!r._del?K.top(r):''}
    ${K.sections.map(s=>{const f=Object.keys(s.f).filter(f=>(f!==K.title||K.pair)&&!(k==='person'&&['nick','roles','photo','fa','mo'].includes(f))&&!isEmpty(r[f])&&(!F[f].when||F[f].when(r)));return f.length?`<section class="panel"><h2>${s.icon} ${esc(pick(s.n))}</h2><dl class="dl">${f.map(f=>`<div class="${F[f].wide?'wide2':''}"><dt>${esc(pick(F[f].n))}</dt><dd ${F[f].t==='long'?'dir="auto"':''}>${F[f].t==='files'?gallery(r[f],`${v}/${f}`)+'<p class="fprog" data-fup role="status"></p>':F[f].t==='person'?`<a href="${HOME}/${esc(r[f])}">${esc(showField(F[f],r[f]))}</a>`:F[f].t==='url'?`<a href="${esc(r[f])}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(r[f])}</a>`:`<bdi>${esc(showField(F[f],r[f]))}</bdi>`}</dd></div>`).join('')}</dl></section>`:''}).join('')}
-   <div class="row start acts">${r._del?`<button class="btn p" data-act="rBack" data-v="${v}">↩ ${t('restoreIt')}</button>`:`<a class="btn p" href="${K.home}/${esc(id)}/edit">✏️ ${t('edit')}</a>${r.remind&&!r.done?`<button class="btn" data-act="rDone" data-v="${esc(id)}">✓ ${t('done')}</button>`:''}<a class="btn" href="${K.home}/${esc(id)}/copy">📄 ${t('copyNew')}</a><button class="btn" data-act="vPrint">🖨 ${t('print')}</button><button class="btn" data-act="rArchive" data-v="${v}">🗄️ ${t(r._arc?'unarchive':'archive')}</button>${U?'':`<button class="btn" data-act="rDel" data-v="${v}">🗑 ${t('del')}</button>`}`}</div>${U?`<p class="mut np">🔒 ${t('lockedN',{n:U})}</p>`:''}
    <details class="panel" id="hist"><summary><i>🕘</i><b>${t('histTitle')}</b><span class="chev" aria-hidden="true"></span></summary><ul class="hist">${history(k,id)}</ul></details>`};
 }
 const cut=v=>{const i=v.indexOf('/');return [v.slice(0,i),v.slice(i+1)]};

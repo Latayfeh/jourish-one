@@ -2,7 +2,7 @@
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
-import {t} from './i18n.js';
+import {t,pick} from './i18n.js';
 import {esc,actions,toast,ask} from './ui.js';
 import {effect,balances,totals,personBal} from './money.js';
 import {newId} from './crypto.js';
@@ -47,4 +47,14 @@ export function homeSum(){
    ${Object.entries(M).map(([c,y])=>`<a href="#/reports/center"><small>📅 ${t('hsMonth')} · ${c}</small><b dir="ltr"><span class="pos">+${esc(moneyText({n:y.in,c}))}</span> <span class="neg">−${esc(moneyText({n:y.out,c}))}</span></b></a>`).join('')}
    ${Object.entries(D).map(([c,y])=>`<a href="#/reports/center"><small>👥 ${t('hsDebt')} · ${c}</small><b dir="ltr"><span class="pos">${esc(moneyText({n:y.me,c}))}</span> / <span class="neg">${esc(moneyText({n:y.them,c}))}</span></b></a>`).join('')}</div>
    ${L.length?`<h3>🕘 ${t('hsLast')}</h3><ul class="plain hlast">${L.map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}"><span>${esc(x.date?dateText(x.date):'')}</span><span>${esc(KINDS.tx.name(x))}</span></a></li>`).join('')}</ul>`:''}</section>`;
+}
+/* الأرشيف: كل المؤرشف من كل الأقسام */
+export function archiveBody(){
+  const G=Object.keys(KINDS).filter(k=>KINDS[k].home&&KINDS[k].g==='main').map(k=>[k,data.list(k).filter(r=>r._arc&&!r._del)]).filter(x=>x[1].length);
+  return `<p class="info">${t('arcAll')}</p>`+(G.length?G.map(([k,L])=>`<section class="panel"><h3>${KINDS[k].icon} ${esc(pick(KINDS[k].one))} <span class="badge">${L.length}</span></h3><table class="stmt"><tbody>${L.map(r=>`<tr><td><a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a></td><td>${esc(r.date?dateText(r.date):'')}</td></tr>`).join('')}</tbody></table></section>`).join(''):`<p class="none">${t('noneArc')}</p>`);
+}
+/* كشوف الجهات: كل جهة/مورد/معلم ورصيده */
+export function partiesBody(){
+  const L=live('person').filter(p=>(p.roles||[]).some(r=>/party|supp|worker|vend|teach|cont/.test(r))||personBal(p.id).length).map(p=>[p,personBal(p.id)]).sort((a,b)=>titleOf('person',a[0]).localeCompare(titleOf('person',b[0]),'ar'));
+  return `<p class="info">${t('ptyHint')}</p>`+(L.length?`<div class="tw"><table class="stmt"><tbody>${L.map(([p,B])=>`<tr><td><a href="${KINDS.person.home}/${esc(p.id)}">${esc(titleOf('person',p))}</a></td><td class="num">${B.map(([c,n])=>`<span class="${n>0?'pos':n<0?'neg':''}">${esc(moneyText({n,c}))} ${c}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`);
 }
