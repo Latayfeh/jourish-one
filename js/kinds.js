@@ -272,6 +272,46 @@ export const KINDS={
       item:{t:'pick',n:['البند','Item'],list:'item',when:v=>v.type!=='ppl'},
       lease:{t:'rec',of:'lease',n:['عقد الإيجار (اختياري)','Lease (optional)'],when:v=>v.type==='in'},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  event:{g:'main',home:'#/people/events',icon:'🎉',one:['مناسبة','Occasion'],title:'title',sort:'date',dates:'date',filter:'dir',find:['type','gift','memo'],sections:[
+    {icon:'🎉',n:['المناسبة','Occasion'],f:{
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      type:{t:'text',n:['نوعها (عرس، عزا، مولود، نجاح…)','Type (wedding, condolence, birth…)'],ar:1},
+      title:{t:'text',n:['العنوان','Title'],ar:1},
+      person:{t:'person',n:['صاحب المناسبة','Whose occasion']},
+      role:{t:'text',n:['صلته (قريب، صديق، جار…)','Relation'],ar:1},
+      dir:{t:'select',n:['الواجب','Duty'],def:()=>'gave',o:[['gave',['🎁 أنا قدّمت','🎁 I gave']],['got',['📥 قدّموا إلي','📥 I received']],['none',['📅 للعلم','📅 For info']]]},
+      gift:{t:'text',n:['الهدية أو الواجب','Gift'],ar:1},
+      amount:{t:'money',n:['المبلغ','Amount']},
+      place:{t:'text',n:['المكان','Place'],ar:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  edu:{g:'main',home:'#/people/edu',icon:'🎓',one:['قسط أو مصروف تعليم','Education cost'],title:'school',sort:'date',dates:'date',filter:'cat',find:['school','grade','memo'],sections:[
+    {icon:'🎓',n:['التعليم','Education'],f:{
+      person:{t:'person',n:['الطالب','Student'],req:1},
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      school:{t:'text',n:['المدرسة أو الجامعة','School'],ar:1},
+      grade:{t:'text',n:['الصف','Grade'],ar:1},
+      year:{t:'text',n:['السنة الدراسية','School year']},
+      cat:{t:'text',n:['البند (أقساط، كتب، باص…)','Item (fees, books, bus…)'],ar:1},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  diwan:{g:'main',home:'#/people/diwan',icon:'🏛️',one:['دفعة ديوان','Diwan payment'],title:'kind',sort:'date',dates:'date',filter:'year',find:['memo'],sections:[
+    {icon:'🏛️',n:['الدفعة','Payment'],f:{
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      kind:{t:'text',n:['النوع (اشتراك، تبرع…)','Type (subscription, donation…)'],ar:1},
+      year:{t:'text',n:['عن سنة','For year']},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  crypto:{g:'main',home:'#/accounts/wallets',icon:'🪙',one:['عملة رقمية','Crypto'],title:'sym',sort:'date',filter:'kind',find:['memo'],sections:[
+    {icon:'🪙',n:['العملة الرقمية','Crypto'],f:{
+      kind:{t:'select',n:['شو هاد؟','What is it?'],def:()=>'coin',wide:1,o:[['coin',['🪙 عملة','🪙 Coin']],['dep',['📥 إيداع بالمنصة','📥 Deposit']],['bal',['💼 رصيد المحفظة','💼 Wallet balance']]]},
+      sym:{t:'text',n:['الرمز (BTC، ETH…)','Symbol'],when:v=>v.kind==='coin'},
+      date:{t:'date',n:['التاريخ','Date'],def:today},
+      bq:{t:'number',n:['الكمية المشتراة','Bought qty'],when:v=>v.kind==='coin'},
+      bu:{t:'money',n:['قيمة الشراء','Bought for'],when:v=>v.kind==='coin'},
+      sq:{t:'number',n:['الكمية المباعة','Sold qty'],when:v=>v.kind==='coin'},
+      su:{t:'money',n:['قيمة البيع','Sold for'],when:v=>v.kind==='coin'},
+      amount:{t:'money',n:['المبلغ','Amount'],when:v=>v.kind!=='coin'},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   logo:{g:'main',home:'#/settings/logos',icon:'🖼️',one:['شعار','Logo'],title:'name',sort:'name',asc:1,filter:'what',sections:[
     {icon:'🖼️',n:['الشعار','Logo'],f:{
       what:{t:'select',n:['شعار لـ','Logo for'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['org',['🏢 شركة أو جهة','🏢 Company']],['country',['🏳️ دولة','🏳️ Country']]]},

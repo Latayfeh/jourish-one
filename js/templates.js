@@ -18,5 +18,5 @@ export const OLD={orgW:/^(ال)?(بنك|شركة|شركه|مؤسسة|مؤسسه)
   tripBox:'🧳 صندوق السفرات القديمة',docTypes:[['جواز','passport'],['هوية','id'],['إقامة','res'],['اقامة','res'],['رخصة','drive'],['فيزا','visa'],['تأشيرة','visa'],['ميلاد','birth']],
   /* «لمين» من اسم المرحلة القديمة */
   parts:[['shops',['محل','الارضي','الأرضي']],['apts',['شق']],['roof',['روف']]],
-  later:[],
-  names:{accounts:'الحسابات',tx:'الحركات',deposits:'الودائع',stocks:'الأسهم',bank:'حركات البنك',transfers:'التحويلات',custody:'العُهد',expenses:'مصاريف البناء',props:'العقارات',leases:'العقود',cars:'السيارات',docs:'الوثائق',trips:'السفرات',mort:'سجل الوفيات',reg:'السجل'}};
+  later:[['her',4],['will',3],['emerg',3],['zakat',3],['shop',4],['archive',4],['sheets',4],['reviews',4],['mBud',3],['safe',5],['matInv',4],['budget',4],['land',4]],
+  names:{her:'الإرث',will:'الوصية',emerg:'الطوارئ',zakat:'الزكاة',shop:'المحل',archive:'الأرشيف',sheets:'أوراق الإكسل',reviews:'المراجعات',mBud:'ميزانيات الشهور',safe:'الخزنة',matInv:'مخزون المواد',budget:'الميزانية',land:'الأرض',accounts:'الحسابات',tx:'الحركات',deposits:'الودائع',stocks:'الأسهم',bank:'حركات البنك',transfers:'التحويلات',custody:'العُهد',expenses:'مصاريف البناء',props:'العقارات',leases:'العقود',cars:'السيارات',docs:'الوثائق',trips:'السفرات',mort:'سجل الوفيات',reg:'السجل'}};
