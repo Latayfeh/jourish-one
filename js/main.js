@@ -12,6 +12,7 @@ import './assets.js';
 import './papers.js';
 import './build.js';
 import './stmt.js';
+import './lgperson.js';
 import './recon.js';
 import './daily.js';
 import './matui.js';

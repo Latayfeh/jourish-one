@@ -59,7 +59,7 @@ export function page([gid,sid,extra,act,more]){
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
   {const L=LEG[gid+'/'+sid];if(L&&s0&&ready()&&lgHas(L[1])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
     const old=rev?extra==='old':!extra,lst=rev?!extra:extra==='list';
-    if(old&&!act){lgTab(tab);return {group:gid,title:nm,html:head(g,nm,s0.icon)+`<p class="lgsw"><a class="btn" href="${rev?base:base+'/list'}">${t(rev?'lgNew':'lgList')}</a></p>`+lgBody(pg)}}
+    if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+`<p class="lgsw"><a class="btn" href="${rev?base:base+'/list'}">${t(rev?'lgNew':'lgList')}</a></p>`+lgBody(pg)}}
     if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+`<p class="lgsw"><a class="btn" href="${rev?base+'/old':base}">${t('lgBack')}</a></p>`+listPage(s0.kind)}}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
