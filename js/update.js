@@ -1,12 +1,13 @@
 /* الفتح بدون نت + التحديث: النسخة الجديدة بتستنى لحد ما تكبس «حدّث هلأ» */
 import {t} from './i18n.js';
-import {$,toast,actions} from './ui.js';
+import {$,toast,actions,esc} from './ui.js';
 import {isOpen} from './vault.js';
 import {VERSION} from './version.js';
 let reg,wait,last=0;
 /* على شاشة الدخول وما في إشي مكتوب: التحديث لحاله بدون سؤال */
 const idle=()=>{const p=$('#pw');return !!p&&!isOpen()&&(!p.value||p.matches(':autofill'))&&!['wait','ok'].includes($('#bioBtn')?.dataset.s)};
-function ready(w){wait=w;if(idle())return actions.updateNow();const m=`<span>🔄 ${t('newVersion')} ${t('updateHint')}</span>`;$('#update').innerHTML=`<div class="run" aria-hidden="true"><div>${m.repeat(6)}</div><div>${m.repeat(6)}</div></div><span class="vh">${t('newVersion')}</span><button class="btn upbtn" data-act="updateNow">⬆ ${t('updateNow')}</button>`}
+const upNote=()=>{try{return JSON.parse(localStorage.getItem('j1.upnote')||'[]')[1]||''}catch{return ''}};
+function ready(w){wait=w;if(idle())return actions.updateNow();const N=upNote(),m=`<span>🔄 ${t('newVersion')}${N?' · '+esc(N):''} · ${t('updateHint')}</span>`;$('#update').innerHTML=`<div class="run" aria-hidden="true"><div>${m.repeat(6)}</div><div>${m.repeat(6)}</div></div><span class="vh">${t('newVersion')}</span><button class="btn upbtn" data-act="updateNow">⬆ ${t('updateNow')}</button>`}
 function watch(w){w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ready(w)})}
 /* تبويب ثاني ممكن يكون فعّل النسخة قبلنا، فبيكفي إعادة تحميل. وإذا ما رد خلال 4 ثواني بنعيد التحميل كمان */
 let going=false;
@@ -17,7 +18,7 @@ actions.updateNow=()=>{if(going)return;going=true;if(wait?.state!=='installed')r
 const num=v=>String(v).split('.').map(Number),newer=(a,b)=>{const x=num(a),y=num(b);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false};
 async function probe(){
   if(wait||reg?.installing)return true;
-  const r=await fetch('ver.json?x='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('ver');const v=(await r.json()).version;
+  const r=await fetch('ver.json?x='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('ver');const J=await r.json(),v=J.version;if(J.note)try{localStorage.setItem('j1.upnote',JSON.stringify([v,J.note]))}catch{}
   if(!newer(v,VERSION)){await reg.update().catch(()=>{});return !!(reg.installing||reg.waiting)}
   reg=await navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(v),{updateViaCache:'none'});return true;
 }
@@ -26,6 +27,7 @@ actions.checkUpdate=async()=>{
   try{if(!await probe())toast(t('upToDate'))}catch{toast(t('checkFail'))}
 };
 export async function startUpdates(){
+  try{const [v,n]=JSON.parse(localStorage.getItem('j1.upnote')||'[]');if(v===VERSION&&n&&localStorage.getItem('j1.upseen')!==v){localStorage.setItem('j1.upseen',v);setTimeout(()=>toast('✨ '+VERSION+' · '+n),1500)}}catch{}
   if(!('serviceWorker' in navigator))return;
   try{
     reg=await navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(VERSION),{updateViaCache:'none'});

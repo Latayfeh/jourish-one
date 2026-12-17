@@ -2,11 +2,13 @@
 const s=(id,icon,ar,en,stage,kind)=>({id,icon,name:[ar,en],stage,kind});
 export const GROUPS=[
  {id:'daily',icon:'💸',name:['اليومية','Daily'],items:[
-  s('moves','📥','الحركات','Transactions',2,'tx'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2,'recur'),s('trips','✈️','السفرات','Trips',4,'trip'),s('notes','📝','المذكرة','Notebook',1,'note')]},
+  s('moves','📥','الحركات','Transactions',2,'tx'),s('journal','📒','اليومية المؤقتة (ترحيل)','Draft journal',2,'jd'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2,'recur'),s('trips','✈️','السفرات','Trips',4,'trip'),s('notes','📝','المذكرة','Notebook',1,'note')]},
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
   s('banks','🏦','الحسابات والبنوك','Accounts & banks',2,'acct'),s('rates','💱','أسعار الصرف','Exchange rates',2),s('remits','📨','الحوالات','Remittances',2,'remit'),s('zakat','🌙','الزكاة','Zakat',3,'zakat'),s('deposits','📈','الودائع','Deposits',2,'dep'),s('stocks','📊','الأسهم','Stocks',2,'stock'),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2,'crypto'),s('safe','🔐','الخزنة','Safe',2)]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
-  s('units','🏢','العقارات','Properties',3,'prop'),s('leases','📜','العقود والإيجارات','Leases & rent',3,'lease'),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('shop','🏪','المحل','Shop',3),s('cars','🚗','السيارات','Cars',3,'car')]},
+  s('units','🏢','العقارات','Properties',3,'prop'),s('leases','📜','العقود والإيجارات','Leases & rent',3,'lease'),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('cars','🚗','السيارات','Cars',3,'car')]},
+ {id:'shop',icon:'🏪',name:['المحل','Shop'],items:[
+  s('moves','🏪','حركات المحل','Shop moves',3,'shop'),s('report','📊','تقرير المحل','Shop report',3),s('boxes','🗃️','صناديق وحسابات المحل','Shop boxes',3,'sbox'),s('cars','🚗','السيارات','Cars',3,'scar'),s('staff','👷','الموظفين','Staff',3,'semp'),s('partners','🤝','الشركاء','Partners',3,'spart')]},
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[
   s('stages','🧱','المراحل','Stages',4,'stage'),s('costs','🧾','مصاريف البناء','Building costs',4,'cost'),s('workers','👷','المعلمين والموردين','Contractors & suppliers',4,'vbill'),s('deals','🤝','الاتفاقيات','Agreements',4,'deal'),s('materials','📦','كشوف المواد','Materials statements',4,'mat'),s('estimates','📐','البنود التقديرية','Estimate lines',4,'est')]},
  {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],short:['الأشخاص','People'],items:[

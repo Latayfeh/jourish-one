@@ -10,6 +10,8 @@ export const SEEDS=[
    g = مجموعة التشفير. الحقل: t نوعه · n اسمه · req إجباري · def قيمة البداية · when متى بيظهر · list قائمته · dup نبّه إذا مكرر · ar بيتحوّل لعربي إذا الكيبورد غلط */
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export {today};
+const SHC={out:{buy:['مشتريات (مزادات وسوق محلي)','Purchases (auctions & local)'],bfee:['مصاريف المشتريات (نقل وعمولات)','Purchase costs (transport, fees)'],fix:['تصليح وصيانة سيارات','Vehicle repairs'],cexp:['مصاريف الحاويات (تخليص وتنزيل)','Container costs'],sell:['مصاريف بيع وتسويق','Selling & marketing'],sal:['رواتب','Salaries'],staff:['إقامات وتأشيرات وتذاكر','Residency, visas & tickets'],rent:['إيجار المحل','Shop rent'],rtax:['ضريبة عقد الإيجار (البلدية)','Rent contract tax'],lic:['رسوم ترخيص ومعاملات حكومية','Licenses & government fees'],agent:['وكيل خدمات','Service agent'],util:['كهرباء وماء','Electricity & water'],tel:['اتصالات وإنترنت','Telecom & internet'],shop:['صيانة المحل','Shop maintenance'],equip:['عدة وتجهيزات','Tools & fit-out'],mach:['سيارة المحل والآليات','Shop vehicle & machinery'],bank:['رسوم بنك','Bank charges'],gen:['مصاريف عامة ونثرية','General & misc'],dep:['تأمينات مستردة (مش مصروف)','Refundable deposits (asset)'],jrep:['سداد لشريك / مبالغ مارّة','Partner repayment / pass-through'],wo:['شطب عهد وديون (خسارة)','Write-offs (loss)']},
+  in:{local:['مبيعات محلية','Local sales'],cars:['بيع سيارات','Car sales'],svc:['صيانة','Service'],cont:['مبيعات حاويات','Container sales'],liq:['تصفية البضاعة','Stock liquidation'],rent:['إيجار من المستأجرين','Rent from tenants'],licin:['رسوم ترخيص من المستأجر','License fees from tenant'],other:['إيرادات أخرى','Other income'],ret:['مردودات (بالسالب)','Returns (negative)']}};
 export const KINDS={
   dev:{g:'main'},user:{g:'main'},list:{g:'main'},fx:{g:'main'},
   note:{g:'main',home:'#/daily/notes',icon:'📝',one:['مذكرة','Note'],title:'title',person:'person',sort:'date',filter:'tags',dates:'date',sections:[
@@ -345,6 +347,52 @@ export const KINDS={
       stage:{t:'rec',of:'stage',n:['المرحلة','Stage'],req:1},
       item:{t:'text',n:['البند','Item'],req:1,ar:1},
       amount:{t:'money',n:['المقدّر','Estimate'],req:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  jd:{g:'main',home:'#/daily/journal',icon:'📒',one:['قيد مؤقت','Draft entry'],title:'memo',sort:'date',dates:'date',filter:'dir',find:['memo','item'],sections:[
+    {icon:'📒',n:['القيد','Entry'],f:{
+      dir:{t:'select',n:['شو هو؟','What is it?'],def:()=>'out',wide:1,o:[['out',['💸 صرفت','💸 Spent']],['in',['💰 قبضت','💰 Received']]]},
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      acct:{t:'acct',n:['الحساب','Account']},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      item:{t:'text',n:['البند','Item'],ar:1},
+      memo:{t:'long',n:['البيان','Description'],ar:1,wide:1},
+      tx:{t:'rec',of:'tx',n:['انرحّل لحركة','Posted as move']}}}]},
+  shop:{g:'main',home:'#/shop/moves',icon:'🏪',one:['حركة محل','Shop move'],title:'memo',sort:'date',dates:'date',filter:'type',find:['memo','party'],sections:[
+    {icon:'🏪',n:['الحركة','Move'],f:{
+      type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['in',['💰 دخل','💰 Income']],['out',['💸 مصروف','💸 Expense']],['tr',['🔁 تحويل بين صناديق المحل','🔁 Between shop boxes']],['sal',['👷 راتب موظف','👷 Salary']]]},
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      box:{t:'rec',of:'sbox',n:['من صندوق / حساب المحل','Shop box / account'],req:1},
+      to:{t:'rec',of:'sbox',n:['لصندوق','To box'],when:v=>v.type==='tr'},
+      cin:{t:'select',n:['التصنيف','Category'],when:v=>v.type==='in',o:Object.entries(SHC.in)},
+      cout:{t:'select',n:['التصنيف','Category'],when:v=>v.type==='out',o:Object.entries(SHC.out)},
+      emp:{t:'rec',of:'semp',n:['الموظف','Employee'],when:v=>v.type==='sal'},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      usd:{t:'text',n:['بالدولار (إذا في)','In USD (if any)']},
+      car:{t:'rec',of:'scar',n:['السيارة','Car']},
+      cont:{t:'text',n:['الحاوية','Container']},
+      party:{t:'text',n:['الجهة','Party'],ar:1},
+      memo:{t:'long',n:['البيان','Description'],ar:1,wide:1},
+      files:{t:'files',n:['فاتورة أو صورة','Invoice or photo'],wide:1}}}]},
+  sbox:{g:'main',home:'#/shop/boxes',icon:'🗃️',one:['صندوق أو حساب محل','Shop box or account'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
+    {icon:'🗃️',n:['الصندوق','Box'],f:{
+      name:{t:'text',n:['الاسم','Name'],req:1,ar:1},
+      kind:{t:'select',n:['النوع','Type'],def:()=>'cash',o:[['bank',['🏦 بنك','🏦 Bank']],['cash',['💵 كاش','💵 Cash']],['rcv',['🧾 ديون على العملاء','🧾 Customer debts']],['held',['💼 عهدة','💼 Held']],['cap',['🤝 رأس مال شريك','🤝 Partner capital']]]},
+      open:{t:'money',n:['الرصيد الافتتاحي','Opening balance']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  scar:{g:'main',home:'#/shop/cars',icon:'🚗',one:['سيارة بالمحل','Shop car'],title:'name',sort:'name',asc:1,filter:'st',find:['name','plate','no','memo'],sections:[
+    {icon:'🚗',n:['السيارة','Car'],f:{
+      name:{t:'text',n:['السيارة','Car'],req:1},
+      no:{t:'text',n:['الرقم','No.']},plate:{t:'text',n:['اللوحة','Plate']},yr:{t:'text',n:['السنة','Year']},
+      st:{t:'select',n:['الحالة','Status'],o:[['stock',['🅿️ بالمحل','🅿️ In stock']],['sold',['✅ انباعت','✅ Sold']]]},
+      cost:{t:'money',n:['الكلفة','Cost']},sold:{t:'money',n:['سعر البيع','Sold for']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},photo:{t:'files',n:['صور','Photos'],wide:1}}}]},
+  semp:{g:'main',home:'#/shop/staff',icon:'👷',one:['موظف بالمحل','Shop employee'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
+    {icon:'👷',n:['الموظف','Employee'],f:{
+      name:{t:'text',n:['الاسم','Name'],req:1,ar:1},nat:{t:'text',n:['الجنسية','Nationality'],ar:1},sal:{t:'money',n:['الراتب','Salary']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},files:{t:'files',n:['إقامة وأوراق','Residency & papers'],wide:1}}}]},
+  spart:{g:'main',home:'#/shop/partners',icon:'🤝',one:['شريك بالمحل','Shop partner'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
+    {icon:'🤝',n:['الشريك','Partner'],f:{
+      name:{t:'text',n:['الاسم','Name'],req:1,ar:1},share:{t:'text',n:['النسبة %','Share %']},cap:{t:'money',n:['رأس المال','Capital']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   logo:{g:'main',home:'#/settings/logos',icon:'🖼️',one:['شعار','Logo'],title:'name',sort:'name',asc:1,filter:'what',sections:[
     {icon:'🖼️',n:['الشعار','Logo'],f:{

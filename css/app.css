@@ -2,7 +2,7 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#171416;--card:#221e20;--ink:#f1ecee;--mut:#b5abaf;--line:#3d3639;--field:#1b1719;--pri:#b0405c;--bar:#2b1119;--sh:none;--info:#3a3013;--infoink:#ffe2a0;--focus:#8ab4ff}
 :root[data-size=m]{font-size:18px}
 :root[data-size=l]{font-size:20.5px}
-.c-home{--c:#7a1f35}.c-daily{--c:#1f7a4d}.c-accounts{--c:#2563c9}.c-property{--c:#9a5a08}.c-building{--c:#7a5230}.c-people{--c:#b02a6f}.c-docs{--c:#4b5563}.c-reports{--c:#6d3fc0}.c-settings{--c:#57504f}
+.c-home{--c:#7a1f35}.c-daily{--c:#1f7a4d}.c-accounts{--c:#2563c9}.c-property{--c:#9a5a08}.c-building{--c:#7a5230}.c-shop{--c:#0e7490}.c-people{--c:#b02a6f}.c-docs{--c:#4b5563}.c-reports{--c:#6d3fc0}.c-settings{--c:#57504f}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--head,64px) + 8px)}

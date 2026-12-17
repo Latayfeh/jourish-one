@@ -98,6 +98,12 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
    one('edu','edu',v=>[v.school,v.date].filter(Boolean).join(' · '),(v,o)=>{const p=pers(v.who).id;if(!p){o.bad=true;say(o,'iLinkNone',{f:'person',x:v.who?.name||'—'})}return opt({person:p,date:v.date,school:v.school,grade:v.grade,year:v.year,cat:v.cat,amount:mon(v.amt,v.cur),memo:v.memo})});
    one('diwan','diwan',v=>[v.kind,v.year||v.date].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,kind:v.kind,year:v.year,amount:mon(v.amt,v.cur),memo:v.memo}));
    one('crypto','crypto',v=>v.sym||v.kind+' · '+v.date,(v,o)=>opt({kind:v.kind,sym:v.sym,date:v.date,bq:v.bq||undefined,bu:v.bu?mon(v.bu,'USD'):undefined,sq:v.sq||undefined,su:v.su?mon(v.su,'USD'):undefined,amount:v.amt?mon(v.amt,'USD'):undefined,memo:v.memo}));
+   one('jd','jd',v=>[v.date,v.memo].filter(Boolean).join(' · '),(v,o)=>opt({dir:v.dir,date:v.date,acct:RM.get(v.acct)||'',amount:mon(v.amt,v.cur),item:v.item,memo:v.memo}));
+   one('sbox','sbox',v=>v.name,(v,o)=>opt({name:v.name,kind:v.kind,open:v.amt?mon(v.amt,v.cur):'',memo:v.memo}));
+   one('scar','scar',v=>v.name,(v,o)=>opt({name:v.name,no:v.no,plate:v.plate,yr:v.yr,st:v.st,cost:v.cost?mon(v.cost,v.cur):'',sold:v.sold?mon(v.sold,v.cur):'',memo:v.memo}));
+   one('semp','semp',v=>v.name,(v,o)=>opt({name:v.name,nat:v.nat,sal:v.amt?mon(v.amt,v.cur):'',memo:v.memo}));
+   one('spart','spart',v=>v.name,(v,o)=>opt({name:v.name,share:v.share,cap:v.amt?mon(v.amt,v.cur):'',memo:v.memo}));
+   one('shop','shop',v=>[v.date,v.memo].filter(Boolean).join(' · '),(v,o)=>opt({type:v.type,date:v.date,box:RM.get(v.box)||'',to:RM.get(v.to)||'',cin:v.cin,cout:v.cout,emp:RM.get(v.emp)||'',car:RM.get(v.car)||'',amount:mon(v.amt,v.cur),usd:v.usd,cont:v.cont,party:v.party,memo:v.memo}));
    one('will','will',v=>v.title,(v,o)=>opt({part:v.part,cat:v.cat,title:v.title,person:pers(v.who).id,rel:v.rel,shares:v.shares,loc:v.loc,text:v.text}));
    one('zakat','zakat',v=>[v.hawl,v.date].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,hawl:v.hawl,amount:mon(v.amt,v.cur),to:v.to,memo:v.memo}));
    one('remit','remit',v=>[v.toWho||v.toBank,v.date].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,fromCc:v.fromCc,fromBank:v.fromBank,toCc:v.toCc,toBank:v.toBank,toWho:v.toWho,sent:mon(v.sent,v.sentCur),rate:v.rate,got:mon(v.got,v.gotCur||v.sentCur),fee:mon(v.fee,v.sentCur),status:v.status,ref:v.ref,tx:tx(v,o),memo:v.memo}));
