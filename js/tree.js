@@ -17,7 +17,7 @@ const size=(id,K,seen=new Set())=>{if(seen.has(id))return 0;seen.add(id);return 
 function node(p,I,d,seen){
   if(seen.has(p.id))return '';seen.add(p.id);const kids=I.K.get(p.id)||[],sp=(I.W.get(p.id)||[]).map(i=>I.byId.get(i)).filter(Boolean),open=d<2||S.open.has(p.id),dead=p.roles?.includes('dead')||p.dod;
   const card=r=>`<a class="tcard ${r.g==='f'?'f':'m'} ${r.roles?.includes('dead')||r.dod?'dead':''}" href="${KINDS.person.home}/${esc(r.id)}">${face(r)}<span><b>${esc(titleOf('person',r))}</b><small>${esc([r.dob?r.dob.slice(0,4):r.doby,r.dod?'† '+r.dod.slice(0,4):''].filter(Boolean).join(' – '))}</small></span></a>`;
-  return `<li><div class="trow">${card(p)}${sp.map(s=>`<span class="tamp">💍</span>${card(s)}`).join('')}${kids.length?`<button class="btn sm tgl" data-act="trTgl" data-v="${esc(p.id)}">${open?'▾':'▸'} ${kids.length}</button>`:''}</div>${kids.length&&open?`<ul>${kids.map(c=>node(c,I,d+1,seen)).join('')}</ul>`:''}</li>`;
+  return `<li><div class="tcp"><div class="trow">${card(p)}${sp.map(s=>`<i class="tring">💍</i>${card(s)}`).join('')}</div>${kids.length?`<button class="tgl" data-act="trTgl" data-v="${esc(p.id)}">${open?'▾':'▸'} ${kids.length}</button>`:''}</div>${kids.length&&open?`<ul>${kids.map(c=>node(c,I,d+1,seen)).join('')}</ul>`:''}</li>`;
 }
 export function treeBody(){
   const I=index();if(!I.P.length)return `<section class="panel empty"><p>${t('trNone')}</p></section>`;
@@ -29,7 +29,7 @@ export function treeBody(){
    <button class="btn sm" data-act="trAll" data-v="1">▾ ${t('openAll')}</button><button class="btn sm" data-act="trAll" data-v="">▸ ${t('closeAll')}</button><button class="btn sm" data-act="stPrint">🖨 ${t('print')}</button></div>
    ${hits.length?`<p>${hits.map(p=>`<button class="btn sm" data-act="trGo" data-v="${esc(p.id)}">${esc(titleOf('person',p))}</button>`).join(' ')}</p>`:''}
    <p class="mut">${t('trNote')}</p></section>
-   <section class="panel stmt tree">${root?`<ul class="tree">${node(root,I,0,new Set())}</ul>`:''}</section>`;
+   <section class="panel stmt"><div class="ftw"><div class="ftree">${root?`<ul>${node(root,I,0,new Set())}</ul>`:''}</div></div></section>`;
 }
 actions.trTgl=id=>{S.open.has(id)?S.open.delete(id):S.open.add(id);data.redraw()};
 actions.trAll=v=>{S.open=v?new Set(live().map(p=>p.id)):new Set();data.redraw()};
