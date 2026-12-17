@@ -3,6 +3,8 @@ import {KINDS,fieldsOf} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText} from './fields.js';
 import {t} from './i18n.js';
+import {OLD} from './templates.js';
+import {balances} from './money.js';
 import {esc,toast,ask,actions,norm} from './ui.js';
 const people=()=>data.list('person').filter(r=>!r._del&&!r._arc);
 export const noG=()=>people().filter(r=>!r.g&&!r.org);
@@ -24,12 +26,33 @@ export async function merge(keep,gone){
   if(B.memo&&A.memo&&B.memo!==A.memo)fill.memo=A.memo+'\n'+B.memo;if(B.roles?.length)fill.roles=[...new Set([...(A.roles||[]),...B.roles])];
   W.push(['person',keep,fill],['person',gone,{_del:true,mergedInto:keep}]);await data.saveAll(W);
 }
+const accts=()=>data.list('acct').filter(r=>!r._del&&!r._arc);
+/* اقتراح ترتيب لكل حساب: النوع، والبنك من أول الاسم، ونوع الحساب */
+export function acFix(){
+  const X=OLD.acRx,out=[],known=new Map();for(const a of accts())if(a.bank)known.set((a.country||'')+'|'+norm(a.bank),a.bank);
+  for(const a of accts()){if(a.type==='cus'||a.type==='wallet')continue;const nm=a.name||'',p={};let type=a.type||'bank';
+    if(type==='bank'&&X.card.test(nm))type='card';else if(type==='bank'&&X.cash.test(nm))type='cash';if(type!==(a.type||'bank'))p.type=type;
+    if(type==='bank'||type==='card'){
+      if(!a.bank||X.bankPre.test(a.bank)){const seg=(a.bank||nm.split(/\s+[–-]\s+/)[0]).replace(X.bankPre,'').trim();if(seg){const b=known.get((a.country||'')+'|'+norm(seg))||seg;if(b!==a.bank)p.bank=b}}
+      if(!a.sub){const sub=type==='card'?(X.pre.test(nm)?'prepaid':'credit'):X.save.test(nm)?'save':X.cur.test(nm)?'cur':'';if(sub)p.sub=sub}}
+    if(Object.keys(p).length)out.push({a,p})}
+  return out;
+}
+export function acArc(){const B=balances();return accts().filter(a=>Math.abs(B.get(a.id)||0)<0.005||(a.oid?.startsWith('home:')&&a.type==='bank')).map(a=>({a,why:a.oid?.startsWith('home:')&&a.type==='bank'?t('acHome'):t('acZero')}))}
+const sel=(f,v)=>{const o=(fieldsOf('acct')[f]?.o||[]).find(x=>x[0]===v);return o?(o[1][document.documentElement.lang==='en'?1:0]):v};
+const chg=p=>Object.entries(p).map(([f,v])=>`<span class="chip">${esc(sel(f,v))}</span>`).join(' ');
 export function cleanBody(){
-  const N=noG(),T=twins();
-  return {live:true,html:`<section class="panel"><h2>⚧ ${t('clNoG')} (${N.length})</h2>${N.length?`<p class="mut">${t('clNoGNote')}</p><ul class="plain cl">${N.slice(0,60).map(r=>`<li><span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a> <small class="mut">${esc(info(r))}</small></span><span class="row"><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:m">♂ ${t('clM')}</button><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:f">♀ ${t('clF')}</button><button class="btn sm" data-act="clOrg" data-v="${esc(r.id)}">🏢 ${t('clOrg')}</button></span></li>`).join('')}</ul>`:`<p>✅ ${t('clNone')}</p>`}</section>
+  const N=noG(),T=twins(),F=acFix(),Z=acArc(),B=balances(),bal=a=>(Math.round((B.get(a.id)||0)*100)/100).toLocaleString('en')+' '+(a.coin||'');
+  return {live:true,html:`<section class="panel"><h2>🏦 ${t('acFix')} (${F.length})</h2>${F.length?`<p class="mut">${t('acFixNote')}</p><p><button class="btn sm" data-act="acAll">✓ ${t('acApplyAll')}</button></p><ul class="plain cl">${F.map(({a,p})=>`<li><span><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(a.name||'')}</a> <small class="mut">← ${chg(p)}</small></span><span class="row"><button class="btn sm" data-act="acOne" data-v="${esc(a.id)}">✓ ${t('acApply')}</button></span></li>`).join('')}</ul>`:`<p>✅ ${t('clNone')}</p>`}</section>
+  <section class="panel"><h2>🗄️ ${t('acArc')} (${Z.length})</h2>${Z.length?`<p class="mut">${t('acArcNote')}</p><p><button class="btn sm" data-act="acArcAll">🗄️ ${t('acArcAll')}</button></p><ul class="plain cl">${Z.map(({a,why})=>`<li><span><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(a.name||'')}</a> <small class="mut" dir="auto">${esc(bal(a))} · ${esc(why)}</small></span><span class="row"><button class="btn sm" data-act="acArc1" data-v="${esc(a.id)}">🗄️ ${t('archive')}</button></span></li>`).join('')}</ul>`:`<p>✅ ${t('clNone')}</p>`}</section>
+  <section class="panel"><h2><section class="panel"><h2>⚧ ${t('clNoG')} (${N.length})</h2>${N.length?`<p class="mut">${t('clNoGNote')}</p><ul class="plain cl">${N.slice(0,60).map(r=>`<li><span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a> <small class="mut">${esc(info(r))}</small></span><span class="row"><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:m">♂ ${t('clM')}</button><button class="btn sm" data-act="clG" data-v="${esc(r.id)}:f">♀ ${t('clF')}</button><button class="btn sm" data-act="clOrg" data-v="${esc(r.id)}">🏢 ${t('clOrg')}</button></span></li>`).join('')}</ul>`:`<p>✅ ${t('clNone')}</p>`}</section>
   <section class="panel"><h2>👥 ${t('clTwins')} (${T.length})</h2>${T.length?`<p class="mut">${t('clTwinsNote')}</p>${T.slice(0,40).map(G=>`<div class="clg">${G.map((r,i)=>`<div class="row sp"><span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a> <small class="mut">${esc(info(r))}</small></span>${i?`<span class="row"><button class="btn sm" data-act="clSame" data-v="${esc(G[0].id)}:${esc(r.id)}">🔗 ${t('clSame')}</button><button class="btn sm" data-act="clDiff" data-v="${esc(G[0].id)}:${esc(r.id)}">↔ ${t('clDiff')}</button></span>`:`<small class="mut">${t('clKeep')}</small>`}</div>`).join('')}</div>`).join('')}`:`<p>✅ ${t('clNone')}</p>`}</section>`};
 }
 actions.clG=async v=>{const [id,g]=v.split(':');await data.save('person',id,{g});data.redraw()};
 actions.clOrg=async v=>{await data.save('person',v,{org:true});data.redraw()};
 actions.clDiff=async v=>{const [a,b]=v.split(':'),A=data.get('person',a),B=data.get('person',b);await data.saveAll([['person',a,{notDup:[...new Set([...(A.notDup||[]),b])]}],['person',b,{notDup:[...new Set([...(B.notDup||[]),a])]}]]);data.redraw()};
 actions.clSame=async v=>{const [a,b]=v.split(':');if(!await ask(t('clSameAsk',{a:titleOf('person',data.get('person',a)),b:titleOf('person',data.get('person',b))}),'🔗 '+t('clSame'),t('cancel')))return;await merge(a,b);toast(t('clMerged'));data.redraw()};
+actions.acOne=async v=>{const x=acFix().find(y=>y.a.id===v);if(x){await data.save('acct',v,x.p);toast(t('acDone'))}data.redraw()};
+actions.acAll=async()=>{const F=acFix();if(F.length)await data.saveAll(F.map(({a,p})=>['acct',a.id,p]));toast(t('acDone'));data.redraw()};
+actions.acArc1=async v=>{await data.save('acct',v,{_arc:true});data.redraw()};
+actions.acArcAll=async()=>{const Z=acArc();if(!Z.length||!await ask(t('acArcAll')+' ('+Z.length+')','🗄️ '+t('acArcAll'),t('cancel')))return;await data.saveAll(Z.map(({a})=>['acct',a.id,{_arc:true}]));toast(t('acDone'));data.redraw()};

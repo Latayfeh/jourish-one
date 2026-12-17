@@ -57,14 +57,14 @@ KINDS.acct.name=r=>flag(r.country)+(r.name||'?');
 const HOME={AE:'AED',JO:'JOD',PS:'ILS',KW:'KWD',SA:'SAR',QA:'QAR',BH:'BHD',OM:'OMR',EG:'EGP',US:'USD',TR:'TRY',GB:'GBP',LB:'USD',SY:'SYP',IQ:'IQD'};
 export function totals(){
   const B=balances(),C=new Map();
-  for(const a of data.list('acct')){if(a._arc||a._del)continue;const cc=a.country||'',k=a.bank||a.name||'?';(C.get(cc)||C.set(cc,new Map()).get(cc)).set(k,[...((C.get(cc).get(k))||[]),a])}
+  for(const a of data.list('acct')){if(a._arc||a._del)continue;const cc=a.country||'',ty=a.type||'bank',k=ty==='card'?'💳 '+t('tCards'):ty==='cash'?'💵 '+t('tCash'):ty==='cus'?'💼 '+t('tCus'):ty==='wallet'?'👛 '+t('tWallet'):a.bank||a.name||'?';(C.get(cc)||C.set(cc,new Map()).get(cc)).set(k,[...((C.get(cc).get(k))||[]),a])}
   return [...C].map(([cc,banks])=>{const cur=HOME[cc]||[...banks.values()].flat()[0].coin;let miss=false;
     const L=[...banks].map(([bank,A])=>{let n=0;for(const a of A){const v=convert(B.get(a.id)||0,a.coin,cur);if(v===null)miss=true;else n+=v}return {bank,n,A}}).sort((x,y)=>y.n-x.n);
     return {cc,cur,n:L.reduce((t,x)=>t+x.n,0),L,miss}}).sort((x,y)=>y.L.length-x.L.length);
 }
 const mt=(n,c)=>moneyText({n,c})+' '+c;
 KINDS.acct.head=()=>{const T=totals();if(!T.length)return '';
-  return `<section class="panel tots"><h2>🧮 ${t('totTitle')}</h2>${T.map(x=>`<details open><summary><b>${flag(x.cc)}${esc(x.cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc):'—')}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></summary><ul>${x.L.map(b=>`<li><span>🏦 ${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${esc(mt(b.n,x.cur))}</span></li>`).join('')}</ul>${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}</details>`).join('')}<p class="mut">${t('totNote')}</p></section>`};
+  return `<section class="panel tots"><h2>🧮 ${t('totTitle')}</h2>${T.map(x=>`<details open><summary><b>${flag(x.cc)}${esc(x.cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc):'—')}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></summary><ul>${x.L.map(b=>`<li><span>${/^\p{Extended_Pictographic}/u.test(b.bank)?'':'🏦 '}${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${esc(mt(b.n,x.cur))}</span></li>`).join('')}</ul>${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}</details>`).join('')}<p class="mut">${t('totNote')}</p></section>`};
 /* الوديعة: قيمتها مبلغها، وتنبيه قبل الاستحقاق بشهر */
 const daysTo=d=>d?Math.round((Date.parse(d)-Date.parse(new Date().toISOString().slice(0,10)))/864e5):null;
 KINDS.dep.badge=r=>{const n=daysTo(r.end);return (r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(n!=null&&n>=0&&n<=30?' · ⏰ '+t('depSoon',{n}):n!=null&&n<0?' · '+t('depDone'):'')};

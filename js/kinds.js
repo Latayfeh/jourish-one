@@ -75,6 +75,7 @@ export const KINDS={
       type:{t:'select',n:['النوع','Type'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['cash',['💵 كاش','💵 Cash']],['card',['💳 بطاقة','💳 Card']],['cus',['💼 عهدة','💼 Custody']],['wallet',['👛 محفظة','👛 Wallet']]]},
       coin:{t:'coin',n:['العملة','Currency'],req:1},
       bank:{t:'text',n:['البنك','Bank'],ar:1,when:v=>v.type==='bank'||v.type==='card'},
+      sub:{t:'select',n:['نوع الحساب','Account kind'],when:v=>v.type==='bank'||v.type==='card',o:[['save',['توفير','Savings']],['cur',['جاري','Current']],['credit',['ائتمان','Credit']],['prepaid',['مدفوع مسبقاً','Prepaid']],['other',['غير','Other']]]},
       no:{t:'text',n:['رقم الحساب أو آخر 4 أرقام','Account no. or last 4 digits'],when:v=>v.type==='bank'||v.type==='card'},
       logo:{t:'files',n:['شعار البنك (بيطلع لكل حسابات نفس البنك)','Bank logo (used for all accounts of this bank)'],max:1,when:v=>v.type==='bank'||v.type==='card'},
       holder:{t:'person',n:['مع مين؟','Held by'],req:1,when:v=>v.type==='cus'},
