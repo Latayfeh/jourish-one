@@ -376,6 +376,17 @@ export const KINDS={
     {icon:'🧭',n:['الأرض','Land'],f:{
       owner:{t:'text',n:['المالك','Owner'],req:1,ar:1},loc:{t:'text',n:['الموقع','Location'],ar:1},area:{t:'int',n:['المساحة (م²)','Area (m²)']},olive:{t:'int',n:['عدد الزيتون','Olive trees']},
       partners:{t:'text',n:['الشركاء','Partners'],ar:1,wide:1},memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  spage:{g:'main',home:'#/accounts/safepages',icon:'🔐',one:['صفحة خزنة','Safe page'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
+    {icon:'🔐',n:['الصفحة','Page'],f:{
+      name:{t:'text',n:['اسم الصفحة','Page name'],req:1,ar:1},open:{t:'money',n:['الرصيد الافتتاحي (وعملة الصفحة)','Opening balance (page currency)'],req:1},openDate:{t:'date',n:['تاريخ الافتتاحي','Opening date']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  smove:{g:'main',home:'#/accounts/safemoves',icon:'🔐',one:['حركة خزنة','Safe move'],title:'desc',sort:'date',dates:'date',find:['desc','party','cat','memo'],sections:[
+    {icon:'🔐',n:['الحركة','Move'],f:{
+      page:{t:'rec',of:'spage',n:['الصفحة','Page'],req:1},
+      type:{t:'select',n:['نوع الحركة','Type'],def:()=>'in',wide:1,o:[['in',['📥 إيداع (داخل)','📥 Deposit']],['out',['📤 صرف (خارج)','📤 Withdrawal']]]},
+      date:{t:'date',n:['التاريخ','Date'],def:today},amount:{t:'money',n:['المبلغ (بعملة الصفحة)','Amount (page currency)'],req:1},
+      party:{t:'text',n:['المصدر / الجهة','Source / party'],ar:1},cat:{t:'text',n:['التصنيف','Category'],ar:1},
+      desc:{t:'text',n:['البيان','Description'],ar:1,wide:1},memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},files:{t:'files',n:['صورة','Photo'],wide:1}}}]},
   shop:{g:'main',noTags:1,home:'#/shop/moves',icon:'🏪',one:['حركة محل','Shop move'],title:'memo',sort:'date',dates:'date',filter:'type',find:['memo','party'],sections:[
     {icon:'🏪',n:['الحركة','Move'],f:{
       type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['in',['💰 دخل','💰 Income']],['out',['💸 مصروف','💸 Expense']],['tr',['🔁 تحويل بين صناديق المحل','🔁 Between shop boxes']],['sal',['👷 راتب موظف','👷 Salary']],['cap',['🤝 رأس مال (إيداع)','🤝 Capital in']],['draw',['🤝 سحب','🤝 Withdrawal']],['set',['📌 تثبيت رصيد','📌 Set balance']],['bkin',['🏦 كشف بنك: إيداع','🏦 Bank line: in']],['bkout',['🏦 كشف بنك: سحب','🏦 Bank line: out']]]},

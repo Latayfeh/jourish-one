@@ -63,7 +63,7 @@ export function planMoney(S,{line,say,put,pid,rowOid}){
 /* الودائع والأسهم */
 export function planHold(S,{line,say,put,A,pid,rowOid}){
   /* العقارات والعقود والسيارات: كل واحد برقمه القديم */
-  const FIX=new Set(['shop','sbox','scar','semp','spart']),RM=new Map(),ex=k=>new Map(data.list(k).filter(r=>r.oid).map(r=>[r.oid,r]));
+  const FIX=new Set(['shop','sbox','scar','semp','spart','spage','smove']),RM=new Map(),ex=k=>new Map(data.list(k).filter(r=>r.oid).map(r=>[r.oid,r]));
   const one=(k,kind,title,make)=>{const E=ex(kind);for(const r of S.rows.filter(r=>r.k===k)){const v=r.v,o=line(r,title(v));o.opts=['new','skip'];
     const e=E.get(v.oid);if(e&&FIX.has(kind)){RM.set(v.oid,e.id);const rec=make(v,o);if(kind==='sbox'&&e.open&&!rec.open)rec.open=null;const ch=!o.bad&&Object.keys(rec).filter(f=>JSON.stringify(rec[f]??null)!==JSON.stringify(e[f]??null));if(ch&&ch.length){put(kind,e.id,rec);o.st='new';o.title=title(v);o.rec=rec;continue}o.bad=false}
     if(e){RM.set(v.oid,e.id);o.st='same';o.opts=['skip'];o.title=title(v);o.total=v.total;o.soid=v.oid;o.top=v.top;o.amt=v.amt;continue}
@@ -104,6 +104,8 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
    one('hdeed','hdeed',v=>v.title,(v,o)=>{const {oid,...r}=v;return opt(r)});
    one('heir','heir',v=>v.short,(v,o)=>{const {oid,who:w,...r}=v;return opt({...r,person:w?pers(w).id:''})});
    one('hext','hext',v=>[v.owner,v.loc].filter(Boolean).join(' · '),(v,o)=>{const {oid,...r}=v;return opt(r)});
+   one('spage','spage',v=>v.name,(v,o)=>opt({name:v.name,open:{n:(v.amt<0?-1:1)*(minor(v.amt,v.cur)||0),c:v.cur},openDate:v.openDate}));
+   one('smove','smove',v=>[v.date,v.desc].filter(Boolean).join(' · '),(v,o)=>opt({page:RM.get(v.page)||'',type:v.type,date:v.date,amount:mon(v.amt,v.cur),party:v.party,cat:v.cat,desc:v.desc,memo:v.memo}));
    one('sbox','sbox',v=>v.name,(v,o)=>opt({name:v.name,kind:v.kind,open:v.amt?mon(v.amt,v.cur):'',memo:v.memo}));
    one('scont','scont',v=>v.code,(v,o)=>opt({code:v.code,name:v.name,no:v.no,d:v.d,st:v.st}));
    one('scar','scar',v=>v.name,(v,o)=>opt({name:v.name,no:v.no,lot:v.lot,vin:v.vin,plate:v.plate,yr:v.yr,cont:v.cont,pd:v.pd,usd:v.usd,st:v.st,cost:v.cost?mon(v.cost,v.cur):'',sold:v.sold?mon(v.sold,v.cur):'',memo:v.memo}));

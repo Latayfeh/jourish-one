@@ -81,7 +81,9 @@ export async function unlock(uid,password){
   await keep();session=s;navigator.storage?.persist?.();
 }
 export async function unlockBio(uid){const umk=await P.unlockWith(device,uid);session=await enter(header,uid,umk);umk.fill(0)}
-export function lock(fromOther){if(!session)return;session=null;if(!fromOther)chan.postMessage('lock');onChange()}
+/* تأكيد كلمة السر للأقسام المقفولة (الخزنة) بدون ما نسكّر الجلسة */
+export async function checkPw(password){if(!session)throw new Error('closed');const k=await C.openPw(find(session.uid),password);k?.fill?.(0);return true}
+export function lock(fromOther){if(!session)return;session=null;dispatchEvent(new Event('j1lock'));if(!fromOther)chan.postMessage('lock');onChange()}
 export async function changePassword(old,next){return tries(async()=>{const uid=session.uid,h=structuredClone(await trusted()),umk=await C.openPw(find(uid,h),old);find(uid,h).umk.pw=await C.wrapPw(umk,next,uid);umk.fill(0);await save(await bump(h,session.mac))})}
 
 /* البصمة: لازم كلمة السر أول. ready بيسأل المستخدم إذا الجهاز بيدعم الأخف بس */

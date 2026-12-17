@@ -25,7 +25,7 @@ export const dirty=()=>!!S&&Object.keys(S.F).some(f=>changed(f)||S.loose[f]);
 function open(kind,id,copy,tok=''){
   const key=kind+'|'+(copy?'new':id||'new')+(tok?'|'+tok:''),way=key+(copy?id:'');if(S?.way===way)return true;
   flush();const F=fieldsOf(kind),rec=id?data.get(kind,id):null;if(id&&(!rec||rec._del))return false;
-  const links=Object.fromEntries(tok.split(',').map(x=>{const i=x.indexOf(':');return [x.slice(0,i),x.slice(i+1)]}).filter(([f,v])=>F[f]?.t==='person'&&data.get('person',v)||F[f]?.t==='select'&&F[f].o?.some(o=>o[0]===v)));
+  const links=Object.fromEntries(tok.split(',').map(x=>{const i=x.indexOf(':');return [x.slice(0,i),x.slice(i+1)]}).filter(([f,v])=>F[f]?.t==='person'&&data.get('person',v)||F[f]?.t==='select'&&F[f].o?.some(o=>o[0]===v)||F[f]?.t==='rec'&&data.get(F[f].of,v)));
   S={kind,key,way,F,tok,home:Object.values(links)[0]||'',id:copy?null:id,raw:{},orig:{},base:{},err:{},loose:{},en:{},from:0,enc:data.draftKey(kind)};
   const blank={};
   for(const f in F){
