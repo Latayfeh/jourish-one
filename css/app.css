@@ -584,3 +584,18 @@ table.stmt tfoot td,table.stmt tr.tot td{font-weight:800;border-top:2px solid va
 
 .qbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;flex-basis:100%}.qbtns .btn{padding:6px 12px;min-height:0}
 .rpbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px;align-items:end;margin-bottom:10px}.rpbar .fld{margin:0}.rpbar select,.rpbar input{width:100%}.rpbar .qbtns{grid-column:1/-1}.rpbar .qbtns .btn.p{box-shadow:0 0 0 2px var(--accent,#7a1f3d) inset}
+
+.rpl{display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:start}
+.rpmain{min-width:0}
+.rpnav{position:sticky;top:70px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 10px rgba(60,20,30,.05)}
+.rpg{display:flex;flex-direction:column;gap:3px}.rpg small{color:var(--mut,#8a7f84);font-size:11.5px;font-weight:600;padding:4px 8px}
+.rpnav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.3}
+.rpnav button:hover{background:var(--field)}
+.rpnav button[aria-pressed=true]{background:#7a1f33;color:#fff;font-weight:600}
+.rpopts{padding:14px 16px}
+.rpact{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+.rpact .chk{font-size:13px;color:var(--mut,#8a7f84)}
+.rpact .btn.p{order:9}
+@media(max-width:900px){.rpl{grid-template-columns:1fr;gap:10px}.rpnav{position:static;flex-direction:row;overflow-x:auto;padding:6px;gap:4px;border-radius:12px}.rpg{flex-direction:row;gap:4px}.rpg small{display:none}.rpnav button{white-space:nowrap;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}}
+@media print{.rpl{display:block}.rpnav{display:none}}
+@media(max-width:700px){.rpbar{grid-template-columns:1fr 1fr;gap:8px}.rpbar .fld span{font-size:12px}.rpbar select,.rpbar input{min-height:38px;padding:6px 8px;font-size:14px}.rpopts{padding:10px}.rpact{justify-content:center}}

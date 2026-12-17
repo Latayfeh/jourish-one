@@ -115,20 +115,21 @@ function opts(x){
    ${R.k==='party'?`<label class="fld"><span>${t('rpPickP')}</span><select data-change="rpPid"><option value="">—</option>${pGroups(P)}</select></label>`:''}
    ${x[4]?`<label class="fld"><span>${t('rpFrom')}</span><input type="date" value="${esc(R.from)}" data-change="rpFrom"></label><label class="fld"><span>${t('rpTo')}</span><input type="date" value="${esc(R.to)}" data-change="rpTo"></label><span class="qbtns">${[['m',t('rpThisM')],['pm',t('rpLastM')],['y',t('rpThisY')],['',t('totAll')]].map(([v,n])=>`<button class="btn sm ${qAct()===v?'p':''}" data-act="rpQuick" data-v="${v}">${esc(n)}</button>`).join('')}</span>`:''}
    ${R.k==='items'?yrs.map(y=>`<button class="btn sm ${y===R.yr?'p':''}" data-act="rpYr" data-v="${y}">${y}</button>`).join(''):''}</div>
-   <div class="row wrap"><label class="chk"><input type="checkbox" data-change="rpSig" ${R.sig?'checked':''}> ✍️ ${t('rpSig')}</label><label class="chk"><input type="checkbox" data-change="rpSig2" ${R.sig2?'checked':''}> ✍️ ${t('rpSig2')}</label>
-   <button class="btn p" data-act="rpPrint">🖨 ${t('rpPrintPdf')}</button><button class="btn" data-act="rpCsv">⬇ Excel</button><button class="btn" data-act="rpK" data-v="">↩ ${t('rpAll')}</button></div>`;
+   <div class="rpact"><label class="chk"><input type="checkbox" data-change="rpSig" ${R.sig?'checked':''}> ✍️ ${t('rpSig')}</label><label class="chk"><input type="checkbox" data-change="rpSig2" ${R.sig2?'checked':''}> ✍️ ${t('rpSig2')}</label>
+   <button class="btn p" data-act="rpPrint">🖨 ${t('rpPrintPdf')}</button><button class="btn" data-act="rpCsv">⬇ Excel</button></div>`;
 }
 export function reportsBody(){
   const x=cur();
   if(!x)return LIST().map(([i,n,L])=>`<section class="panel"><h2>${i} ${esc(n)}</h2><div class="rcards">${L.map(([k,ic,nm,ds])=>`<button class="rcard" data-act="rpK" data-v="${k}"><i>${ic}</i><b>${esc(nm)}</b><small>${esc(ds)}</small></button>`).join('')}</div></section>`).join('');
   const sub=[R.k==='acct'&&data.get('acct',R.acct)?.name,R.k==='party'&&R.pid&&titleOf('person',data.get('person',R.pid)),R.k==='items'&&R.yr,R.k==='build'&&R.sup&&titleOf('person',data.get('person',R.sup)),R.k==='build'&&R.stg&&data.get('stage',R.stg)?.name,x[4]&&(R.from||R.to)?`${R.from?dateText(R.from):'…'} – ${R.to?dateText(R.to):'…'}`:x[4]?t('totAll'):''].filter(Boolean).join(' · ');
   const d=new Date(),now=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
-  return `<section class="panel np">${opts(x)}</section>
+  const nav=`<aside class="rpnav np">${LIST().map(([i,n,L])=>`<div class="rpg"><small>${i} ${esc(n)}</small>${L.map(([k,ic,nm])=>`<button data-act="rpK" data-v="${k}" aria-pressed="${k===R.k}">${ic} ${esc(nm)}</button>`).join('')}</div>`).join('')}</aside>`;
+  return `<div class="rpl">${nav}<div class="rpmain"><section class="panel np rpopts">${opts(x)}</section>
   <article class="paper" id="paper" data-title="${esc(x[2])}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${x[1]} ${esc(x[2])}</b></div><div>${esc(sub)}</div></div><div>${t('rpPrinted')}: ${now}</div></div>
    ${BODY[R.k]()}
-   ${R.sig||R.sig2?`<div class="sig">${R.sig?`<div>${t('rpSigLine')}: ............</div>`:''}${R.sig2?`<div>${t('rpSig2Line')}: ............</div>`:''}<div>${t('rpDate')}: ............</div></div>`:''}</article>`;
+   ${R.sig||R.sig2?`<div class="sig">${R.sig?`<div>${t('rpSigLine')}: ............</div>`:''}${R.sig2?`<div>${t('rpSig2Line')}: ............</div>`:''}<div>${t('rpDate')}: ............</div></div>`:''}</article></div></div>`;
 }
-actions.rpK=v=>{R.k=v;data.redraw();scrollTo(0,0)};
+actions.rpK=v=>{R.k=v;data.redraw();scrollTo(0,0);setTimeout(()=>document.querySelector('.rpnav [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}),60)};
 actions.rpYr=v=>{R.yr=v;data.redraw()};
 actions.rpQuick=v=>{const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),f=(Y,M,D)=>new Date(Date.UTC(Y,M,D)).toISOString().slice(0,10);
   [R.from,R.to]=v==='m'?[f(y,mo,1),f(y,mo+1,0)]:v==='pm'?[f(y,mo-1,1),f(y,mo,0)]:v==='y'?[f(y,0,1),f(y,11,31)]:['',''];data.redraw()};
