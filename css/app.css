@@ -572,3 +572,12 @@ table.stmt td.num,table.stmt th.num{font-variant-numeric:tabular-nums;font-weigh
 table.stmt thead th{position:sticky;top:0;background:color-mix(in srgb,var(--pri) 9%,var(--card));font-size:.85rem}
 table.stmt tfoot td,table.stmt tr.tot td{font-weight:800;border-top:2px solid var(--line)}
 .kpis.k>*{border-radius:14px}.kpis.k b{font-size:1.15rem}
+/* أدوات القوائم على الموبايل: أصغر وبسطر */
+@media(max-width:700px){
+ .range{flex-wrap:nowrap;gap:6px}.range label{flex:1 1 0;min-width:0;gap:4px;font-size:.85rem}.range input{min-height:38px;padding:4px 8px;font-size:.85rem}
+ .chipsf{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}.chipsf button{white-space:nowrap;flex:0 0 auto;padding:6px 10px;font-size:.85rem}
+ .lbar{flex-wrap:wrap;gap:6px}.lbar .btn,.vsw button{min-height:34px;padding:4px 9px;font-size:.82rem}
+ .tools{gap:6px}.tools .btn{min-height:40px;padding:6px 10px}
+ .banner{padding:10px 12px;border-radius:14px}.banner .ic{width:44px;height:44px;font-size:1.4rem}.banner h1{font-size:1.2rem}
+ .gtabs{padding:4px;margin-bottom:10px}.gtabs a{padding:5px 10px;font-size:.82rem}
+}
