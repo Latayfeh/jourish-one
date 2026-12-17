@@ -4,6 +4,7 @@ import * as data from './data.js';
 import {moneyText,titleOf,dateText} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions} from './ui.js';
+import {HOOK} from './people.js';
 const L=k=>data.list(k).filter(r=>!r._del);
 const S={yr:''};
 /* الصفوف: give = سلّمته/عليه (+)، take = استلمت منه/إله (−)، via = بالنيابة (للعلم، بلا رصيد) */
@@ -32,8 +33,13 @@ function stmtHtml(r){
   ${S.yr?'':`<table class="mt"><thead><tr><th>${t('stYear')}</th><th>📤 ${t('stGive')}</th><th>📥 ${t('stTake')}</th><th>🔁 ${t('viaTitle')}</th></tr></thead><tbody>${Object.entries(T).flatMap(([c,y])=>Object.entries(y.years).sort().reverse().map(([yr,v])=>`<tr><td>${yr}</td><td dir="ltr">${esc(m(v.give,c))}</td><td dir="ltr">${esc(m(v.take,c))}</td><td dir="ltr">${esc(m(v.via,c))}</td></tr>`)).join('')}</tbody></table>`}
   <div class="tblw"><table class="mt st"><thead><tr><th>${t('stDate')}</th><th>${t('stDesc')}</th><th>${t('stSrc')}</th><th>📤 ${t('stGive')}</th><th>📥 ${t('stTake')}</th><th>🔁 ${t('viaTitle')}</th><th>${t('stBal')}</th></tr></thead><tbody>${R.map(({x,kind,src,bal,via})=>`<tr><td><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a></td><td>${esc(x.memo||'')}${via?' 🔁':''}</td><td>${esc(src)}</td><td dir="ltr">${kind==='give'?esc(m(x.amount.n,x.amount.c)):''}</td><td dir="ltr">${kind==='take'?esc(m(x.amount.n,x.amount.c)):''}</td><td dir="ltr">${kind==='via'?esc(m(x.amount.n,x.amount.c)):''}</td><td dir="ltr">${esc(moneyText({n:bal,c:x.amount.c})+' '+x.amount.c)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
+/* رصيد الشخص بأول الصفحة: لكل عملة إلي عنده/إله عندي، وأزرار الكشف والتقرير */
+HOOK.bal=function(r){const R=fullRows(r.id);if(!R.length)return '';const T={};for(const x of R){if(x.kind==='via')continue;const c=x.x.amount.c;T[c]=(T[c]||0)+(x.kind==='give'?1:-1)*x.x.amount.n}
+  return `<div class="pbal">${Object.entries(T).map(([c,n])=>`<div class="${n>0?'pos':n<0?'neg':''}"><small>${t(n>0?'pOwesMe':n<0?'pIOwe':'pEven')}</small><b dir="ltr">${esc(moneyText({n:Math.abs(n),c}))} ${c}</b></div>`).join('')}
+   <div class="pbtns np"><button class="btn sm" data-act="pStmt">📒 ${t('stTitle')} (${R.length})</button><button class="btn sm" data-act="openRep" data-v="party:${esc(r.id)}">🖨 ${t('rpParty')}</button></div></div>`}
 const pTop=KINDS.person.top;
 KINDS.person.top=r=>(pTop?pTop(r):'')+stmtHtml(r);
+actions.pStmt=()=>{const s=document.querySelector('#main section.stmt');if(!s)return;s.classList.remove('shut');s.querySelector(':scope>h2')?.setAttribute('aria-expanded',true);s.scrollIntoView({behavior:'smooth',block:'start'})};
 actions.stYr=v=>{S.yr=v;data.redraw()};
 actions.stPrint=()=>{document.body.classList.add('pr-stmt');print();setTimeout(()=>document.body.classList.remove('pr-stmt'),500)};
 actions.stCsv=pid=>{const R=fullRows(pid,S.yr),q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',H=[t('stDate'),t('stDesc'),t('stSrc'),t('stGive'),t('stTake'),t('viaTitle'),t('stCur'),t('stBal')];

@@ -130,6 +130,7 @@ export function reportsBody(){
    ${R.sig||R.sig2?`<div class="sig">${R.sig?`<div>${t('rpSigLine')}: ............</div>`:''}${R.sig2?`<div>${t('rpSig2Line')}: ............</div>`:''}<div>${t('rpDate')}: ............</div></div>`:''}</article></div></div>`;
 }
 actions.rpK=v=>{R.k=v;data.redraw();scrollTo(0,0);setTimeout(()=>document.querySelector('.rpnav [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}),60)};
+actions.openRep=v=>{const i=v.indexOf(':');openReport(v.slice(0,i),v.slice(i+1))};
 actions.rpClr=()=>{Object.assign(R,{acct:'',pid:'',sup:'',stg:'',from:'',to:''});data.redraw()};
 actions.rpYr=v=>{R.yr=v;data.redraw()};
 actions.rpQuick=v=>{const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),f=(Y,M,D)=>new Date(Date.UTC(Y,M,D)).toISOString().slice(0,10);

@@ -56,10 +56,13 @@ export async function after(kind,id,vals,isNew){
 const marryLink=r=>`#/people/marriages/new/${r.g==='f'?'w':'h'}:${r.id}`;
 const childLink=r=>{const me=r.g==='f'?'mo':'fa',C=marriages(r.id).filter(m=>m.st==='cur'),o=C.length===1&&(C[0].h===r.id?C[0].w:C[0].h);return `${HOME}/new/${me}:${r.id}${o?`,${me==='fa'?'mo':'fa'}:${o}`:''}`};
 const person=(r,sub='',href)=>`<a class="prs ${isDead(r)?'gone':''}" href="${href||HOME+'/'+esc(r.id)}">${face(r)}<span class="tx"><b>${esc(titleOf('person',r))}${isDead(r)?' 🕊':''}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></a>`;
+/* stmt.js بيعبّي هاد (رصيد الشخص بأول البطاقة)، عشان ما نستورده من هون */
+export const HOOK={};
 /* رأس البطاقة */
 export function head(r){
   const tel=(r.phone||'').replace(/[^\d+]/g,''),intl=tel.startsWith('+'),roles=labelOf({t:'flags',list:'role'},r.roles),a=ageText(r);
   return `<section class="panel pcard">${r.photo?.[0]?`<button class="pbtn" data-act="fileView" data-v="person/${esc(r.id)}/photo/0" aria-label="${esc(t('openX',{x:t('photo')}))}">${face(r,'xl')}</button>`:face(r,'xl')}<div class="tx">${r.nick?`<h2><bdi>${esc(r.nick)}</bdi></h2>`:''}<p class="mut">${[roles,a].filter(Boolean).map(esc).join(' · ')}</p></div>
+   ${HOOK.bal?.(r)||''}
    ${tel?`<div class="row start np"><a class="btn" href="tel:${esc(tel)}">📞 ${t('callIt')}</a>${intl?`<a class="btn" href="https://wa.me/${esc(tel.slice(1))}" target="_blank" rel="noopener noreferrer">💬 ${t('whats')}</a>`:''}</div>`:''}</section>`;
 }
 /* العائلة + الناقص + المربوط فيه */
