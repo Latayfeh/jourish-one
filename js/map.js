@@ -6,7 +6,7 @@ export const GROUPS=[
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
   s('banks','🏦','الحسابات والبنوك','Accounts & banks',2,'acct'),s('rates','💱','أسعار الصرف','Exchange rates',2),s('deposits','📈','الودائع','Deposits',2,'dep'),s('stocks','📊','الأسهم','Stocks',2,'stock'),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2),s('safe','🔐','الخزنة','Safe',2)]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
-  s('units','🏢','العقارات','Properties',3),s('leases','📜','العقود والإيجارات','Leases & rent',3),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('shop','🏪','المحل','Shop',3),s('cars','🚗','السيارات','Cars',3)]},
+  s('units','🏢','العقارات','Properties',3,'prop'),s('leases','📜','العقود والإيجارات','Leases & rent',3,'lease'),s('guarantees','🧾','الضمانات والشيكات','Guarantees & cheques',3),s('inherit','🌳','الإرث','Inheritance',3),s('shop','🏪','المحل','Shop',3),s('cars','🚗','السيارات','Cars',3,'car')]},
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[
   s('stages','🧱','المراحل','Stages',4),s('workers','👷','المعلمين والموردين','Contractors & suppliers',4),s('deals','🤝','الاتفاقيات','Agreements',4),s('materials','📦','المواد','Materials',4)]},
  {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],short:['الأشخاص','People'],items:[

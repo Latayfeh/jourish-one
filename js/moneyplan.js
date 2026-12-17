@@ -6,6 +6,7 @@ import {norm} from './ui.js';
 import {newId} from './crypto.js';
 const minor=(x,c)=>{try{return Math.round(Math.abs(x)*10**decimals(c))}catch{return null}};
 const word=s=>norm(s).split(' ').find(w=>w.length>2)||'';
+const opt2=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v));
 export function planMoney(S,{line,say,put,pid}){
   const EA=data.list('acct'),ET=data.list('tx'),A=new Map(),byOid=new Map(EA.filter(a=>a.oid).map(a=>[a.oid,a])),txOid=new Set(ET.map(x=>x.oid).filter(Boolean));
   const rows=S.rows.filter(r=>r.k==='accts'),life=rows.filter(r=>r.v.src==='life');
@@ -25,7 +26,7 @@ export function planMoney(S,{line,say,put,pid}){
     o.set={name:v.name,type:v.type,country:v.cc||'PS',coin:v.coin,...(v.bank?{bank:v.bank}:{}),...(v.no?{no:v.no}:{}),...(v.open?{open:{n:Math.round(v.open*10**decimals(v.coin)),c:v.coin}}:{}),...(v.memo?{memo:v.memo}:{}),...(hold?.id?{holder:hold.id}:{}),oid:v.oid};
     put('acct',o.to,o.set);
   }
-  planHold(S,{line,say,put,A});
+  const RM=planHold(S,{line,say,put,A,pid});
   /* ---- الحركات ---- */
   const IT=[...items('item'),...items('item',true)],itemOf=x=>{const w=norm(x);if(!w)return '';const p=w.split(/\s*[>›\u060C,]\s*/).pop();return (IT.find(i=>[i.ar,i.en].some(a=>a&&norm(a)===w))||IT.find(i=>[i.ar,i.en].some(a=>a&&norm(a)===p)))?.id||''};
   const seen=new Map(),key=(acc,d,n)=>acc+'|'+d+'|'+n;
@@ -33,7 +34,8 @@ export function planMoney(S,{line,say,put,pid}){
   const T=S.rows.filter(r=>r.k==='txs');
   for(const pass of ['life','home'])for(const r of T.filter(r=>r.v.oid.startsWith(pass))){
     const v={...r.v},o=line(r,'');o.opts=['new','skip'];
-    if(txOid.has(v.oid)){o.st='same';o.opts=['skip'];o.title=v.memo||v.date;continue}
+    const lk=opt2({lease:RM.get(v.lease),car:RM.get(v.car)});
+    if(txOid.has(v.oid)){o.title=v.memo||v.date;const e=ET.find(x=>x.oid===v.oid),miss=Object.fromEntries(Object.entries(lk).filter(([k])=>!e[k]));if(Object.keys(miss).length&&S.ch[o.key]!=='skip'){o.st='upd';o.opts=['upd','skip'];put('tx',e.id,miss)}else{o.st='same';o.opts=['skip']}continue}
     const amt=minor(v.amt,v.cur),rec={type:v.type,date:v.date,amount:amt===null?null:{n:amt,c:v.cur},oid:v.oid};
     const fail=(k,p)=>{o.bad=true;o.st='bad';say(o,k,p)};
     if(!/^\d{4}-\d\d-\d\d$/.test(v.date||''))fail('iUnread',{f:'date',x:v.date||'—'});
@@ -43,7 +45,7 @@ export function planMoney(S,{line,say,put,pid}){
     if(v.type==='ppl'){const p=pid(v.person);if(p.id){rec.person=p.id;rec.dir=v.dir;if(v.moved)rec.moved=true}else fail(p.why,{x:v.person})}
     if(v.who){const p=pid(v.who,true);if(p.id)rec.who=p.id;else v.memo=[v.memo,v.who].filter(Boolean).join(' · ')}
     if(v.item){const i=itemOf(v.item);if(i)rec.item=i;else v.memo=[v.memo,v.item].filter(Boolean).join(' · ')}
-    if(v.project)rec.project='project-'+v.project;if(v.memo)rec.memo=v.memo;
+    if(v.project)rec.project='project-'+v.project;Object.assign(rec,lk);if(v.memo)rec.memo=v.memo;
     o.title=v.memo||v.date;o.rec=rec;
     if(o.bad)continue;
     const E=eff(rec),dup=v.oid.startsWith('home')&&E.some(([a,n])=>{const s=seen.get(key(a,rec.date,n));return s&&s!==v.oid.slice(0,4)});
@@ -55,7 +57,20 @@ export function planMoney(S,{line,say,put,pid}){
   }
 }
 /* الودائع والأسهم */
-export function planHold(S,{line,say,put,A}){
+export function planHold(S,{line,say,put,A,pid}){
+  /* العقارات والعقود والسيارات: كل واحد برقمه القديم */
+  const RM=new Map(),ex=k=>new Map(data.list(k).filter(r=>r.oid).map(r=>[r.oid,r]));
+  const one=(k,kind,title,make)=>{const E=ex(kind);for(const r of S.rows.filter(r=>r.k===k)){const v=r.v,o=line(r,title(v));o.opts=['new','skip'];
+    const e=E.get(v.oid);if(e){RM.set(v.oid,e.id);o.st='same';o.opts=['skip'];o.title=title(v);continue}
+    o.auto='new';o.act=S.ch[o.key]||'new';if(o.act==='skip'){o.st='skip';continue}const rec=make(v,o);if(o.bad){o.st='bad';continue}o.st='new';RM.set(v.oid,o.id);put(kind,o.id,{...rec,oid:v.oid});o.rec=rec}};
+  const mon=(x,c)=>{const m=minor(x,c);return m?{n:m,c}:null},opt=(o)=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==null&&v!==''&&v!==undefined&&v!==0));
+  one('props','prop',v=>v.name,v=>opt({country:v.cc||'PS',name:v.name,kind:v.kind,location:v.location,value:mon(v.value,v.cur)}));
+  one('leases','lease',v=>[v.unit,v.tenant].filter(Boolean).join(' · ')||'?',(v,o)=>{const p=RM.get(v.prop),tn=v.tenant?pid(v.tenant):{};if(!p){o.bad=true;say(o,'aNoAcct')}if(!tn.id){o.bad=true;say(o,tn.why||'iLinkNone',{x:v.tenant||'—'})}const rent=mon(v.rent,v.cur);if(!rent){o.bad=true;say(o,'aNoAmt')}
+    return opt({prop:p,unit:v.unit,tenant:tn.id,status:v.status,start:v.start,end:v.end,rent,every:v.every,paid:v.paid,acct:A.get(v.acct)||'',deposit:mon(v.deposit,v.cur)})});
+  one('cars','car',v=>v.name,v=>{const r=opt({country:v.cc||'AE',name:v.name,status:v.status,model:v.model,year:v.year,color:v.color,plate:v.plate,km:v.km,regExp:v.regExp,insCo:v.insCo,insExp:v.insExp,parkName:v.parkName,parkExp:v.parkExp,otherName:v.otherName,otherExp:v.otherExp,buyDate:v.buyDate,buyPrice:mon(v.buyPrice,v.cur),seller:v.seller,saleDate:v.saleDate,salePrice:mon(v.salePrice,v.cur),buyer:v.buyer});if(v.status==='sold')r._arc=true;return r});
+  planDeps(S,{line,say,put,A});return RM;
+}
+function planDeps(S,{line,say,put,A}){
   const ED=new Set(data.list('dep').map(r=>r.oid).filter(Boolean)),ES=new Set(data.list('stock').map(r=>r.oid).filter(Boolean)),MK=[...items('market'),...items('market',true)],mk=new Map();
   for(const r of S.rows.filter(r=>r.k==='deps')){const v=r.v,o=line(r,v.bank);o.opts=['new','skip'];o.cur=v.cur;o.amt=v.amt;
     if(ED.has(v.oid)){o.st='same';o.opts=['skip'];continue}const a=minor(v.amt,v.cur);if(!a){o.bad=true;o.st='bad';say(o,'aNoAmt');continue}

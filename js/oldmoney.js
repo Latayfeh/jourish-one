@@ -12,7 +12,7 @@ export function moneyRows(S,site,add){
       const bank=s(a.bank),name=s(a.name),cash=bank.includes(OLD.cash)||a.kind==='cash',type=a.kind==='card'?'card':cash?'cash':'bank';
       add('accts',{oid:'life:'+a.id,name:bank&&!cash&&!name.includes(bank)?bank+' – '+name:name||bank,type,cc:CC[a.country]||(/^[A-Z]{2}$/.test(a.country)?a.country:''),coin:s(a.cur),bank:cash?'':bank,no:s(a.last4),open:n(a.open),memo:s(a.note),oldBal:r2(b),src:'life'})}
     for(const t of S.tx||[]){
-      const f=t.frm||null,to=t.to||null,base={date:s(t.date).slice(0,10),memo:[s(t.desc),s(t.note)].filter(Boolean).join(' · '),item:s(t.cat),project:t.hb?'build':''},oid='life:'+t.id;
+      const f=t.frm||null,to=t.to||null,base={date:s(t.date).slice(0,10),memo:[s(t.desc),s(t.note)].filter(Boolean).join(' · '),item:s(t.cat),project:t.hb?'build':'',...(t.lease?{lease:'life:'+t.lease}:{}),...(t.car?{car:'life:'+t.car}:{})},oid='life:'+t.id;
       const acc=x=>x&&x.kind==='acct'?'life:'+x.id:'',pp=x=>x&&x.kind==='party'?pn(x.id)||'?':'';
       const fa=acc(f),ta=acc(to),fp=pp(f),tp=pp(to);
       if(fa&&n(t.fee))add('txs',{...base,oid:oid+':fee',type:'out',amt:n(t.fee),cur:s(f.cur),from:fa,item:'',memo:OLD.fee+(base.memo?' · '+base.memo:'')});
@@ -25,6 +25,14 @@ export function moneyRows(S,site,add){
       else if(tp)add('txs',{...base,oid,type:'ppl',dir:'give',person:tp,amt:n(to.amt),cur:s(to.cur)});
       else if(fp)add('txs',{...base,oid,type:'ppl',dir:'take',person:fp,amt:n(f.amt),cur:s(f.cur)});
     }
+    /* الأملاك (المرحلة 3) */
+    const KIND=OLD.kinds,EV=OLD.every;
+    for(const p of (S.props||[]).filter(x=>x&&typeof x==='object'))add('props',{oid:'life:'+p.id,name:s(p.name)||'?',kind:(KIND.find(([a])=>s(p.kind).includes(a))||[0,'other'])[1],cc:CC[p.country]||'',location:s(p.location),value:n(p.value),cur:s(p.cur)});
+    for(const l of (S.leases||[]).filter(x=>x&&typeof x==='object')){const ev=EV[s(l.every)]||+l.every||12,amt=n(l.amount)||(n(l.yearly)?Math.round(n(l.yearly)*ev/12*1000)/1000:0),ac=s(l.collect).replace(/^acct:/,'');
+      add('leases',{oid:'life:'+l.id,prop:l.prop?'life:'+l.prop:'',unit:s(l.unit),tenant:pn(l.tenant),start:s(l.start).slice(0,10),end:s(l.end).slice(0,10),rent:amt,cur:s(l.cur),every:String(ev),paid:s(l.paidUntil).slice(0,10),acct:ac?'life:'+ac:'',deposit:n(l.deposit),status:s(l.status)===OLD.ended?'off':'on'})}
+    for(const c of (S.cars||[]).filter(x=>x&&typeof x==='object')){const sold=!!(n(c.salePrice)||c.saleDate);const x={oid:'life:'+c.id,name:s(c.name)||'?',cc:CC[c.country]||'',status:sold?'sold':'use',cur:s(c.cur)||'AED',buyPrice:n(c.buyPrice),salePrice:n(c.salePrice)};
+      for(const k of ['model','color','plate','insCo','parkName','otherName','seller','buyer'])if(s(c[k]))x[k]=s(c[k]);for(const k of ['regExp','insExp','parkExp','otherExp','buyDate','saleDate'])if(s(c[k]))x[k]=s(c[k]).slice(0,10);if(+c.year)x.year=+c.year;if(+c.km)x.km=+c.km;
+      add('cars',x)}
     for(const d of S.deposits||[])add('deps',{oid:'life:'+d.id,bank:s(d.bank)||'?',cc:CC[d.country]||'',amt:n(d.amt),cur:s(d.cur),rate:n(d.rate),start:s(d.start),end:s(d.end),pay:s(d.pay)||'end',renew:!!d.renew&&d.renew!=='no',from:d.fromAcc?'life:'+d.fromAcc:'',intAcc:d.intAcc?'life:'+d.intAcc:'',no:s(d.no||d.num),memo:[s(d.desc),s(d.note)].filter(Boolean).join(' · ')});
     for(const x of S.stocks||[])add('stks',{oid:'life:'+x.id,company:s(x.company)||'?',sym:s(x.sym),market:s(x.market),shares:n(x.shares),price:n(x.price),cur:'AED',date:s(x.date).slice(0,10)});
     return;

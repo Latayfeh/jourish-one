@@ -70,9 +70,9 @@ export const KINDS={
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   acct:{g:'main',home:'#/accounts/banks',icon:'🏦',one:['حساب','Account'],title:'name',sort:'name',asc:1,filter:'type',find:['name','bank','no'],sections:[
     {icon:'🏦',n:['الحساب','Account'],f:{
+      country:{t:'country',n:['الدولة','Country'],req:1},
       name:{t:'text',n:['اسم الحساب','Account name'],req:1,ar:1,dup:1},
       type:{t:'select',n:['النوع','Type'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['cash',['💵 كاش','💵 Cash']],['card',['💳 بطاقة','💳 Card']],['cus',['💼 عهدة','💼 Custody']],['wallet',['👛 محفظة','👛 Wallet']]]},
-      country:{t:'country',n:['الدولة','Country'],req:1},
       coin:{t:'coin',n:['العملة','Currency'],req:1},
       bank:{t:'text',n:['البنك','Bank'],ar:1,when:v=>v.type==='bank'||v.type==='card'},
       no:{t:'text',n:['رقم الحساب أو آخر 4 أرقام','Account no. or last 4 digits'],when:v=>v.type==='bank'||v.type==='card'},
@@ -92,13 +92,15 @@ export const KINDS={
       got:{t:'money',n:['اللي وصل للحساب الثاني (إذا العملة غير)','Amount received (if another currency)'],when:v=>v.type==='move'},
       item:{t:'pick',n:['البند','Item'],list:'item',when:v=>v.type==='out'||v.type==='in'},
       project:{t:'pick',n:['المشروع (اختياري)','Project (optional)'],list:'project'},
+      lease:{t:'rec',of:'lease',n:['عقد الإيجار (اختياري)','Lease (optional)'],when:v=>v.type==='in'},
+      car:{t:'rec',of:'car',n:['السيارة (اختياري)','Car (optional)'],when:v=>v.type==='out'},
       who:{t:'person',n:['لمين أو من مين؟ (اختياري)','Paid to / received from (optional)'],when:v=>v.type==='out'||v.type==='in'},
       memo:{t:'long',n:['البيان','Description'],ar:1,wide:1}}},
     {icon:'📎',n:['الفاتورة والمرفقات','Invoice & attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   dep:{g:'main',home:'#/accounts/deposits',icon:'📈',one:['وديعة','Deposit'],title:'bank',sort:'end',asc:1,filter:'pay',dates:'end',find:['bank','no','memo'],sections:[
     {icon:'📈',n:['الوديعة','Deposit'],f:{
-      bank:{t:'text',n:['البنك','Bank'],req:1,ar:1},
       country:{t:'country',n:['الدولة','Country'],req:1},
+      bank:{t:'text',n:['البنك','Bank'],req:1,ar:1},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
       rate:{t:'number',n:['الفائدة السنوية %','Annual interest %']},
       start:{t:'date',n:['تاريخ الفتح','Opened on'],def:today},
@@ -110,6 +112,57 @@ export const KINDS={
       no:{t:'text',n:['رقم الوديعة','Deposit no.']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['العقد والمرفقات','Contract & attachments'],wide:1}}}]},
+  prop:{g:'main',home:'#/property/units',icon:'🏢',one:['عقار','Property'],title:'name',sort:'name',asc:1,filter:'kind',find:['name','location'],sections:[
+    {icon:'🏢',n:['العقار','Property'],f:{
+      country:{t:'country',n:['الدولة','Country'],req:1},
+      name:{t:'text',n:['اسم العقار','Property name'],req:1,ar:1,dup:1},
+      kind:{t:'select',n:['النوع','Type'],def:()=>'flat',o:[['flat',['🏢 شقة','🏢 Flat']],['house',['🏠 بيت','🏠 House']],['land',['🌱 أرض','🌱 Land']],['shop',['🏪 محل','🏪 Shop']],['office',['💼 مكتب','💼 Office']],['store',['📦 مستودع','📦 Warehouse']],['bld',['🏗️ عمارة','🏗️ Building']],['other',['🔖 غير','🔖 Other']]]},
+      location:{t:'text',n:['الموقع','Location'],ar:1},
+      value:{t:'money',n:['القيمة التقديرية','Estimated value']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['الطابو والمخططات والصور','Deeds, plans & photos'],wide:1}}}]},
+  lease:{g:'main',home:'#/property/leases',icon:'📜',one:['عقد إيجار','Lease'],title:'unit',sort:'end',asc:1,filter:'status',dates:'end',find:['unit','memo'],sections:[
+    {icon:'📜',n:['العقد','Lease'],f:{
+      prop:{t:'rec',of:'prop',n:['العقار','Property'],req:1},
+      unit:{t:'text',n:['الوحدة (اختياري)','Unit (optional)'],ar:1},
+      tenant:{t:'person',n:['المستأجر','Tenant'],req:1},
+      status:{t:'select',n:['الحالة','Status'],def:()=>'on',o:[['on',['🟢 ساري','🟢 Active']],['off',['⚪ منتهي','⚪ Ended']]]},
+      start:{t:'date',n:['من تاريخ','Starts'],def:today},
+      end:{t:'date',n:['لتاريخ','Ends']},
+      rent:{t:'money',n:['الدفعة الوحدة','Each payment'],req:1},
+      every:{t:'select',n:['بتنقبض كل','Paid every'],def:()=>'12',o:[['1',['شهر','Month']],['2',['شهرين','2 months']],['3',['3 شهور','3 months']],['6',['6 شهور','6 months']],['12',['سنة','Year']]]},
+      paid:{t:'date',n:['مدفوع لغاية','Paid until']},
+      acct:{t:'acct',n:['بقبضه على حساب','Collected into account']},
+      deposit:{t:'money',n:['التأمين','Security deposit']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['العقد والمرفقات','Contract & attachments'],wide:1}}}]},
+  car:{g:'main',home:'#/property/cars',icon:'🚗',one:['سيارة','Car'],title:'name',sort:'name',asc:1,filter:'status',find:['name','plate','model'],sections:[
+    {icon:'🚗',n:['السيارة','Car'],f:{
+      country:{t:'country',n:['الدولة','Country'],req:1},
+      name:{t:'text',n:['اسم السيارة','Car name'],req:1,ar:1,dup:1},
+      status:{t:'select',n:['الحالة','Status'],def:()=>'use',o:[['use',['🟢 عندي','🟢 In use']],['sold',['💰 انباعت','💰 Sold']],['off',['⚪ متوقفة','⚪ Off the road']]]},
+      model:{t:'text',n:['الموديل والنوع','Make & model']},
+      year:{t:'year',n:['سنة الصنع','Year']},
+      color:{t:'text',n:['اللون','Colour'],ar:1},
+      plate:{t:'text',n:['رقم اللوحة','Plate no.']},
+      km:{t:'number',n:['الكيلومترات','Mileage (km)']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}},
+    {icon:'🔁',n:['التجديدات','Renewals'],f:{
+      regExp:{t:'date',n:['انتهاء الترخيص / الملكية','Registration expires']},
+      insCo:{t:'text',n:['شركة التأمين','Insurer'],ar:1},
+      insExp:{t:'date',n:['انتهاء التأمين','Insurance expires']},
+      parkName:{t:'text',n:['المواقف','Parking'],ar:1},
+      parkExp:{t:'date',n:['انتهاء المواقف','Parking expires']},
+      otherName:{t:'text',n:['تجديد ثاني','Other renewal'],ar:1},
+      otherExp:{t:'date',n:['انتهاؤه','Expires']}}},
+    {icon:'🧾',n:['الشراء والبيع','Bought & sold'],f:{
+      buyDate:{t:'date',n:['تاريخ الشراء','Bought on']},
+      buyPrice:{t:'money',n:['سعر الشراء','Price paid']},
+      seller:{t:'text',n:['من مين','Bought from'],ar:1},
+      saleDate:{t:'date',n:['تاريخ البيع','Sold on'],when:v=>v.status==='sold'},
+      salePrice:{t:'money',n:['سعر البيع','Sale price'],when:v=>v.status==='sold'},
+      buyer:{t:'text',n:['لمين','Sold to'],ar:1,when:v=>v.status==='sold'}}},
+    {icon:'📎',n:['الصور والأوراق','Photos & papers'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   stock:{g:'main',home:'#/accounts/stocks',icon:'📊',one:['سهم','Stock'],title:'company',sort:'company',asc:1,filter:'market',find:['company','sym','market'],sections:[
     {icon:'📊',n:['السهم','Stock'],f:{
       company:{t:'text',n:['الشركة','Company'],req:1,ar:1,dup:1},

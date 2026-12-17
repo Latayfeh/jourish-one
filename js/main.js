@@ -8,6 +8,7 @@ import {startUpdates} from './update.js';
 import {VERSION} from './version.js';
 import './money.js';
 import './fx.js';
+import './assets.js';
 import {startAuth,leave,avatar} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';
