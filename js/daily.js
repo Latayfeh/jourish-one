@@ -1,4 +1,5 @@
 /* اليومية: التحويلات بين الحسابات، العُهد (حسابات مع ناس)، والدفعات المتكررة وتذكيرها */
+import {funding} from './funding.js';
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
@@ -40,7 +41,7 @@ if(KINDS.recur){KINDS.recur.badge=r=>{const n=dueOf(r).length;return n?'⏰ '+n:
   KINDS.recur.head=()=>{const L=dueAll();return L.length?`<p class="info warnbox">⏰ ${t('rcDueN',{n:L.length})}</p>`:''}}
 /* الرئيسية: ملخص سريع (مجموع كل دولة، هالشهر، الديون) وآخر الحركات */
 export function homeSum(){
-  const T=totals(),ym=today().slice(0,7),M={};for(const x of live('tx'))if((x.type==='in'||x.type==='out')&&x.amount&&x.date?.startsWith(ym)){const y=M[x.amount.c]||(M[x.amount.c]={in:0,out:0});y[x.type]+=x.amount.n}
+  const T=totals(),ym=today().slice(0,7),M={},isF=funding();for(const x of live('tx'))if((x.type==='in'||x.type==='out')&&!isF(x)&&x.amount&&x.date?.startsWith(ym)){const y=M[x.amount.c]||(M[x.amount.c]={in:0,out:0});y[x.type]+=x.amount.n}
   const D={},sv=SAVING.ids();for(const p of live('person'))if(!sv.has(p.id))for(const [c,n] of personBal(p.id)){const y=D[c]||(D[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
   const fl=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'',L=live('tx').sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
   if(!T.length&&!L.length)return '';

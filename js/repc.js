@@ -4,6 +4,7 @@ import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead} from './reports.js';
 import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText,itemName,item} from './fields.js';
+import {funding} from './funding.js';
 import {effect,balances,personBal} from './money.js';
 import {fullRows} from './stmt.js';
 import {listHtml,groupsOf,clean,hooks} from './repwin.js';
@@ -71,8 +72,8 @@ function shopPer(){const S=shopIn();if(!S.length)return '';const F=KINDS.shop.se
 /* مقارنة فترتين */
 function other(){const f=new Date((R.from||today())+'T00:00:00Z'),e=new Date((R.to||today())+'T00:00:00Z'),Y=f.getUTCFullYear(),M=f.getUTCMonth(),y2=e.getUTCFullYear(),m2=e.getUTCMonth(),full=f.getUTCDate()===1&&new Date(e.getTime()+864e5).getUTCDate()===1;
   if(R.vs==='ly')return [iso(Y-1,M,f.getUTCDate()),full?iso(y2-1,m2+1,0):iso(y2-1,m2,e.getUTCDate())];if(full){const n=(y2-Y)*12+m2-M+1;return [iso(Y,M-n,1),iso(Y,M,0)]}const d=Math.round((e-f)/864e5)+1;return [new Date(f-d*864e5).toISOString().slice(0,10),new Date(f-864e5).toISOString().slice(0,10)]}
-function cmp(){if(!R.from||!R.to)return `<p>${T('حدد من وإلى، أو اكبس على فترة جاهزة.','Pick a period first.')}</p>`;const [a,b]=other(),C={};
-  for(const x of live('tx')){if(x.type!=='in'&&x.type!=='out'||!x.amount?.n||(R.cur&&x.amount.c!==R.cur))continue;const w=inRange(x.date)?0:x.date>=a&&x.date<=b?1:-1;if(w<0)continue;const g=C[x.amount.c]||(C[x.amount.c]={in:new Map(),out:new Map()}),k=x.item||'',r=g[x.type].get(k)||g[x.type].set(k,[0,0]).get(k);r[w]+=x.amount.n}
+function cmp(){if(!R.from||!R.to)return `<p>${T('حدد من وإلى، أو اكبس على فترة جاهزة.','Pick a period first.')}</p>`;const [a,b]=other(),C={},isF=funding();
+  for(const x of live('tx')){if(x.type!=='in'&&x.type!=='out'||isF(x)||!x.amount?.n||(R.cur&&x.amount.c!==R.cur))continue;const w=inRange(x.date)?0:x.date>=a&&x.date<=b?1:-1;if(w<0)continue;const g=C[x.amount.c]||(C[x.amount.c]={in:new Map(),out:new Map()}),k=x.item||'',r=g[x.type].get(k)||g[x.type].set(k,[0,0]).get(k);r[w]+=x.amount.n}
   const pc=(n,o)=>o?(n>o?'▲ ':n<o?'▼ ':'')+Math.abs(Math.round((n-o)/o*100))+'%':'—',lb=(x,y)=>dateText(x)+' – '+dateText(y);
   return `<p class="mut">${T('الفترة','Period')}: <b>${esc(lb(R.from,R.to))}</b> · ${T('مقارنة مع','compared to')}: <b>${esc(lb(a,b))}</b></p>`+(Object.entries(C).map(([c,g])=>{const s=(M,i)=>[...M.values()].reduce((q,r)=>q+r[i],0),one=(M,t,good)=>{if(!M.size)return '';const A=s(M,0),B=s(M,1);
     return `<h3>${t}</h3>`+tbl([T('البند','Item'),T('هالفترة','This period'),T('الفترة الثانية','Other period'),T('الفرق','Change'),'%'],[...M].sort((p,q)=>Math.max(...q[1])-Math.max(...p[1])).map(([k,[n,o]])=>`<tr><td>${esc(k?itemName(item(k)):T('بدون بند','No item'))}</td>${n2(n,c)}${n2(o,c)}${n2(n-o,c,(n>o)===good?'pos':'neg')}<td class="n">${pc(n,o)}</td></tr>`),`<tr><td>${T('المجموع','Total')}</td>${n2(A,c)}${n2(B,c)}${n2(A-B,c)}<td class="n">${pc(A,B)}</td></tr>`)};

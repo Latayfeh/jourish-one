@@ -5,6 +5,7 @@ import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,changes,pDate} from './ui.js';
+import {funding} from './funding.js';
 import {effect,balances,personBal,totals,SAVING} from './money.js';
 import {fullRows} from './stmt.js';
 import {me} from './vault.js';
@@ -16,7 +17,7 @@ const tbl=(H,rows,foot)=>`<table><thead><tr>${H.map(h=>`<th class="${/^\d+$|%/.t
 const N=(n,c,cls='')=>`<td class="n ${cls}">${n?esc(m(n,c)):''}</td>`;
 const K=L=>`<div class="k">${L.map(([l,v,cls])=>`<div><small>${esc(l)}</small><b class="${cls||''}">${esc(v)}</b></div>`).join('')}</div>`;
 function period(){
-  const L=live('tx').filter(x=>(x.type==='in'||x.type==='out')&&x.amount&&inRange(x.date)&&(!R.cur||x.amount.c===R.cur)),G={};
+  const isF=funding(),L=live('tx').filter(x=>(x.type==='in'||x.type==='out')&&!isF(x)&&x.amount&&inRange(x.date)&&(!R.cur||x.amount.c===R.cur)),G={};
   for(const x of L){const c=x.amount.c,g=G[c]||(G[c]={in:new Map(),out:new Map()}),k=x.item||'',M=g[x.type];M.set(k,(M.get(k)||0)+x.amount.n)}
   return Object.entries(G).map(([c,g])=>{const sum=M=>[...M.values()].reduce((a,b)=>a+b,0),I=sum(g.in),O=sum(g.out),srt=M=>[...M].sort((a,b)=>b[1]-a[1]),rows=(M,tot)=>srt(M).map(([k,n])=>`<tr><td>${esc(k?itemName(item(k)):t('rpNoItem'))}</td>${N(n,c)}<td class="n">${tot?Math.round(n/tot*100):0}%</td></tr>`);
     return `<h2>${c}</h2>`+K([[t('rpNet'),m(I-O,c),I-O<0?'neg':'pos'],['💰 '+t('rpIn'),m(I,c)],['💸 '+t('rpOut'),m(O,c)]])+
