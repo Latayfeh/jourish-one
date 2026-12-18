@@ -107,6 +107,8 @@ export const KINDS={
       item:{t:'pick',n:['البند','Item'],list:'item',when:v=>v.type==='out'||v.type==='in'},
       project:{t:'pick',n:['المشروع (اختياري)','Project (optional)'],list:'project'},
       lease:{t:'rec',of:'lease',n:['عقد الإيجار (اختياري)','Lease (optional)'],when:v=>v.type==='in'},
+      prop:{t:'rec',of:'prop',n:['على أي عقار؟ (اختياري)','Property (optional)'],when:v=>v.type==='out'||v.type==='ppl'},
+      mem:{t:'person',n:['على مين من العائلة؟ (اختياري)','For which family member? (optional)'],when:v=>v.type==='out'},
       car:{t:'rec',of:'car',n:['السيارة (اختياري)','Car (optional)'],when:v=>v.type==='out'},
       trip:{t:'rec',of:'trip',n:['السفرة (اختياري)','Trip (optional)'],when:v=>v.type==='out'||v.type==='in'||v.type==='ppl'},
       who:{t:'person',n:['لمين أو من مين؟ (اختياري)','Paid to / received from (optional)'],when:v=>v.type==='out'||v.type==='in'},
@@ -135,6 +137,9 @@ export const KINDS={
       kind:{t:'select',n:['النوع','Type'],def:()=>'flat',o:[['flat',['🏢 شقة','🏢 Flat']],['house',['🏠 بيت','🏠 House']],['land',['🌱 أرض','🌱 Land']],['shop',['🏪 محل','🏪 Shop']],['office',['💼 مكتب','💼 Office']],['store',['📦 مستودع','📦 Warehouse']],['bld',['🏗️ عمارة','🏗️ Building']],['other',['🔖 غير','🔖 Other']]]},
       location:{t:'text',n:['الموقع','Location'],ar:1},
       value:{t:'money',n:['القيمة التقديرية','Estimated value']},
+      buyDate:{t:'date',n:['تاريخ الشراء','Bought on']},
+      buyPrice:{t:'money',n:['سعر الشراء','Purchase price']},
+      owner:{t:'text',n:['باسم مين','Registered owner'],ar:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['الطابو والمخططات والصور','Deeds, plans & photos'],wide:1}}}]},
   lease:{g:'main',home:'#/property/leases',icon:'📜',one:['عقد إيجار','Lease'],title:'unit',sort:'end',asc:1,filter:'status',dates:'end',find:['unit','memo'],sections:[
@@ -272,7 +277,8 @@ export const KINDS={
     {icon:'🔁',n:['الدفعة','Payment'],f:{
       name:{t:'text',n:['الاسم','Name'],req:1,ar:1,dup:1},
       type:{t:'select',n:['النوع','Type'],def:()=>'out',wide:1,o:[['out',['💸 بصرفها','💸 I pay']],['in',['💰 بقبضها','💰 I receive']],['ppl',['🤝 لشخص (على حسابه)','🤝 To a person (on account)']]]},
-      amount:{t:'money',n:['المبلغ كل شهر','Monthly amount'],req:1},
+      amount:{t:'money',n:['مبلغ كل دفعة','Amount each time'],req:1},
+      every:{t:'select',n:['بتتكرر كل','Repeats every'],def:()=>'1',o:[['1',['شهر','Month']],['2',['شهرين','2 months']],['3',['3 شهور','3 months']],['6',['6 شهور','6 months']],['12',['سنة','Year']]]},
       day:{t:'int',n:['يوم بالشهر (1–28)','Day of month (1–28)'],def:()=>1},
       start:{t:'date',n:['من تاريخ','From'],req:1,def:today},
       end:{t:'date',n:['لتاريخ (اختياري)','Until (optional)']},
@@ -331,6 +337,36 @@ export const KINDS={
       shares:{t:'text',n:['الحصص أو النصيب','Shares'],when:v=>v.part==='heir'||v.part==='asset'},
       loc:{t:'text',n:['الموقع','Location'],ar:1,when:v=>v.part==='asset'},
       text:{t:'long',n:['التفاصيل','Details'],ar:1,wide:1}}}]},
+  val:{g:'main',home:'#/accounts/valuables',icon:'💍',one:['قطعة','Item'],title:'desc',sort:'date',dates:'date',find:['desc','place','owner','memo'],sections:[
+    {icon:'💍',n:['القطعة','Item'],f:{
+      desc:{t:'text',n:['الصنف أو الوصف','Description'],req:1,ar:1},
+      qty:{t:'number',n:['العدد','Quantity'],def:()=>1},
+      wt:{t:'number',n:['الوزن (غرام)','Weight (g)']},
+      kar:{t:'select',n:['العيار','Karat'],def:()=>'21',o:[['24',['عيار 24','24k']],['22',['عيار 22','22k']],['21',['عيار 21','21k']],['18',['عيار 18','18k']],['0',['مش ذهب','Not gold']]]},
+      date:{t:'date',n:['تاريخ الشراء','Bought on']},
+      cost:{t:'money',n:['سعر الشراء (الإجمالي)','Purchase price (total)']},
+      place:{t:'text',n:['مكان الحفظ','Kept at'],ar:1},
+      owner:{t:'text',n:['لمين','Belongs to'],ar:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      files:{t:'files',n:['الفاتورة والصور','Invoice & photos'],wide:1}}}]},
+  rentp:{g:'main',home:'#/property/rentp',icon:'💵',one:['دفعة إيجار (سجل الحبايل)','Rent payment (log)'],title:'by',sort:'date',dates:'date',find:['how','ref','by','memo'],sections:[
+    {icon:'💵',n:['الدفعة','Payment'],f:{
+      lease:{t:'rec',of:'lease',n:['العقد','Lease'],req:1},
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      how:{t:'text',n:['طريقة الدفع','Method'],ar:1},
+      ref:{t:'text',n:['رقم الشيك أو المرجع','Cheque / reference']},
+      by:{t:'text',n:['مين استلمها','Received by'],ar:1},
+      tx:{t:'rec',of:'tx',n:['الحركة المربوطة','Linked move']},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
+  landp:{g:'main',home:'#/building/land',icon:'🌱',one:['دفعة من ثمن الأرض','Land payment'],title:'desc',sort:'date',dates:'date',find:['desc','src','cat','memo'],sections:[
+    {icon:'🌱',n:['الدفعة','Payment'],f:{
+      date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      desc:{t:'text',n:['التفاصيل','Details'],req:1,ar:1},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      src:{t:'text',n:['مسحوب من','Paid from'],ar:1},
+      cat:{t:'text',n:['التصنيف','Category'],ar:1},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   zakat:{g:'main',home:'#/accounts/zakat',icon:'🌙',one:['دفعة زكاة','Zakat payment'],title:'hawl',sort:'date',dates:'date',filter:'hawl',find:['memo'],sections:[
     {icon:'🌙',n:['الدفعة','Payment'],f:{
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},

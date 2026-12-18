@@ -17,7 +17,8 @@ export function transfersBody(){
 /* المتكررة: كل شهر بيوم معيّن، من شهر لشهر. المستحق وما انسجّل بيطلع بالرئيسية وبالقائمة */
 const ym=d=>d.slice(0,7),months=(a,b)=>{const o=[];let [y,mo]=a.split('-').map(Number);const [Y,M]=b.split('-').map(Number);while(y<Y||(y===Y&&mo<=M)){o.push(`${y}-${String(mo).padStart(2,'0')}`);if(++mo>12){mo=1;y++}}return o};
 export function dueOf(r,now=today()){if(!r.start||!r.amount)return [];const end=r.end&&r.end<now?r.end:now,done=new Set(live('tx').filter(x=>x.recur===r.id).map(x=>ym(x.date))),day=String(Math.min(+r.day||1,28)).padStart(2,'0');
-  return months(ym(r.start),ym(end)).map(p=>p+'-'+day).filter(d=>d>=r.start&&d<=end&&!done.has(ym(d)))}
+  const st=+r.every||1;
+  return months(ym(r.start),ym(end)).filter((x,i)=>i%st===0).map(p=>p+'-'+day).filter(d=>d>=r.start&&d<=end&&!done.has(ym(d)))}
 export function dueAll(){return live('recur').flatMap(r=>dueOf(r).map(d=>({r,d})))}
 export function dueBox(){const L=dueAll();if(!L.length)return '';
   return `<section class="panel remind"><h2>🔁 ${t('rcDue')} <span class="num">${L.length}</span></h2><ul class="plain cl">${L.slice(0,10).map(({r,d})=>`<li><span>${esc(dateText(d))} · <b>${esc(r.name||'')}</b> · <span dir="ltr">${esc(m(r.amount))}</span></span><span class="row"><button class="btn sm p" data-act="rcRec" data-v="${esc(r.id)}:${d}">✓ ${t('rcRecord')}</button></span></li>`).join('')}</ul></section>`}

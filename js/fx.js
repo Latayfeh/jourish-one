@@ -20,7 +20,7 @@ export function convert(n,from,to,d){
 export const used=()=>[...new Set(['USD','JOD','ILS',...data.list('acct').filter(a=>!a._arc).map(a=>a.coin),...data.list('list').filter(r=>r.list==='coin').map(r=>r.code)].filter(Boolean))];
 let busy=false;
 export async function fetchToday(force){
-  if(busy||!data.ready())return;const d=today(),id='d-'+d,ex=data.get('fx',id);if(ex?.net&&!force)return;busy=true;
+  if(busy||!data.ready())return;const d=today(),id='d-'+d,ex=data.get('fx',id);if(ex?.net&&!force&&used().every(c=>c==='USD'||+ex.r?.[c]))return;busy=true;
   try{const j=await fetch(URL_,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json());if(j.result!=='success')throw 0;
     const r={};for(const c of used())if(+j.rates[c])r[c]=+j.rates[c];
     await data.save('fx',id,{date:d,net:{...r},r:{...r,...(ex?.me||{})},...(ex?.me?{me:ex.me}:{})});if(force)toast(t('fxGot'))}

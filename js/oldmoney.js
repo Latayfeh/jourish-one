@@ -6,6 +6,10 @@ const CC={UAE:'AE',Jordan:'JO',Palestine:'PS',Kuwait:'KW',USA:'US',KSA:'SA',Saud
 const r2=x=>Math.round(x*1000)/1000;
 /* آخر ملف محل انقرا بالاستيراد: بيضل بالذاكرة بس، عشان شاشة المطابقة */
 export const lastShop={s:null},lastSafe={s:null};
+/* كل مفتاح ما إله سجل لحاله بينحفظ زي ما هو (للقراءة من الأرشيف)، عدا الخزنة وأي شي فيه كلمة سر أو مفتاح */
+const DONE=new Set('shop,her,will,people,tree,atts,reg,mort,docs,props,accounts,leases,tx,cars,trips,occ,rates,pseq,ss,custx,settings,safe,vault,fresh,legacyHome'.split(',')),SECRET=/pass|pin|secret|token|dbx|key|vault|safe|crypt(?!o)/i;
+function keepAll(S,site,pre,add){for(const k of Object.keys(S)){const v=S[k];if((site==='life'&&DONE.has(k))||SECRET.test(k)||k[0]==='_'||k==='atts'||k==='settings'||v==null||v===''||(typeof v==='object'&&!Object.keys(v).length))continue;
+  add('lgcy',{oid:site+':lg:'+pre+k,name:pre+k,json:JSON.stringify(v,(q,x)=>typeof x==='string'&&x.startsWith('data:')&&x.length>2000?'':x)})}}
 export function moneyRows(S,site,add){
   const P=new Map((S.people||[]).map(p=>[p.id,s(p.name)])),pn=id=>P.get(id)||'',bal=new Map();
   if(site==='life'){
@@ -14,7 +18,7 @@ export function moneyRows(S,site,add){
       const bank=s(a.bank),name=s(a.name),cash=bank.includes(OLD.cash)||a.kind==='cash',type=a.kind==='card'?'card':cash?'cash':'bank';
       add('accts',{oid:'life:'+a.id,name:bank&&!cash&&!name.includes(bank)?bank+' – '+name:name||bank,type,cc:CC[a.country]||(/^[A-Z]{2}$/.test(a.country)?a.country:''),coin:s(a.cur),bank:cash?'':bank,no:s(a.last4),open:n(a.open),memo:s(a.note),oldBal:r2(b),src:'life'})}
     for(const t of S.tx||[]){
-      const f=t.frm||null,to=t.to||null,base={date:s(t.date).slice(0,10),memo:[s(t.desc),s(t.note)].filter(Boolean).join(' · '),item:s(t.cat),project:t.hb?'build':'',...(s(t.fund)?{fund:s(t.fund)}:{}),...(t.lease?{lease:'life:'+t.lease}:{}),...(t.car?{car:'life:'+t.car}:{}),...(t.trip?{trip:'life:'+t.trip}:{})},oid='life:'+t.id;
+      const f=t.frm||null,to=t.to||null,base={date:s(t.date).slice(0,10),memo:[s(t.desc),s(t.note)].filter(Boolean).join(' · '),item:s(t.cat),project:t.hb?'build':'',...(s(t.fund)?{fund:s(t.fund)}:{}),...(t.lease?{lease:'life:'+t.lease}:{}),...(t.car?{car:'life:'+t.car}:{}),...(t.trip?{trip:'life:'+t.trip}:{}),...(t.prop?{prop:'life:'+t.prop}:{}),...(t.mem&&pn(t.mem)?{mem:pn(t.mem)}:{})},oid='life:'+t.id;
       const acc=x=>x&&x.kind==='acct'?'life:'+x.id:'',pp=x=>x&&x.kind==='party'?pn(x.id)||'?':'';
       const fa=acc(f),ta=acc(to),fp=pp(f),tp=pp(to),vv=(to?.kind==='party'&&to.via?pn(to.via):'')||(f?.kind==='party'&&f.via?pn(f.via):'');if(vv)base.via=vv;
       if(fa&&n(t.fee))add('txs',{...base,oid:oid+':fee',type:'out',amt:n(t.fee),cur:s(f.cur),from:fa,item:'',memo:OLD.fee+(base.memo?' · '+base.memo:'')});
@@ -29,9 +33,9 @@ export function moneyRows(S,site,add){
     }
     /* الأملاك (المرحلة 3) */
     const KIND=OLD.kinds,EV=OLD.every;
-    for(const p of (S.props||[]).filter(x=>x&&typeof x==='object'))add('props',{oid:'life:'+p.id,name:s(p.name)||'?',kind:(KIND.find(([a])=>s(p.kind).includes(a))||[0,'other'])[1],cc:CC[p.country]||'',location:s(p.location),value:n(p.value),cur:s(p.cur)});
+    for(const p of (S.props||[]).filter(x=>x&&typeof x==='object'))add('props',{oid:'life:'+p.id,name:s(p.name)||'?',kind:(KIND.find(([a])=>s(p.kind).includes(a))||[0,'other'])[1],cc:CC[p.country]||'',location:s(p.location),value:n(p.value),cur:s(p.cur),buyDate:s(p.buyDate).slice(0,10),buyPrice:n(p.buyAmt),owner:s(p.owner),memo:s(p.note)});
     for(const l of (S.leases||[]).filter(x=>x&&typeof x==='object')){const ev=EV[s(l.every)]||+l.every||12,amt=n(l.amount)||(n(l.yearly)?Math.round(n(l.yearly)*ev/12*1000)/1000:0),ac=s(l.collect).replace(/^acct:/,'');
-      add('leases',{oid:'life:'+l.id,prop:l.prop?'life:'+l.prop:'',unit:s(l.unit),tenant:pn(l.tenant),start:s(l.start).slice(0,10),end:s(l.end).slice(0,10),rent:amt,cur:s(l.cur),every:String(ev),paid:s(l.paidUntil).slice(0,10),acct:ac?'life:'+ac:'',deposit:n(l.deposit),status:s(l.status)===OLD.ended?'off':'on'})}
+      add('leases',{oid:'life:'+l.id,prop:l.prop?'life:'+l.prop:'',unit:s(l.unit),tenant:pn(l.tenant),start:s(l.start).slice(0,10),end:s(l.end).slice(0,10),rent:amt,cur:s(l.cur),every:String(ev),paid:s(l.paidUntil).slice(0,10),acct:ac?'life:'+ac:'',deposit:n(l.deposit),status:s(l.status)===OLD.ended?'off':'on',memo:s(l.note)})}
     for(const c of (S.cars||[]).filter(x=>x&&typeof x==='object')){const sold=!!(n(c.salePrice)||c.saleDate);const x={oid:'life:'+c.id,name:s(c.name)||'?',cc:CC[c.country]||'',status:sold?'sold':'use',cur:s(c.cur)||'AED',buyPrice:n(c.buyPrice),salePrice:n(c.salePrice)};
       for(const k of ['model','color','plate','insCo','parkName','otherName','seller','buyer'])if(s(c[k]))x[k]=s(c[k]);for(const k of ['regExp','insExp','parkExp','otherExp','buyDate','saleDate'])if(s(c[k]))x[k]=s(c[k]).slice(0,10);if(+c.year)x.year=+c.year;if(+c.km)x.km=+c.km;
       add('cars',x)}
@@ -53,6 +57,10 @@ export function moneyRows(S,site,add){
      {const cut=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>300000?'':v);
       for(const k of ['shop','her','will','people','tree','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','pseq','ss','custx'])if(S[k]!==undefined&&S[k]!==null)add('lgcy',{oid:'life:lg:'+k,name:k,json:cut(S[k])});
       add('lgcy',{oid:'life:lg:settings',name:'settings',json:cut(S.settings||{})});}
+     keepAll(S,'life','o:',add);
+     for(const r of S.recur||[])if(r&&r.id&&r.tpl){const f=r.tpl.frm,o=r.tpl.to,leg=f||o;if(!leg||!n(leg.amt))continue;const ev=EV[s(r.every)],party=o?.kind==='party'?o.id:f?.kind==='party'?f.id:'',ac=f?.kind==='acct'?f.id:o?.kind==='acct'?o.id:'';
+      add('recs',{oid:'life:rc:'+r.id,name:s(r.title)||'?',type:o?.kind==='party'?'ppl':f?.kind==='acct'?'out':'in',amt:n(leg.amt),cur:s(leg.cur),every:String(ev||1),day:+s(r.next).slice(8,10)||1,start:s(r.next).slice(0,10),end:s(r.end).slice(0,10),acct:ac?'life:'+ac:'',person:party?pn(party):'',item:s(r.tpl.cat),lease:r.tpl.lease?'life:'+r.tpl.lease:'',off:r.active===false,memo:[ev||!s(r.every)?'':s(r.every),s(r.tpl.desc)===s(r.title)?'':s(r.tpl.desc),s(r.tpl.note)].filter(Boolean).join(' · ')})}
+     for(const v of S.vals||[])if(v&&v.id)add('vals',{oid:'life:vl:'+v.id,desc:s(v.desc)||'?',qty:n(v.qty),wt:n(v.wt),kar:s(v.kar),date:s(v.date).slice(0,10),cost:n(v.cost),cur:s(v.cur)||'AED',place:s(v.place),owner:s(v.owner),memo:s(v.note)});
      /* المفكرة القديمة ← المفكرة */
      for(const m of S.memo||[])if(m&&m.id&&(s(m.title)||s(m.text)))add('memo',{oid:'life:mm:'+m.id,date:s(m.date).slice(0,10),title:s(m.title)||s(m.text).split('\n')[0].slice(0,80),body:[s(m.text),s(m.place)].filter(Boolean).join('\n')});
      const HR=S.her;if(HR&&typeof HR==='object'){
@@ -106,6 +114,12 @@ export function moneyRows(S,site,add){
   /* الحوالات القديمة: سجل بس، ما بتأثر على رصيد؛ اللي انسجّلت كإيداع بتنربط بحركة البنك */
   {const TF=new Map();for(const m of B)if(m.tf)TF.set(m.tf,'home:b:'+m.id);const ST=OLD.remitSt;
    for(const x of S.transfers||[])if(x&&n(x.sent))add('remit',{oid:'home:tf:'+x.id,date:s(x.date).slice(0,10),fromCc:CC[x.fromCountry]||'',fromBank:s(x.fromBank),toCc:CC[x.toCountry]||'',toBank:s(x.toBank),toWho:s(x.toPerson),sent:n(x.sent),sentCur:s(x.sentCur),rate:n(x.rate),got:n(x.recv),gotCur:s(x.recvCur),fee:n(x.fee),status:ST[s(x.status)]||'done',ref:s(x.ref),memo:[s(x.desc),s(x.note),s(x.custodian)].filter(Boolean).join(' · '),tx:TF.get(x.id)||''})}
+  keepAll(S,'home','h:',add);
+  /* إيجارات المحلات: عقار واحد، عقد لكل مستأجر، وسجل دفعات ما بيلمس الأرصدة (المصاري داخلة أصلاً بالعُهد أو البنك) */
+  {const RN=(S.rent||[]).filter(x=>x&&x.id),RP=(S.rentPays||[]).filter(x=>x&&n(x.amt)),ids=new Set(RN.map(x=>x.id));if(RN.length)add('props',{oid:'home:rent',name:OLD.rentProp,kind:'shop',cc:'PS',location:'',value:0,cur:baseCur});
+   for(const r of RN){const pd=RP.filter(p=>p.tenant===r.id).reduce((a,p)=>a+n(p.amt),0);add('leases',{oid:'home:rn:'+r.id,prop:'home:rent',unit:s(r.shop)?OLD.rentUnit+s(r.shop):'',tenant:s(r.name),start:s(r.start).slice(0,10),end:s(r.end).slice(0,10),rent:n(r.rent),cur:baseCur,every:'12',paid:n(r.rent)-pd<=0.5?s(r.end).slice(0,10):'',acct:'',deposit:0,status:s(r.status)===OLD.ended?'off':'on',memo:s(r.activity)})}
+   for(const p of RP)if(ids.has(p.tenant))add('rentp',{oid:'home:rp:'+p.id,lease:'home:rn:'+p.tenant,date:date(p),amt:n(p.amt),cur:baseCur,how:s(p.how),ref:s(p.ref),by:s(p.by),memo:s(p.note),tx:p.link?LO.get(p.link)||'':''});
+   for(const x of S.land||[])if(x&&n(x.amt))add('landp',{oid:'home:ln:'+x.id,date:date(x),desc:s(x.desc)||'?',amt:n(x.amt),cur:baseCur,src:s(x.src),cat:s(x.cat),memo:[s(x.cur)&&s(x.cur)!==baseCur&&n(x.orig)?x.orig+' '+x.cur:'',s(x.note)].filter(Boolean).join(' · ')})}
   /* المرحلة 5: المراحل بتواريخها وأقسامها، وكل مصروف موزّع عليها بنفس حساب الموقع القديم (_sg من v107) */
   const G=S._sg;if(!G)return;const E=new Map((S.expenses||[]).map(e=>[e.id,e])),VN=new Map((S.vendors||[]).map(v=>[v.id,s(v.name)])),LV=new Map((S.vledger||[]).filter(x=>x.link).map(x=>[x.link,x.vendor])),VW=id=>id?{name:VN.get(id)||'',vid:id}:null,nz=x=>s(x).replace(/\s+/g,' ').trim(),VB=new Map((S.vendors||[]).map(v=>[nz(v.name),v.id]));
   const partOf=nm=>{if(!nm)return '';const h=OLD.parts.filter(([,w])=>w.some(x=>nm.includes(x)));return h.length===1?h[0][0]:''};

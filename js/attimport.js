@@ -8,7 +8,7 @@ import {loadS,S} from './lg_shim.js';
 const te=new TextEncoder(),td=new TextDecoder(),MAGIC='J1ATT1\n',un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),u32=b=>new DataView(b.buffer,b.byteOffset,4).getUint32(0);
 export const isAtt=async f=>/\.j1a$/i.test(f.name)||(await f.slice(0,7).text())===MAGIC;
 /* نوع المرفق بالقديم ← بداية رقم السجل بالجديد */
-const PRE={life:{people:['life:p:','life:t:'],tree:['life:t:','life:p:'],herLand:['life:hl:'],herDeed:['life:hd:'],herFam:['life:hf:'],emerg:['life:em:'],edu:['life:ed:'],diwan:['life:dw:'],mort:['life:m:'],shcar:['life:sc:'],shopCar:['life:sc:']},home:{expenses:['home:e:'],vledger:['home:v:'],custody:['home:c:','home:x:'],bank:['home:b:'],transfers:['home:tf:']}};
+const PRE={life:{people:['life:p:','life:t:'],tree:['life:t:','life:p:'],herLand:['life:hl:'],herDeed:['life:hd:'],herFam:['life:hf:'],emerg:['life:em:'],edu:['life:ed:'],diwan:['life:dw:'],mort:['life:m:'],shcar:['life:sc:'],shopCar:['life:sc:'],vals:['life:vl:']},home:{expenses:['home:e:'],vledger:['home:v:'],custody:['home:c:','home:x:'],bank:['home:b:'],transfers:['home:tf:']}};
 const fail=k=>Object.assign(new Error(k),{key:k});
 async function head(f,pw){
   if((await f.slice(0,7).text())!==MAGIC)throw fail('xNotOurs');const n=u32(new Uint8Array(await f.slice(7,11).arrayBuffer()));if(n>5000)throw fail('oldBad');

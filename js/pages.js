@@ -21,6 +21,7 @@ import {lgBody,lgHas,lgTab,LEG} from './lg.js';
 import {amanaBody,amanaOne} from './amana.js';
 import {matchBody} from './pmatch.js';
 import {freshBody} from './fresh.js';
+import {incomeBody,balanceBody,monthBody,oldArchive,attNote} from './wealth.js';
 import {ssAlert} from './lgss.js';
 import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
@@ -68,8 +69,9 @@ export function page([gid,sid,extra,act,more]){
     if(L&&s0&&ready()&&(lgHas(L[1])||L[5])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
     const old=rev?extra==='old':!extra,lst=rev?!extra:extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
     const tabs=s0.kind?`<p class="lgsw seg np">${[[rev?base+'/old':base,t('lgScr'),old],[rev?base:base+'/list',t('lgLst')+' ('+n+')',lst]].sort((a,b)=>rev?1:0).map(([u,l,on])=>`<a href="${u}" ${on?'aria-current="page"':''}>${l}</a>`).join('')}</p>`:'';
-    if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+lgBody(pg)}}
-    if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+tabs+listPage(s0.kind)}}}
+    const an=/^(docs|cars|people|heritage)$/.test(pg)?attNote():'';
+    if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+an+lgBody(pg)}}
+    if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+tabs+an+listPage(s0.kind)}}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(!extra)return {group:gid,title:pick(s.name),key:'list',live:true,html:head(g,pick(s.name),s.icon)+(s.kind?listPage(s.kind):trashPage())};
@@ -90,9 +92,10 @@ export function page([gid,sid,extra,act,more]){
   if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};if(lgHas('her')){lgTab(null);return {group:gid,title,html:head(g,title,s.icon)+lgBody('heritage')}}return {group:gid,title,live:true,html:head(g,title,s.icon)+`<p class="info">${t('lgNeed')}</p>`+inheritBody()}}
   if(gid==='shop'&&sid==='main'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon,'',1)+shopMain(()=>shopReport(shopYr()))}}
   if(gid==='shop'&&sid==='report'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopReport(shopYr())}}
-  if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?archiveBody():partiesBody())}}
+  if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?attNote()+oldArchive()+archiveBody():partiesBody())}}
   if(sid==='deaths'||sid==='stats'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='deaths'?deathsBody():statsBody())}}
   if(sid==='checks'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+checksBody()}}
+  if(gid==='reports'&&(sid==='income'||sid==='balance'||sid==='month')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='income'?incomeBody():sid==='balance'?balanceBody():monthBody())}}
   if(sid==='center'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+reportsBody()}}
   if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};
   if(gid==='settings'&&(sid==='users'||sid==='sync'||sid==='lists'||sid==='import'||sid==='clean'||sid==='fresh')){if((sid==='lists'||sid==='import'||sid==='clean'||sid==='fresh')&&!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};const b=sid==='sync'?syncBody():sid==='lists'?listsBody():sid==='import'?importBody():sid==='clean'?cleanBody():sid==='fresh'?freshBody():securityBody();return {group:gid,title,key:b.key,live:b.live,html:head(g,title,s.icon)+b.html}}

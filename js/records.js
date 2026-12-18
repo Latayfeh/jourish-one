@@ -11,6 +11,7 @@ import {OLD} from './templates.js';
 import {gallery} from './viewer.js';
 import {t,pick} from './i18n.js';
 import {sumBox} from './sumbar.js';
+import {isShut} from './money.js';
 import {$,esc,norm,toast,ask,actions,changes,chime,pDate} from './ui.js';
 const L={},st=k=>L[k]||={q:'',tag:'',from:'',to:'',arc:false,n:60};
 const has=r=>k=>Array.isArray(r[k])?r[k]:r[k]?[r[k]]:[];
@@ -83,8 +84,8 @@ const cut=v=>{const i=v.indexOf('/');return [v.slice(0,i),v.slice(i+1)]};
 const undoTo=(k,id,f)=>({label:t('undo'),fn:()=>data.save(k,id,f)});
 const safe=f=>async v=>{try{await f(v)}catch(e){console.error(e);toast(t('saveFail'))}};
 /* الحذف من القائمة: اللي إله حركات ما بينحذف، بينعرض أرشفته بداله */
-actions.rDelL=safe(async v=>{const [k,id]=cut(v);if(data.uses().get(id)){if(await ask(t('lockedArc'),'🗄️ '+t('archive'),t('cancel'))){await data.save(k,id,{_arc:true});chime(1);toast(t('arcDone'))}return}if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove(k,id);chime(1);toast(t('deleted'),undoTo(k,id,{_del:false}))});
-actions.rDel=safe(async v=>{const [k,id]=cut(v);if(data.uses().get(id))return toast(t('lockedDel'));if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove(k,id);location.hash=KINDS[k].home;toast(t('deleted'),undoTo(k,id,{_del:false}))});
+actions.rDelL=safe(async v=>{const [k,id]=cut(v);if(k==='tx'&&isShut(data.get(k,id)?.date))return toast(t('mLocked'));if(data.uses().get(id)){if(await ask(t('lockedArc'),'🗄️ '+t('archive'),t('cancel'))){await data.save(k,id,{_arc:true});chime(1);toast(t('arcDone'))}return}if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove(k,id);chime(1);toast(t('deleted'),undoTo(k,id,{_del:false}))});
+actions.rDel=safe(async v=>{const [k,id]=cut(v);if(k==='tx'&&isShut(data.get(k,id)?.date))return toast(t('mLocked'));if(data.uses().get(id))return toast(t('lockedDel'));if(!await ask(t('delAsk'),t('del'),t('cancel')))return;await data.remove(k,id);location.hash=KINDS[k].home;toast(t('deleted'),undoTo(k,id,{_del:false}))});
 actions.rBack=safe(async v=>{const [k,id]=cut(v);await data.save(k,id,{_del:false});toast(t('restored'))});
 actions.rArchive=safe(async v=>{const [k,id]=cut(v),a=!data.get(k,id)._arc;if(!await ask(t(a?'arcAsk':'unarcAsk',{x:titleOf(k,data.get(k,id))}),a?'🗄️ '+t('archive'):'↩ '+t('unarchive'),t('cancel')))return;await data.save(k,id,{_arc:a});chime(1);toast(t(a?'archivedNow':'unarchivedNow'),undoTo(k,id,{_arc:!a}))});
 actions.rUndo=safe(async v=>{const [k,r]=cut(v),[id,op]=cut(r),o=data.history(k,id).find(x=>x.i===op);if(!o||!await ask(t('undoAsk'),t('undoThis'),t('cancel')))return;const f={};for(const x in o.f)f[x]=data.before(o,x)??(x[0]==='_'?false:'');await data.save(k,id,f);toast(t('undone'))});

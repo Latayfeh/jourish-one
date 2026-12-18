@@ -23,7 +23,7 @@ function sig(){return [...RECS().values()].map(r=>r.id+':'+(r.at||'')+':'+(r.jso
 export function loadS(){const g=sig();if(g===loaded)return;loaded=g;for(const k of Object.keys(S))delete S[k];SNAP={};
   const M=RECS(),J=r=>{try{return JSON.parse(r?.json||'null')}catch{return null}};
   const ctx=J(M.get('ctx'))||{};Object.assign(S,ctx);
-  for(const [k,r] of M)if(k!=='ctx'&&k!=='files'){const v=J(r);if(v!==null)S[k]=v}
+  for(const [k,r] of M)if(k!=='ctx'&&k!=='files'&&!/^[oh]:/.test(k)){const v=J(r);if(v!==null)S[k]=v}
   S.lgf=J(M.get('files'))||{};
   for(const k of ['people','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','links','ss','edu','custx','vals','wed','memo','snaps','deposits','stocks'])if(!Array.isArray(S[k]))S[k]=S[k]&&typeof S[k]==='object'&&k==='rates'?S[k]:[];
   S.tree=S.tree||{p:[]};S.tree.p=S.tree.p||[];S.her=S.her||{};S.will=S.will||{};S.settings=S.settings||{};const ST0=S.settings;ST0.countries=ST0.countries||{};for(const k of ['currencies','docTypes','tags','cats','occTypes','occRoles'])ST0[k]=ST0[k]||[];S.pseq=S.pseq||0;
@@ -41,7 +41,7 @@ const GO={heritage:'#/property/inherit',will:'#/docs/will',mort:'#/people/deaths
 export const go=p=>{if(GO[p]){if(location.hash===GO[p])render();else location.hash=GO[p]}};
 /* المرفقات: نفس مسارات Dropbox القديمة، بس الملف نفسه بنظام ملفات الموقع الجديد */
 export async function dbxPutBin(path,bytes){const nm=String(path).split('/').pop(),r=await data.addFile('lgcy',new File([bytes],nm));S.lgf[path]=r;save();return {path_display:path}}
-export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('هالملف لسا بالموقع القديم. ارفعه من جديد هون.');throw new Error('missing')}return new Uint8Array(await (await data.files().blob(r)).arrayBuffer())}
+export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('الملف نفسه لسا ما انجاب من القديم. بدّه ملف المرفقات (j1a).',{label:'جيبه هلأ',fn:()=>{location.hash='#/settings/import'}});throw new Error('missing')}return new Uint8Array(await (await data.files().blob(r)).arrayBuffer())}
 export async function dbxDel(path){if(S.lgf)delete S.lgf[path];save()}
 /* ستايل inline ممنوع بالـ CSP: data-lgs → el.style */
 export function applyStyles(root){for(const el of root.querySelectorAll('[data-lgs]')){el.style.cssText=el.dataset.lgs;el.removeAttribute('data-lgs')}}
