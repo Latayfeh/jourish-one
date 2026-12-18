@@ -15,7 +15,7 @@ import {listsBody} from './lists.js';
 import {importBody} from './import.js';
 import {fxPage} from './fx.js';
 import {cleanBody} from './clean.js';
-import {reportsBody} from './reports.js';
+import {reportsBody} from './repc.js';
 import {hint} from './hints.js';
 import {lgBody,lgHas,lgTab,LEG} from './lg.js';
 import {amanaBody,amanaOne} from './amana.js';

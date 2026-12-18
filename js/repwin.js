@@ -89,22 +89,27 @@ export function groupsOf(k,R){
   for(const f in F){if(!['select','pick','person','acct','country','rec','coin'].includes(F[f].t))continue;const S=new Set(R.map(r=>String(r[f]??'')));if(S.size>1&&S.size<R.length)G.push([f,pick(F[f].n).replace(/\s*\(.*\)$/,'')])}
   return G;
 }
+/* جسم أي قائمة: مربعات، جدول، وتجميع إذا مطلوب (نافذة الطباعة ومركز التقارير) */
+export function listHtml(k,L,o,groups){
+  const F=fieldsOf(k),dt=KINDS[k].dates,C=columns(k,L),H=`<thead><tr><th class="n">#</th>${C.map(c=>`<th class="${c.n?'n':''}">${esc(c.l)}</th>`).join('')}</tr></thead>`,M=C.filter(c=>c.m&&!c.no);
+    const row=(r,i)=>`<tr><td class="n i">${i+1}</td>${C.map(c=>{const v=c.m?mt(c.m(r)):c.v(r)||'';return `<td class="${c.n?'n':''} ${c.c||''} ${c.d?'d':''} ${c.w?'w':''}">${c.b?`<b>${esc(v)}</b>`:esc(c.w&&v.length>220?v.slice(0,220)+'…':v)}</td>`}).join('')}</tr>`;
+    const tot=(R,l)=>M.length?`<tr><td></td><td>${esc(l)}</td>${C.slice(1).map(c=>sumCell(R,c)).join('')}</tr>`:'';
+    const box=kbox([[T('العدد','Count'),String(L.length)],...M.flatMap(c=>sums(L,c).map(([x,n])=>[c.l+' · '+x,mt({n:Math.round(n),c:x}),c.c]))].slice(0,9));
+    if(!o.grp)return box+`<table>${H}<tbody>${L.map(row).join('')}</tbody>${M.length?`<tfoot>${tot(L,T('المجموع','Total'))}</tfoot>`:''}</table>`;
+    const g=o.grp,key=r=>g==='@m'?String(r[dt]||'').slice(0,7):g==='@y'?String(r[dt]||'').slice(0,4):isEmpty(r[g])?'':String(r[g]),nm=v=>!v?T('بدون','None'):g==='@m'?mName(v):g==='@y'?v:showField(F[g],v),G=new Map();
+    for(const r of L){const x=key(r);(G.get(x)||G.set(x,[]).get(x)).push(r)}
+    const S=[...G].sort((a,b)=>g[0]==='@'?a[0].localeCompare(b[0]):b[1].length-a[1].length),gl=groups.find(x=>x[0]===g)?.[1]||'';
+    if(o.sum)return box+`<table><thead><tr><th>${esc(gl)}</th><th class="n">${T('العدد','Count')}</th>${M.map(c=>`<th class="n">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${S.map(([x,R])=>`<tr><td><b>${esc(nm(x))}</b></td><td class="n">${R.length}</td>${M.map(c=>sumCell(R,c)).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>${T('المجموع','Total')}</td><td class="n">${L.length}</td>${M.map(c=>sumCell(L,c)).join('')}</tr></tfoot></table>`;
+    return box+S.map(([x,R])=>`<h2>${esc(nm(x))} (${R.length})</h2><table>${H}<tbody>${R.map(row).join('')}</tbody>${M.length?`<tfoot>${tot(R,T('المجموع','Total'))}</tfoot>`:''}</table>`).join('');
+}
 export function listRep(k,R,{note='',from='',to=''}={}){
   const K=KINDS[k],F=fieldsOf(k),dt=K.dates;if(!R.length)return toast(T('ما في شي ينطبع','Nothing to print'));
   let A=dt?[...R].sort((a,b)=>String(a[dt]||'').localeCompare(String(b[dt]||''))):R,w={};
   if(dt&&!from&&!to&&R.length>400){const y=today().slice(0,4);if(R.some(r=>String(r[dt]).startsWith(y)))w={from:y+'-01-01',to:y+'-12-31',note:T(`القائمة كلها ${R.length} سطر، فبلّشنا بهالسنة. للباقي اكبس «الكل».`,`${R.length} rows in total; showing this year. Press All for the rest.`)}}
   const C0=columns(k,A);
   openRep({icon:K.icon,title:title(k),sub:note,dates:!!dt,from:w.from||from,to:w.to||to,note:w.note,groups:groupsOf(k,A),land:C0.length>7,build:o=>{
-    const L=dt?A.filter(r=>(!o.from||r[dt]>=o.from)&&(!o.to||r[dt]<=o.to)):A,C=columns(k,L),H=`<thead><tr><th class="n">#</th>${C.map(c=>`<th class="${c.n?'n':''}">${esc(c.l)}</th>`).join('')}</tr></thead>`,M=C.filter(c=>c.m&&!c.no);
-    const row=(r,i)=>`<tr><td class="n i">${i+1}</td>${C.map(c=>{const v=c.m?mt(c.m(r)):c.v(r)||'';return `<td class="${c.n?'n':''} ${c.c||''} ${c.d?'d':''} ${c.w?'w':''}">${c.b?`<b>${esc(v)}</b>`:esc(c.w&&v.length>220?v.slice(0,220)+'…':v)}</td>`}).join('')}</tr>`;
-    const tot=(R,l)=>M.length?`<tr><td></td><td>${esc(l)}</td>${C.slice(1).map(c=>sumCell(R,c)).join('')}</tr>`:'';
-    const box=kbox([[T('العدد','Count'),String(L.length)],...M.flatMap(c=>sums(L,c).map(([x,n])=>[c.l+' · '+x,mt({n:Math.round(n),c:x}),c.c]))].slice(0,9));
-    if(!o.grp)return {html:box+`<table>${H}<tbody>${L.map(row).join('')}</tbody>${M.length?`<tfoot>${tot(L,T('المجموع','Total'))}</tfoot>`:''}</table>`};
-    const g=o.grp,key=r=>g==='@m'?String(r[dt]||'').slice(0,7):g==='@y'?String(r[dt]||'').slice(0,4):isEmpty(r[g])?'':String(r[g]),nm=v=>!v?T('بدون','None'):g==='@m'?mName(v):g==='@y'?v:showField(F[g],v),G=new Map();
-    for(const r of L){const x=key(r);(G.get(x)||G.set(x,[]).get(x)).push(r)}
-    const S=[...G].sort((a,b)=>g[0]==='@'?a[0].localeCompare(b[0]):b[1].length-a[1].length),gl=W.groups.find(x=>x[0]===g)?.[1]||'';
-    if(o.sum)return {sub:T('حسب ','By ')+gl,html:box+`<table><thead><tr><th>${esc(gl)}</th><th class="n">${T('العدد','Count')}</th>${M.map(c=>`<th class="n">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${S.map(([x,R])=>`<tr><td><b>${esc(nm(x))}</b></td><td class="n">${R.length}</td>${M.map(c=>sumCell(R,c)).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>${T('المجموع','Total')}</td><td class="n">${L.length}</td>${M.map(c=>sumCell(L,c)).join('')}</tr></tfoot></table>`};
-    return {sub:T('حسب ','By ')+gl,html:box+S.map(([x,R])=>`<h2>${esc(nm(x))} (${R.length})</h2><table>${H}<tbody>${R.map(row).join('')}</tbody>${M.length?`<tfoot>${tot(R,T('المجموع','Total'))}</tfoot>`:''}</table>`).join('')}}});
+    const L=dt?A.filter(r=>(!o.from||r[dt]>=o.from)&&(!o.to||r[dt]<=o.to)):A,g=o.grp&&W.groups.find(x=>x[0]===o.grp);
+    return {sub:g?T('حسب ','By ')+g[1]:'',html:listHtml(k,L,o,W.groups)}}});
 }
 const title=k=>document.querySelector('.banner h1')?.textContent||pick(KINDS[k].one);
 

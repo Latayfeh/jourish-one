@@ -67,7 +67,7 @@ function render(moved){
 }
 /* طي الأقسام: كل قسم عنوانه بيفتح ويسكّر، وزر افتح/سكّر الكل. الحالة محفوظة لكل صفحة */
 const FK='j1.fold',fs=()=>{try{return JSON.parse(localStorage.getItem(FK))||{}}catch{return {}}};
-function fold(){if(forming)return;const P=[...document.querySelectorAll('#main section.panel')].filter(s=>!s.classList.contains('gate')&&s.querySelector(':scope>h2'));if(P.length<2)return;
+function fold(){if(forming)return;const P=[...document.querySelectorAll('#main section.panel')].filter(s=>!s.classList.contains('gate')&&!s.closest('.paper,#rchome')&&s.querySelector(':scope>h2'));if(P.length<2)return;
   const S=fs(),pg=location.hash.split('/').slice(0,3).join('/');
   P.forEach((s,i)=>{const h=s.querySelector(':scope>h2'),k=pg+'|'+h.textContent.replace(/[\d,.()]+/g,'').trim(),o=k in S?S[k]:(P.length<3||i===0||s.classList.contains('stmt'));s.dataset.fk=k;s.classList.add('fold');s.classList.toggle('shut',!o);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',o)});
   const b=document.createElement('div');b.className='foldbar np';b.innerHTML=`<button class="btn sm" data-act="foldAll" data-v="1">▾ ${t('openAll')}</button><button class="btn sm" data-act="foldAll" data-v="">▸ ${t('closeAll')}</button>`;P[0].before(b)}

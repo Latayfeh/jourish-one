@@ -15,6 +15,8 @@ const need=()=>loading||(loading=import('./lg_core.js').then(m=>{C=m;data.redraw
 const now=f=>{loadS();const v=ST.herV;ST.herV='cur';try{return f()}finally{ST.herV=v}};
 const me=names=>{const u=data.get('user',V.me()?.id)||{};if(names.includes(u.hlMe))return u.hlMe;
   const h=data.list('heir').find(r=>!r._del&&/^(أنا|انا)$/.test(String(r.role||'').trim())),w=norm(u.shown||V.me()?.name||'').split(' ')[0];return names.find(n=>h&&n===h.short)||names.find(n=>w&&norm(n).split(' ')[0]===w)||''};
+/* حصص أي شخص هلأ (لكشف الشخص): null = لسا عم تتحمّل */
+export const sharesOf=n=>C?now(()=>C.herMine(n)):(need(),null);
 /* كل حصة: جديدة، أو مضافة، أو مساحتها تغيّرت، أو في عقار بنفس الاسم */
 export function plan(n){const P=data.list('prop').filter(p=>!p._del);return now(()=>C.herMine(n)).map(x=>{const p=P.find(p=>p.hl===x.id),a=r1(x.area),like=!p&&P.find(p=>[p.name,p.location].some(s=>s&&norm(s)===norm(x.loc)));return {...x,a,p,like,st:p?(a&&r1(+p.area||0)!==a?'upd':'ok'):like?'like':'new'}})}
 const land=x=>{const b=x.k?r1(x.area*x.buy/x.k):0,all=x.buy&&x.buy>=x.k-1e-9;return {area:x.a||'',how:x.buy?(all?'buy':'mix'):'inh',areaB:x.buy&&!all?b:'',areaI:x.buy&&!all?r1(x.a-b):''}};
