@@ -836,3 +836,5 @@ dialog.memo{width:min(640px,96vw)}.memo form{padding-top:12px!important}.memo te
 .paper .tbl0{overflow:auto}@media screen and (max-width:700px){.rpmain .paper{overflow-x:auto}.rpmain .paper table{display:block;overflow-x:auto}}@media print{.paper .pbr{break-before:page}}
 .lgx .paper>.lh{margin:0!important}.lgx .paper .lh+.hd{background:#f7eef0;color:#5b1626;padding:12px 34px;border-bottom:3px solid #7a1f33}.lgx .paper .lh+.hd h1,.lgx .paper .lh+.hd::after{display:none}.lgx .paper .lh+.hd>div:first-child>div{color:#6e5a60}.lgx .paper .lh+.hd>div:first-child>div:first-of-type b{color:#5b1626}
 .rcq{margin-top:12px}.lh .lhg b{white-space:nowrap;max-width:none}.lh .lht b{white-space:nowrap}@media screen and (max-width:600px){.lh .lhg b{max-width:none}.lh .lht b{font-size:14px}}
+.vbar a.ib{display:grid;place-items:center;text-decoration:none}.vbar a.ib[hidden]{display:none}#stage video{max-width:100%;max-height:100%}#stage audio{width:min(90%,520px)}.lgx .attchip.attsee{margin-inline-start:4px}
+h2.inl{display:inline}

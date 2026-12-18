@@ -47,7 +47,7 @@ export function checksBody(){
   const L=issues(),GR=[['ppl','👥',t('ckPpl')],['acc','🏦',t('ckAcc')],['tx','💸',t('ckTx')]],S=['ℹ️','⚠️','⛔'];
   if(!L.length)return `<section class="panel"><h2>✅ ${t('ckClean')}</h2></section>`;
   return `<section class="panel"><p class="mut">${t('ckNote')}</p><div class="k kpis">${GR.map(([g,i,n])=>{const c=L.filter(x=>x.g===g).length;return `<div><b>${i} ${c}</b><small>${esc(n)}</small></div>`}).join('')}</div></section>`+
-   GR.map(([g,i,n])=>{const X=L.filter(x=>x.g===g).sort((a,b)=>b.sev-a.sev);return X.length?`<section class="panel"><details ${OPEN===g?'open':''} data-tog="${g}"><summary><h2 style="display:inline">${i} ${esc(n)} (${X.length})</h2></summary><ul class="plain ck">${X.slice(0,300).map(x=>`<li>${S[x.sev]} ${x.html}</li>`).join('')}</ul>${X.length>300?`<p class="mut">+${X.length-300}</p>`:''}</details></section>`:''}).join('');
+   GR.map(([g,i,n])=>{const X=L.filter(x=>x.g===g).sort((a,b)=>b.sev-a.sev);return X.length?`<section class="panel"><details ${OPEN===g?'open':''} data-tog="${g}"><summary><h2 class="inl">${i} ${esc(n)} (${X.length})</h2></summary><ul class="plain ck">${X.slice(0,300).map(x=>`<li>${S[x.sev]} ${x.html}</li>`).join('')}</ul>${X.length>300?`<p class="mut">+${X.length-300}</p>`:''}</details></section>`:''}).join('');
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.tog&&d.open){OPEN=d.dataset.tog;localStorage.setItem('j1.chk',OPEN)}},true);
 /* سجل الوفيات: كل متوفى بتاريخه وعمره، الأحدث أول */

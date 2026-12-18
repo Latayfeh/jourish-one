@@ -25,20 +25,23 @@ export const isViewing=()=>!!D()?.open;
 export function closeViewer(){if(D().open)D().close()}
 export function openViewer(L,i=0){
   const d=D();O={L,i,z:1,x:0,y:0};d.setAttribute('aria-label',t('viewer'));
-  d.innerHTML=`<div class="vtop"><b id="vname" dir="auto"></b><span id="vnum" dir="ltr"></span><button class="ib" data-act="vClose" aria-label="${esc(t('close'))}">✕</button></div><div id="stage"></div><div class="vbar">${L.length>1?`<button class="ib" data-act="vPrev" aria-label="${esc(t('prevFile'))}"><span class="bk"></span></button>`:''}<button class="ib zm" data-act="vOut" aria-label="${esc(t('zoomOut'))}">－</button><button class="ib zm" data-act="vIn" aria-label="${esc(t('zoomIn'))}">＋</button><button class="ib zm" data-act="vTurn" aria-label="${esc(t('turn'))}">⟳</button><button class="ib" data-act="vSave" aria-label="${esc(t('download'))}" title="${esc(t('download'))}">⬇</button>${L.length>1?`<button class="ib" data-act="vNext" aria-label="${esc(t('nextFile'))}"><span class="go"></span></button>`:''}</div>`;
+  d.innerHTML=`<div class="vtop"><b id="vname" dir="auto"></b><span id="vnum" dir="ltr"></span><button class="ib" data-act="vClose" aria-label="${esc(t('close'))}">✕</button></div><div id="stage"></div><div class="vbar">${L.length>1?`<button class="ib" data-act="vPrev" aria-label="${esc(t('prevFile'))}"><span class="bk"></span></button>`:''}<button class="ib zm" data-act="vOut" aria-label="${esc(t('zoomOut'))}">－</button><button class="ib zm" data-act="vIn" aria-label="${esc(t('zoomIn'))}">＋</button><button class="ib zm" data-act="vTurn" aria-label="${esc(t('turn'))}">⟳</button><a class="ib" id="vtab" target="_blank" rel="noopener" hidden aria-label="${esc(t('openTab'))}" title="${esc(t('openTab'))}">↗</a><button class="ib" data-act="vSave" aria-label="${esc(t('download'))}" title="${esc(t('download'))}">⬇</button>${L.length>1?`<button class="ib" data-act="vNext" aria-label="${esc(t('nextFile'))}"><span class="go"></span></button>`:''}</div>`;
   d.showModal();show();
 }
 const cur=()=>O.L[O.i];
 async function show(){
   const o=O,x=cur(),st=$('#stage');Object.assign(O,{z:1,x:0,y:0,r:x.r||0});$('#vname').textContent=name(x);$('#vnum').textContent=`${O.i+1} / ${O.L.length} · ${sizeText(x.s)}`;
-  st.innerHTML=`<p>${t('wait')}</p>`;for(const b of D().querySelectorAll('.zm'))b.hidden=x.t!=='image';
+  st.innerHTML=`<p>${t('wait')}</p>`;const tab=$('#vtab'),zm=v=>{for(const b of D().querySelectorAll('.zm'))b.hidden=!v};zm(x.t==='image');tab.hidden=true;
   let u;try{u=await data.files().url(x)}catch(e){if(O===o&&cur()===x)st.innerHTML=`<p>${t(why(e))}</p>`;return}
   if(O!==o||cur()!==x||!D().open)return;
-  const plain=()=>{st.innerHTML=`<div class="vfile"><span>${icon(x)}</span><p>${t(/^hei[cf]$/.test(x.e)?'heicNote':'noPreview')}</p><button class="btn p" data-act="vSave">⬇ ${t('download')}</button></div>`};
-  if(x.t==='pdf'){
+  const mime=data.files().kinds.get(x.i)?.mime||'',pdf=x.t==='pdf'||mime==='application/pdf',img=x.t==='image'||/^image\/(?!hei)/.test(mime);zm(img);
+  if(pdf||img){tab.href=u;tab.hidden=false}
+  const plain=()=>{zm(false);st.innerHTML=`<div class="vfile"><span>${icon(x)}</span><p>${t(/^hei[cf]$/.test(x.e)?'heicNote':'noPreview')}</p><button class="btn p" data-act="vSave">⬇ ${t('download')}</button></div>`};
+  if(pdf){
     if(navigator.pdfViewerEnabled&&matchMedia('(pointer:fine)').matches){st.innerHTML='';const f=document.createElement('iframe');f.title=name(x);f.src=u;st.append(f)}
     else st.innerHTML=`<div class="vfile"><span>📕</span><a class="btn p" href="${u}" target="_blank" rel="noopener">${t('openPdf')}</a><button class="btn" data-act="vSave">⬇ ${t('download')}</button></div>`;
-  }else if(x.t==='image'||/^hei[cf]$/.test(x.e)){const i=new Image();i.alt=name(x);i.draggable=false;i.onload=apply;i.onerror=()=>{if(O===o&&cur()===x)plain()};st.innerHTML='';st.append(i);i.src=u}
+  }else if(/^(audio|video)\//.test(mime)){st.innerHTML='';const p=document.createElement(mime.startsWith('audio')?'audio':'video');p.controls=true;p.src=u;p.onerror=()=>{if(O===o&&cur()===x)plain()};st.append(p)}
+  else if(img||/^hei[cf]$/.test(x.e)){const i=new Image();i.alt=name(x);i.draggable=false;i.onload=apply;i.onerror=()=>{if(O===o&&cur()===x)plain()};st.innerHTML='';st.append(i);i.src=u}
   else plain();
 }
 function apply(){
@@ -58,7 +61,7 @@ actions.vClose=closeViewer;actions.vNext=()=>step(1);actions.vPrev=()=>step(-1);
 actions.vSave=async()=>{
   const x=cur(),r=O.r;try{
     let u=await data.files().url(x),own=false;if(x.t==='image'&&r){u=URL.createObjectURL(await turned(await data.files().blob(x),r));own=true}
-    const a=document.createElement('a');a.href=u;a.download=(name(x).replace(/[\\/:*?"<>|]/g,' ').trim()||'file')+'.'+x.e;a.click();if(own)setTimeout(()=>URL.revokeObjectURL(u),20000);
+    const a=document.createElement('a');a.href=u;a.download=(name(x).replace(/[\\/:*?"<>|]/g,' ').trim()||'file')+'.'+(x.e==='bin'?data.files().kinds.get(x.i)?.ext||x.e:x.e);a.click();if(own)setTimeout(()=>URL.revokeObjectURL(u),20000);
   }catch(e){console.warn('files:',e?.message);toast(t(why(e)))}
 };
 actions.fileView=v=>{const [k,id,f,i]=v.split('/'),L=data.get(k,id)?.[f];if(L?.[i])openViewer(L,+i)};

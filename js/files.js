@@ -23,6 +23,11 @@ async function draw(o,k,q,turn=0){
 }
 export async function turned(blob,r){const o=await open(blob);try{return await draw(o,1,.9,r)}finally{o.end()}}
 const bytes=async b=>new Uint8Array(await b.arrayBuffer());
+/* نوع الملف من أول حروفه (مش من اسمه) */
+const SIG=[['application/pdf','pdf',/^%PDF-/],['image/jpeg','jpg',/^\xff\xd8\xff/],['image/png','png',/^\x89PNG/],['image/gif','gif',/^GIF8/],['image/webp','webp',/^RIFF[^]{4}WEBP/],['audio/wav','wav',/^RIFF[^]{4}WAVE/],['audio/ogg','ogg',/^OggS/],['audio/mpeg','mp3',/^(ID3|\xff[\xfb\xf3\xf2])/],['image/heic','heic',/^[^]{4}ftyp(hei|mif1|msf1)/],['audio/mp4','m4a',/^[^]{4}ftypM4A/],['video/mp4','mp4',/^[^]{4}ftyp/],['application/zip','zip',/^PK\x03\x04/]];
+export const sniff=b=>{const h=String.fromCharCode(...b.subarray(0,16)),x=SIG.find(s=>s[2].test(h));return x?{mime:x[0],ext:x[1]}:null};
+/* ملفات انرفعت من الشاشات القديمة قبل 1.62.3 قدّامها 12 حرف زيادة: بنشيلهم وقت القراءة */
+const bare=b=>!sniff(b)&&b.length>28&&sniff(b.subarray(12))?b.slice(12):b;
 const PIC=/^(jpe?g|png|webp|gif|bmp|avif|heic|heif|svg|tiff?|jfif)$/;
 export async function prepare(f){
   const m=/^(.*?)\.([A-Za-z0-9]{1,8})$/.exec(f.name||''),e=(m?.[2]||'').toLowerCase(),name=(m?.[1]||f.name||'').trim().slice(0,120);
@@ -36,7 +41,7 @@ export async function prepare(f){
   return {t:pdf?'pdf':'file',n:name,e:pdf?'pdf':e||'bin',full};
 }
 export class Files{
-  constructor({db,dbx,keys,on=()=>{}}){Object.assign(this,{db,dbx,keys:{...keys},on});this.urls=new Map();this.left=this.total=this.running=0;this.wait=[];this.busy=this.stopped=false;this.err=null}
+  constructor({db,dbx,keys,on=()=>{}}){Object.assign(this,{db,dbx,keys:{...keys},on});this.urls=new Map();this.kinds=new Map();this.left=this.total=this.running=0;this.wait=[];this.busy=this.stopped=false;this.err=null}
   async start(used=new Set()){
     /* ملفات مسودات انلغت: بتنمسح بعد يوم */
     const M=await this.db.all('fmeta'),old=M.filter(([k,m])=>m.up===-1&&!used.has(k.slice(0,24))&&Date.now()-m.at>864e5).map(([k])=>k);
@@ -89,7 +94,7 @@ export class Files{
     }
     return openB(key,b,k);
   }
-  async blob(it,thumb){return new Blob([await this.read(it,thumb)],{type:it.t==='image'||thumb?'image/jpeg':it.t==='pdf'?'application/pdf':/^hei[cf]$/.test(it.e)?'image/'+it.e:'application/octet-stream'})}
+  async blob(it,thumb){let b=await this.read(it,thumb),k=null;if(!thumb&&it.t==='file'){b=bare(new Uint8Array(b));k=sniff(b);if(k)this.kinds.set(it.i,k)}return new Blob([b],{type:k&&k.ext!=='zip'&&!/^hei/.test(k.ext)?k.mime:it.t==='image'||thumb?'image/jpeg':it.t==='pdf'?'application/pdf':/^hei[cf]$/.test(it.e)?'image/'+it.e:'application/octet-stream'})}
   url(it,thumb){
     const k=it.i+(thumb?'.t':'');if(this.urls.has(k))return this.urls.get(k);
     const p=this.blob(it,thumb).then(b=>{const u=URL.createObjectURL(b);p.now=u;if(this.stopped)URL.revokeObjectURL(u);return u});

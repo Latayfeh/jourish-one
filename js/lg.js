@@ -1,9 +1,14 @@
 /* شاشتا الإرث والوصية: نفس كود الموقع القديم (lg_core.js) بتصميمه وتقاريره، فوق بياناته المستوردة */
 import * as data from './data.js';
-import {S,R,ST,install,setTable,loadS,setPage} from './lg_shim.js';
+import {openViewer} from './viewer.js';
+import {S,A,R,ST,install,setTable,loadS,setPage} from './lg_shim.js';
 /* كود القديم كبير (~420KB) فبينحمّل بس لما تفتح وحدة من هالشاشات */
 let LGT=null,loading=null,bad=false;
-const need=()=>{if(!loading)loading=import('./lg_core.js').then(m=>{LGT=m.LGT;data.redraw()}).catch(e=>{bad=true;console.warn('lg load',e);data.redraw()});};
+/* المرفق من أي شاشة منقولة بينفتح بعارض الموقع (شاشة كاملة، تكبير، التالي والسابق). واللي ملفه لسا ما انجاب بيضل على رسالته القديمة */
+function direct(){const o=A.attView;A.attView=id=>{const a=(S.atts||[]).find(x=>x.id===id);if(!a||!S.lgf?.[a.path])return o(id);
+  const ext=s=>(/\.([a-z0-9]{1,8})$/i.exec(s||'')||[])[1]?.toLowerCase(),L=S.atts.filter(x=>x.t===a.t&&x.rid===a.rid&&S.lgf[x.path]);
+  openViewer(L.map(x=>{const f=S.lgf[x.path];return {...f,n:String(x.name||f.n||'').replace(/\.[a-z0-9]{1,8}$/i,''),e:f.t==='file'?(ext(x.name)||f.e):f.e}}),L.findIndex(x=>x.id===id))}}
+const need=()=>{if(!loading)loading=import('./lg_core.js').then(m=>{LGT=m.LGT;direct();data.redraw()}).catch(e=>{bad=true;console.warn('lg load',e);data.redraw()});};
 export const LEG={'docs/will':['will','will'],'people/deaths':['mort','mort'],'docs/papers':['docs','docs'],'property/cars':['cars','cars'],
   'property/hlands':['heritage','her','lands'],'property/hdeeds':['heritage','her','deeds'],'property/heirs':['heritage','her','fam'],'people/all':['people','people',null,1],'shop/cars':['shop','shop','cars',0,'shTab'],'accounts/ss':['ss','ss',null,0,0,1]};
 export const lgTab=(v,k='herTab')=>{if(v)ST[k]=v};

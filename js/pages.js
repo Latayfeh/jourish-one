@@ -69,6 +69,7 @@ export function page([gid,sid,extra,act,more]){
   if(!gid)return home();
   const g=groupOf(gid);
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
+  if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
   const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody')&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   if(gid==='property'&&sid==='guarantees'&&!safeIsOpen()){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}

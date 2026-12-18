@@ -2,6 +2,7 @@
 import * as data from './data.js';
 import {checkPw} from './vault.js';
 import {toast} from './ui.js';
+import {sniff} from './files.js';
 export const S={},ST={sort:{},prel:'',pc:'',pbal:'',mem:null,memY:'',unrc:false,prop:null,ply:'',ctry:'',q:'',type:'',pty:'',acc:'',from:'',to:'',bankC:null,acct:null,person:null,pq:'',ptag:'',dc:'',dp:'',rev:{},ar:'',arT:'daily',stab:'lists',tr:''},A={},R={},UI={};
 export const MODE='dbx',DBX={},DBX_APP_KEY='',LK='',VDEK=null,FILE=null;
 export const LGPASS=async b=>b;
@@ -40,8 +41,9 @@ export function render(){const pg=document.getElementById('lgpage');if(!pg||!R[C
 const GO={heritage:'#/property/inherit',will:'#/docs/will',mort:'#/people/deaths',docs:'#/docs/papers',cars:'#/property/cars',people:'#/people/all/old',ss:'#/accounts/ss',cx:'#/daily/custody/ext'};
 export const go=p=>{if(GO[p]){if(location.hash===GO[p])render();else location.hash=GO[p]}};
 /* المرفقات: نفس مسارات Dropbox القديمة، بس الملف نفسه بنظام ملفات الموقع الجديد */
-export async function dbxPutBin(path,bytes){const nm=String(path).split('/').pop(),r=await data.addFile('lgcy',new File([bytes],nm));S.lgf[path]=r;save();return {path_display:path}}
-export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('الملف نفسه لسا ما انجاب من القديم. بدّه ملف المرفقات (j1a).',{label:'جيبه هلأ',fn:()=>{location.hash='#/settings/import'}});throw new Error('missing')}return new Uint8Array(await (await data.files().blob(r)).arrayBuffer())}
+/* كود القديم بيحط 12 حرف قدام الملف (مفتاح تشفيره القديم) وبيقصّهم وقت العرض. هون الملف بينحفظ نظيف، وبنرجّعهم بس لما يطلبه */
+export async function dbxPutBin(path,bytes){const b=bytes.slice(12),k=sniff(b),nm=String(path).split('/').pop().replace(/\.bin$/,k?'.'+k.ext:'.bin'),r={...await data.addFile('lgcy',new File([b],nm,{type:k?.mime||''})),raw:1};S.lgf[path]=r;save();return {path_display:path}}
+export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('الملف نفسه لسا ما انجاب من القديم. بدّه ملف المرفقات (j1a).',{label:'جيبه هلأ',fn:()=>{location.hash='#/settings/import'}});throw new Error('missing')}let b=new Uint8Array(await (await data.files().blob(r)).arrayBuffer());if(!r.raw&&r.e==='bin'&&!sniff(b)&&b.length===r.s&&path.endsWith('/'+r.n+'.bin'))b=b.slice(12);const o=new Uint8Array(12+b.length);o.set(b,12);return o}
 export async function dbxDel(path){if(S.lgf)delete S.lgf[path];save()}
 /* تنسيق الموقع كنص، لملفات التقارير اللي بتنبعت لحالها (دايماً نهاري) */
 const sheet=L=>[...L].filter(r=>!/prefers-color-scheme/.test(r.conditionText||'')&&!(r instanceof CSSFontFaceRule)).map(r=>r.cssText).join('\n');
