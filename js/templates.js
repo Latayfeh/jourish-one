@@ -18,5 +18,5 @@ export const OLD={mar:{'أعزب / عزباء':'s','متزوج/ة':'m','مطلق
   tripBox:'🧳 صندوق السفرات القديمة',docTypes:[['جواز','passport'],['هوية','id'],['إقامة','res'],['اقامة','res'],['رخصة','drive'],['فيزا','visa'],['تأشيرة','visa'],['ميلاد','birth']],
   /* «لمين» من اسم المرحلة القديمة */
   parts:[['shops',['محل','الارضي','الأرضي']],['apts',['شق']],['roof',['روف']]],
-  later:[],rentProp:'محلات الحبايل',rentUnit:'محل ',
+  cardW:/بطاق|كردت|ائتمان|\bcard\b|visa|فيزا/i,later:[],rentProp:'محلات الحبايل',rentUnit:'محل ',
   names:{her:'الإرث',will:'الوصية',emerg:'الطوارئ',zakat:'الزكاة',shop:'المحل',archive:'الأرشيف',sheets:'أوراق الإكسل',reviews:'المراجعات',mBud:'ميزانيات الشهور',safe:'الخزنة',matInv:'مخزون المواد',budget:'الميزانية',land:'الأرض',accounts:'الحسابات',tx:'الحركات',deposits:'الودائع',stocks:'الأسهم',bank:'حركات البنك',transfers:'التحويلات',custody:'العُهد',expenses:'مصاريف البناء',props:'العقارات',leases:'العقود',cars:'السيارات',docs:'الوثائق',trips:'السفرات',mort:'سجل الوفيات',reg:'السجل'}};

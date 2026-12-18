@@ -27,7 +27,9 @@ const img=(p,cls='')=>`<span class="av pv ${cls}" aria-hidden="true"><img alt=""
 const core=v=>norm(v||'').replace(/\b(bank|co|company)\b/gi,' ').split(/[\s\-–_.,()]+/).filter(w=>w&&!OLD.orgW.test(w)).map(w=>w.replace(OLD.alW,'')).join(' ').trim();
 const same=(a,b)=>{const x=core(a),y=core(b);return !!x&&!!y&&(x===y||(' '+y+' ').includes(' '+x+' ')||(' '+x+' ').includes(' '+y+' '))};
 export const logoOf=(what,v)=>{if(!v)return null;return data.list('logo').find(x=>!x._del&&x.logo?.[0]&&(what==='country'?x.what==='country'&&x.country===v:x.what===what&&same(x.name,v)))?.logo[0]||null};
-const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const L=logoOf('bank',r.bank)||(r.type!=='bank'&&r.type!=='card'?null:logoOf('bank',r.name));if(L)return L;const b=norm(r.bank||'');return b?data.list('acct').find(x=>x.logo?.[0]&&norm(x.bank||'')===b)?.logo[0]:null};
+const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const L=logoOf('bank',r.bank)||(r.type!=='bank'&&r.type!=='card'?null:logoOf('bank',r.name));if(L)return L;const b=norm(r.bank||'');return b?data.list('acct').find(x=>!x._del&&x.logo?.[0]&&(norm(x.bank||'')===b||same(x.bank,r.bank)))?.logo[0]:null};
+/* البنك إله شعار محفوظ (على حساب ثاني أو بقسم الشعارات): ما في داعي ينطلب كمان مرة */
+KINDS.acct.known=v=>!!bankLogo({...v,logo:null});KINDS.acct.pic=r=>pic('acct',r);
 export function pic(k,r){if(k==='person'){if(r.photo?.[0])return face(r);const L=logoOf('org',r.name||r.full);return L?img(L,'lgo'):r.org?`<span class="ic">🏢</span>`:face(r)}
   if(k==='acct'){const l=bankLogo(r);if(l)return img(l,'lgo');const b=(r.bank||'').trim();return b&&(r.type==='bank'||r.type==='card')?`<span class="ic bnk h${[...b].reduce((h,c)=>h+c.charCodeAt(0),0)%8}">${esc([...b.replace(new RegExp('^('+t('bankW')+')\\s*','i'),'').replace(new RegExp('^'+t('alW'),'i'),'')][0]||'🏦')}</span>`:`<span class="ic">${TY[r.type]||KINDS[k].icon}</span>`}
   const f=Object.entries(fieldsOf(k)).find(([n,x])=>x.t==='files'&&/photo|logo|pic/.test(n)&&r[n]?.[0]);return f?img(r[f[0]][0]):`<span class="ic">${KINDS[k].icon}</span>`}

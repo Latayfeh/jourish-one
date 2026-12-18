@@ -5,6 +5,7 @@ import {moneyText,titleOf,showField,dateText,decimals} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc,actions} from './ui.js';
 import {convert} from './fx.js';
+import {OLD} from './templates.js';
 const A=id=>data.get('acct',id),iso=s=>'⁨'+s+'⁩';
 /* أثر الحركة: [[حساب، مبلغ بعملة الحساب]] */
 export function effect(r){
@@ -60,7 +61,8 @@ data.onStart.push(async()=>{const L=data.list('tx').filter(r=>r.oid&&r.memo&&cle
 /* اسم الحساب مع علم دولته بكل مكان */
 export const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'';
 /* البطاقة بيطلع جنب اسمها آخر 4 أرقام، عشان تتميّز عن غيرها. إذا الرقم مكتوب بالاسم ما بيتكرر */
-export const last4=r=>{if(r.type!=='card'&&r.sub!=='credit'&&r.sub!=='prepaid')return '';const d=String(r.no||'').replace(/\D/g,'').slice(-4);return d.length===4&&!String(r.name||'').includes(d)?d:''};
+export const isCard=r=>r.type==='card'||r.sub==='credit'||r.sub==='prepaid'||OLD.cardW.test(r.name||'');
+export const last4=r=>{if(!isCard(r))return '';const d=String(r.no||'').replace(/\D/g,'').slice(-4);return d.length===4&&!String(r.name||'').includes(d)?d:''};
 KINDS.acct.name=r=>{const d=last4(r);return flag(r.country)+(r.name||'?')+(d?' ('+d+')':'')};
 /* مجموع كل بنك وكل دولة بعملة البلد (فكرة المستخدم، الدراسة 34) */
 export const HOME={AE:'AED',JO:'JOD',PS:'ILS',KW:'KWD',SA:'SAR',QA:'QAR',BH:'BHD',OM:'OMR',EG:'EGP',US:'USD',TR:'TRY',GB:'GBP',LB:'USD',SY:'SYP',IQ:'IQD'};
@@ -86,7 +88,7 @@ KINDS.acct.head=()=>{const all=totals('');if(!all.length)return '';
   <div class="row wrap totb">${all.map(y=>`<button class="btn sm ${y.cc===TS.cc?'p':''}" data-act="totCc" data-v="${esc(y.cc)}">${flag(y.cc)}${esc(ccName(y.cc))}</button>`).join('')}</div>
   <div class="row wrap totb">${[['','🧾','totAll'],...tys].map(y=>`<button class="btn sm ${y[0]===TS.ty?'p':''}" data-act="totTy" data-v="${y[0]}">${y[1]} ${t(y[2])}</button>`).join('')}</div>
   <div class="row sp tsum"><b>${flag(TS.cc)}${esc(ccName(TS.cc))}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></div>
-  ${x.L.map(b=>`<details class="tbk"><summary><span>${/^\p{Extended_Pictographic}/u.test(b.bank)?'':'🏦 '}${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${b.trust?'('+esc(mt(b.n,x.cur))+')':esc(mt(b.n,x.cur))}</span></summary>${b.trust?`<p class="mut">${t('trustNote')}</p>`:''}<ul>${b.A.map(({a,b:n})=>`<li><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(a.name||'')}</a><span class="num ${n<0?'late':''}" dir="ltr">${esc(mt(n,a.coin))}</span></li>`).join('')}</ul></details>`).join('')}
+  ${x.L.map(b=>`<details class="tbk"><summary><span>${/^\p{Extended_Pictographic}/u.test(b.bank)?'':(KINDS.acct.pic?.(b.A[0].a)||'🏦')+' '}${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${b.trust?'('+esc(mt(b.n,x.cur))+')':esc(mt(b.n,x.cur))}</span></summary>${b.trust?`<p class="mut">${t('trustNote')}</p>`:''}<ul>${b.A.map(({a,b:n})=>`<li><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(a.name||'')}${last4(a)?` <bdi class="l4">•••• ${last4(a)}</bdi>`:''}</a>${isCard(a)&&!/\d{4}/.test(String(a.no||'')+(a.name||''))?` <a class="l4n np" href="${KINDS.acct.home}/${esc(a.id)}/edit">＋ ${t('addNo')}</a>`:''}<span class="num ${n<0?'late':''}" dir="ltr">${esc(mt(n,a.coin))}</span></li>`).join('')}</ul></details>`).join('')}
   ${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}<p class="mut">${t('totNote')}</p></section>`};
 actions.totCc=v=>{TS.cc=v;TS.ty='';localStorage.setItem('j1.totcc',v);localStorage.removeItem('j1.totty');data.redraw()};
 actions.totTy=v=>{TS.ty=v;localStorage.setItem('j1.totty',v);data.redraw()};

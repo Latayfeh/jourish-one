@@ -31,4 +31,4 @@ export function safeBody(){
    <div class="tw"><table class="stmt"><thead><tr><th>${t('shDt')}</th><th>${t('shDesc')}</th><th>${t('shKind')}</th><th class="num">${t('sfIn')}</th><th class="num">${t('sfOut')}</th><th class="num">${t('sfRun')}</th></tr></thead><tbody>${rows}<tr><td>${esc(p.openDate?dateText(p.openDate):'')}</td><td>${t('sfOpenBal')}</td><td></td><td></td><td></td><td class="num" dir="ltr">${esc(moneyText({n:p.open?.n||0,c}))}</td></tr></tbody></table></div></article>
    <p class="np"><button class="btn" data-act="rpPrint">🖨 ${t('print')}</button></p>`+oldCmp()}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sfpw'){e.preventDefault();actions.sfUnlock()}});
-KINDS.spage.locked=KINDS.smove.locked=()=>!OPEN;
+KINDS.spage.locked=KINDS.smove.locked=KINDS.gua.locked=()=>!OPEN;

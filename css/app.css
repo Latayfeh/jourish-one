@@ -715,3 +715,26 @@ dialog.memo{width:min(640px,96vw)}.memo form{padding-top:12px!important}.memo te
 .pm>summary{cursor:pointer;padding:4px 0}
 .stmt td input.dtx{width:100%;min-width:92px;max-width:150px;min-height:40px;border:1px solid var(--mut);border-radius:10px;padding:4px 10px;background:var(--card);color:inherit;font:inherit}.stmt td input.bad{border-color:#c02b2b}
 .tcard.own{background:#7a1222;border-top-color:#4d0a15;color:#fff}.tcard.own b,.tcard.own.me b{color:#fff}.tcard.own.dead{opacity:.85}option.own{color:#8b1220;font-weight:700}.ownk{color:#8b1220}:root[data-theme=dark] option.own,:root[data-theme=dark] .ownk{color:#ff9aa5}
+/* تدرّج واحد لكل الموقع: أزرق لخمري */
+:root{--grad:linear-gradient(315deg,#4a0f1f,#3d2c5c 50%,#2359b8)}[dir=ltr]{--grad:linear-gradient(45deg,#4a0f1f,#3d2c5c 50%,#2359b8)}
+#main[data-g]{--c:#2f4f9e;--pri:#2f4f9e}#main[data-g] :is(.banner,.gtabs a,.panel,.tiles){--c:#2f4f9e}:root[data-theme=dark] #main[data-g]{--pri:#8fabee}:root[data-theme=dark] #main[data-g] :is(.btn.p,.kpis.k>.main,[aria-current=page]){--pri:#2f4f9e}
+#main[data-g] .banner,#main .kpis.k>.main,#main[data-g] .lgx .mmhd,#groups a[aria-current=page],.gband{background:var(--grad);border-color:transparent;color:#fff}
+#main .gtabs a[aria-current=page]{background:var(--grad);border-color:transparent}
+@media(min-width:701px){#groups{flex-wrap:wrap;justify-content:center;overflow:visible;gap:6px}}
+/* راس التقارير */
+.lh{display:grid;grid-template-columns:1fr auto;gap:10px 18px;align-items:center;background:linear-gradient(135deg,#23222a 0%,#3a2630 55%,#7a1f33 100%);color:#fff;padding:18px 34px 14px}
+.paper>.lh{margin:0}.lh .lht{border:1px solid rgb(255 255 255/.28);border-radius:12px;padding:12px 18px;text-align:center}.lh .lht b{font-size:20px}
+.lh img{height:74px;max-width:190px;object-fit:contain}.lh i{font-style:normal;font-weight:800;display:grid;place-items:center;width:64px;height:64px;border-radius:16px;background:#7a1f33;font-size:22px}
+.lh p{grid-column:1/-1;margin:0;padding:7px 14px;text-align:center;border:1px solid rgb(255 255 255/.28);border-radius:10px;font-size:12px;overflow-wrap:anywhere}
+.paper .lh+.hd{background:#f7eef0;color:#5b1626;padding:12px 34px;align-items:center;border-bottom:3px solid #7a1f33}.paper .lh+.hd::after,.paper .lh+.hd h1{display:none}
+.paper .lh+.hd>div:first-child>div:first-of-type b{color:#5b1626;font-size:19px}.paper .lh+.hd>div:first-child>div{color:#6e5a60}.paper .lh+.hd>div:last-child:not(:first-child){color:#5b1626;background:#fff;border-color:#e9d6db}
+.paper .sg img{display:block;height:64px;max-width:200px;object-fit:contain;margin:-70px auto 6px}.paper .sg span{display:block}.lhp{margin-top:16px}.lhp .sig{margin-top:90px;max-width:260px}
+#rprint .lh{padding:12px 18px;border-radius:8px 8px 0 0}#rprint .paper>.lh{margin:0}#rprint .lh img{height:56px}#rprint .paper .lh+.hd{border-radius:0;padding:8px 18px}
+@media print{.lh,.paper .lh+.hd{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media(max-width:600px){.lh{padding:12px}.lh img{height:52px}.lh .lht{padding:8px}.lh .lht b{font-size:15px}}
+/* شاشة الدخول: الصورة يمين، الشعار يسار، والبصمة والاسم بالنص */
+.gate.glog{max-width:600px;padding:26px 0}.gtop{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;gap:10px;background:var(--grad);color:#fff;margin:-26px 0 20px!important;padding:20px 22px}
+.gtop .av.xl{width:118px;height:118px;margin:0 auto}.gtop .lg.xl{height:auto;justify-content:center}.gtop .lg.xl img{max-width:100%;max-height:118px}.gtop h1{color:#fff;margin:4px 0 0}.gtop .bio{padding:6px}.gtop .biosay{color:#fff;margin:4px 0}.gtop .j1{font-style:normal;font-weight:800;font-size:2rem}
+.lrow,.lrow .f{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;text-align:start}.lrow{margin-bottom:12px}.lrow .f{grid-column:1/-1;margin:0}.lrow label{font-weight:700;background:color-mix(in srgb,#2359b8 12%,var(--card));border-radius:10px;padding:12px;text-align:center}
+.lfor{display:grid;gap:8px;margin-top:12px!important}@media(max-width:560px){.gtop{padding:16px 10px}.gtop .av.xl{width:78px;height:78px}.lrow,.lrow .f{grid-template-columns:92px 1fr;gap:8px}.lrow label{padding:10px 4px;font-size:.85rem}}
+.tbk summary .av,.tbk summary .ic{width:34px;height:34px;display:inline-grid;vertical-align:middle;margin-inline-end:6px;font-size:1rem}.l4{color:var(--mut);font-size:.9em;direction:ltr}.l4n{font-size:.8rem}
+.gate .lrow>input{width:100%;min-height:54px;border:1px solid var(--line);border-radius:12px;padding:6px 14px;font:inherit;letter-spacing:1px}

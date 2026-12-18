@@ -5,6 +5,7 @@ import * as data from './data.js';
 import {moneyText,dateText,showField,isEmpty,titleOf,decimals} from './fields.js';
 import {balances,cleanMemo} from './money.js';
 import {me} from './vault.js';
+import {dress} from './letter.js';
 import {prefs} from './prefs.js';
 import {pick} from './i18n.js';
 import {esc,actions,changes,pDate,toast} from './ui.js';
@@ -20,7 +21,7 @@ const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.g
 export const kbox=L=>L.length?`<div class="k">${L.map(([l,v,c])=>`<div><small>${esc(l)}</small><b class="${c||''}">${esc(v)}</b></div>`).join('')}</div>`:'';
 function paper(){
   const x=W.build(O),sub=[W.sub,O.from||O.to?`${O.from?dateText(O.from):T('من الأول','Start')} ← ${O.to?dateText(O.to):T('لليوم','Today')}`:'',x.sub].filter(Boolean).join(' · '),s1=sig('j1.rsig'),s2=sig('j1.rsig2');
-  return `<article class="paper ${O.land?'land':''}" data-title="${esc(W.title)}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${esc(W.icon||'')} ${esc(W.title)}</b></div><div>${esc(sub)}</div></div><div>${T('تاريخ الطباعة','Printed')}: <span dir="ltr">${now()}</span></div></div>${x.html}${s1||s2?`<div class="sig">${s1?`<div>${T('التوقيع','Signature')}</div>`:''}${s2?`<div>${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div>${T('التاريخ','Date')}</div></div>`:''}</article>`;
+  return `<article class="paper ${O.land?'land':''}" data-title="${esc(W.title)}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${esc(W.icon||'')} ${esc(W.title)}</b></div><div>${esc(sub)}</div></div><div>${T('تاريخ الطباعة','Printed')}: <span dir="ltr">${now()}</span></div></div>${x.html}${s1||s2?`<div class="sig">${s1?`<div class="sg0">${T('التوقيع','Signature')}</div>`:''}${s2?`<div>${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div>${T('التاريخ','Date')}</div></div>`:''}</article>`;
 }
 const Q=()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth(),f=(a,b,c)=>new Date(Date.UTC(a,b,c)).toISOString().slice(0,10);return [['',T('الكل','All'),'',''],['m',T('هالشهر','This month'),f(y,m,1),f(y,m+1,0)],['pm',T('الشهر الماضي','Last month'),f(y,m-1,1),f(y,m,0)],['y',T('هالسنة','This year'),f(y,0,1),f(y,11,31)],['py',T('السنة الماضية','Last year'),f(y-1,0,1),f(y-1,11,31)]]};
 function draw(full){
@@ -30,7 +31,7 @@ function draw(full){
    <div class="rwopt">${W.dates?`<span class="seg">${Q().map(([v,l,a,b])=>`<button data-act="rwQ" data-v="${v}" aria-pressed="${a===O.from&&b===O.to}">${l}</button>`).join('')}</span><label>${T('من','From')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${O.from?dateText(O.from):''}" data-change="rwFrom"></label><label>${T('إلى','To')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${O.to?dateText(O.to):''}" data-change="rwTo"></label>`:''}
    ${W.groups?.length?`<label>${T('تجميع حسب','Group by')} <select data-change="rwGrp"><option value="">${T('بدون','None')}</option>${W.groups.map(([v,l])=>`<option value="${esc(v)}" ${v===O.grp?'selected':''}>${esc(l)}</option>`).join('')}</select></label>${O.grp?chk('sum',T('المجاميع بس','Totals only'),O.sum):''}`:''}
    ${W.pics?chk('pics','📷 '+T('مع الصور','With photos'),O.pics):''}${chk('land',T('ورقة بالعرض','Landscape'),O.land)}${chk('sig','✍️ '+T('توقيع','Signature'),sig('j1.rsig'))}${chk('sig2','✍️ '+T('طرف ثاني','Second party'),sig('j1.rsig2'))}</div><p class="mut rwn" role="status"></p></div><div class="rwpg">${paper()}</div>`;
-  const p=d.querySelector('.paper'),n=p.querySelectorAll('tbody tr').length,pages=Math.max(1,Math.ceil(p.scrollHeight*Math.min(1,p.clientWidth/(O.land?1040:720))/(O.land?660:980)));
+  dress(d);const p=d.querySelector('.paper'),n=p.querySelectorAll('tbody tr').length,pages=Math.max(1,Math.ceil(p.scrollHeight*Math.min(1,p.clientWidth/(O.land?1040:720))/(O.land?660:980)));
   d.querySelector('.rwn').textContent=[W.note&&!O.touched?W.note:'',n?T(`${n} سطر`,`${n} rows`):'',T(`تقريباً ${pages} صفحة`,`about ${pages} page(s)`)].filter(Boolean).join(' · ');
   if(O.pics)W.after?.(p);if(!d.open){d.showModal();d.scrollTop=0}
 }
@@ -46,7 +47,7 @@ export function csv(p,name){const L=[...p.querySelectorAll('tr')].map(r=>[...r.c
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download=name.replace(/[\\/:*?"<>|]/g,' ')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* الطباعة: نسخة من الورقة لحالها، وكل الباقي مخفي */
 export async function printPaper(el,title){
-  document.getElementById('rprint')?.remove();const c=document.createElement('div');c.id='rprint';c.append(el.cloneNode(true));document.body.append(c);
+  dress(el.parentElement||document);  document.getElementById('rprint')?.remove();const c=document.createElement('div');c.id='rprint';c.append(el.cloneNode(true));document.body.append(c);
   await Promise.all([...c.querySelectorAll('img')].map(i=>i.decode?.().catch(()=>{})));
   const b=document.body,ot=document.title;b.classList.add('repprint');document.title=title;
   const off=()=>{b.classList.remove('repprint');c.remove();document.title=ot;removeEventListener('afterprint',off)};addEventListener('afterprint',off);print();

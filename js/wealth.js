@@ -1,6 +1,8 @@
 /* اللي كان بالموقع الرسمي وما كان هون: كشف الدخل، صافي الثروة، روتين الشهر (ميزانية، مطابقة، ملاحظة، قفل)،
    سعر الذهب، سجل دفعات إيجار الحبايل، وخزانة البيانات القديمة اللي ما إلها شاشة.
    مفاتيح القديم محفوظة بسجلات lgcy: o:… من الرسمي و h:… من الحبايل */
+import {propVal} from './assets.js';
+import {cryptoNow} from './prices.js';
 import * as data from './data.js';
 import {KINDS,today} from './kinds.js';
 import {decimals,moneyText,dateText,itemName,item,titleOf,west} from './fields.js';
@@ -60,9 +62,9 @@ export function worth(){
   const S=(k,f)=>live(k).filter(r=>!r._arc).reduce((s,r)=>s+(f(r)||0),0),add=(l,n,h)=>{if(Math.round(n))A.push([l,n,h])};
   add('📈 '+T('الودائع','Deposits'),S('dep',r=>r.amount&&c2(r.amount.n,r.amount.c)),'#/accounts/deposits');
   add('📊 '+T('الأسهم','Stocks'),S('stock',r=>c2(Math.round((+r.shares||0)*(+(r.price?.n!=null?r.price.n/dec(r.price.c):r.price)||0)*dec(r.coin||'AED')),r.coin||'AED')),'#/accounts/stocks');
-  {const b=live('crypto').filter(r=>r.kind==='bal'&&r.amount).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];if(b)add('🪙 '+T('العملات الرقمية (آخر رصيد)','Crypto (last balance)'),c2(b.amount.n,b.amount.c),'#/accounts/wallets')}
+  {const q=cryptoNow();if(q)add('🪙 '+T('العملات الرقمية (سعر السوق)','Crypto (market price)'),c2(q.n,q.c),'#/accounts/wallets');const b=!q&&live('crypto').filter(r=>r.kind==='bal'&&r.amount).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];if(b)add('🪙 '+T('العملات الرقمية (آخر رصيد)','Crypto (last balance)'),c2(b.amount.n,b.amount.c),'#/accounts/wallets')}
   {const g=gram();add('💍 '+T('المقتنيات','Valuables'),S('val',r=>g&&pure(r)?c2(Math.round(pure(r)*g*100),'AED'):r.cost&&c2(r.cost.n,r.cost.c)),'#/accounts/valuables')}
-  for(const p of live('prop'))if(!p._arc&&p.value)add('🏘 '+p.name,c2(p.value.n,p.value.c),'#/property/units/'+p.id);
+  for(const p of live('prop'))if(!p._arc&&propVal(p))add('🏘 '+p.name,c2(propVal(p).n,propVal(p).c),'#/property/units/'+p.id);
   let recv=0;const R=[];for(const p of live('person')){if(sv.has(p.id))continue;const n=personBal(p.id).reduce((s,[c,x])=>s+c2(x,c),0),h='#/people/all/'+p.id;if(Math.round(n)>0){recv+=n;R.push([titleOf('person',p),n,h])}else if(Math.round(n)<0)P.push(['👤 '+titleOf('person',p),-n,h])}
   add('👥 '+T('إلك عند الناس','Owed to you')+' ('+R.length+')',recv,'#/people/parties');
   const a=A.reduce((s,x)=>s+x[1],0),l=P.reduce((s,x)=>s+x[1],0);return {A,P:P.sort((x,y)=>y[1]-x[1]),a,l,net:a-l,miss}}

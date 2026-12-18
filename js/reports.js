@@ -128,7 +128,7 @@ export function reportsBody(){
   return `<div class="rpl">${nav}<div class="rpmain"><section class="panel np rpopts">${opts(x)}</section>
   <article class="paper" id="paper" data-title="${esc(x[2])}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${x[1]} ${esc(x[2])}</b></div><div>${esc(sub)}</div></div><div>${t('rpPrinted')}: ${now}</div></div>
    ${BODY[R.k]()}
-   ${R.sig||R.sig2?`<div class="sig">${R.sig?`<div>${t('rpSigLine')}: ............</div>`:''}${R.sig2?`<div>${t('rpSig2Line')}: ............</div>`:''}<div>${t('rpDate')}: ............</div></div>`:''}</article></div></div>`;
+   ${R.sig||R.sig2?`<div class="sig">${R.sig?`<div class="sg0">${t('rpSigLine')}: ............</div>`:''}${R.sig2?`<div>${t('rpSig2Line')}: ............</div>`:''}<div>${t('rpDate')}: ............</div></div>`:''}</article></div></div>`;
 }
 actions.rpK=v=>{R.k=v;data.redraw();scrollTo(0,0);setTimeout(()=>document.querySelector('.rpnav [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}),60)};
 actions.openRep=v=>{const i=v.indexOf(':');openReport(v.slice(0,i),v.slice(i+1))};

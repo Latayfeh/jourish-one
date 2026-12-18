@@ -25,6 +25,7 @@ import {incomeBody,balanceBody,monthBody,oldArchive,attNote} from './wealth.js';
 import {ssAlert} from './lgss.js';
 import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
+import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
@@ -64,6 +65,7 @@ export function page([gid,sid,extra,act,more]){
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody')&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
+  if(gid==='property'&&sid==='guarantees'&&!safeIsOpen()){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
   {const L=LEG[gid+'/'+sid];if(L?.[5]&&!ready())return {group:gid,title:pick(s0.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(L&&s0&&ready()&&(lgHas(L[1])||L[5])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
@@ -98,6 +100,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='reports'&&(sid==='income'||sid==='balance'||sid==='month')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='income'?incomeBody():sid==='balance'?balanceBody():monthBody())}}
   if(sid==='center'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+reportsBody()}}
   if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};
+  if(gid==='settings'&&sid==='letter'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,key:'letter',live:true,html:head(g,title,s.icon)+letterBody()}};
   if(gid==='settings'&&(sid==='users'||sid==='sync'||sid==='lists'||sid==='import'||sid==='clean'||sid==='fresh')){if((sid==='lists'||sid==='import'||sid==='clean'||sid==='fresh')&&!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};const b=sid==='sync'?syncBody():sid==='lists'?listsBody():sid==='import'?importBody():sid==='clean'?cleanBody():sid==='fresh'?freshBody():securityBody();return {group:gid,title,key:b.key,live:b.live,html:head(g,title,s.icon)+b.html}}
   return {group:gid,title,html:head(g,title,s.icon)+`<section class="panel empty c-${gid}"><ol class="steps" aria-label="${esc(t('stageOf',{n:s.stage}))}">${[1,2,3,4,5].map(n=>`<li class="${n===s.stage?'on':''}">${n}</li>`).join('')}</ol><h2>${t('soonTitle')}</h2><p>${t('soonText',{n:s.stage})}</p></section>`};
 }
