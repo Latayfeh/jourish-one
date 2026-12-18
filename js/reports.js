@@ -45,7 +45,7 @@ function items(){
 }
 const ccName=cc=>cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(cc):'—';
 function banks(){
-  return totals().map(x=>`<h2>${esc(ccName(x.cc))} · ${esc(m(x.n,x.cur))}${x.miss?' *':''}</h2>`+tbl([t('rpBank'),t('rpAcctN'),t('rpCoin'),t('rpBal')],x.L.flatMap(b=>b.A.map(({a,b:n},i)=>`<tr><td>${i?'':`<b>${esc(b.bank)}</b>`}</td><td>${esc(a.name||'')}</td><td>${esc(a.coin||'')}</td><td class="n ${n<0?'neg':''}">${esc(m(n,a.coin))}</td></tr>`).concat(b.A.length>1?[`<tr><td></td><td colspan="2"><i>${t('rpTot')} ${esc(b.bank)}</i></td><td class="n"><b>${esc((b.trust?'(':'')+m(b.n,x.cur)+(b.trust?')':''))}</b></td></tr>`]:[])),`<tr><td colspan="3">${t('rpTot')} ${esc(ccName(x.cc))}</td><td class="n">${esc(m(x.n,x.cur))}</td></tr>`)).join('')||`<p>${t('rpNone')}</p>`;
+  return totals().map(x=>`<h2>${esc(ccName(x.cc))} · ${esc(m(x.n,x.cur))}${x.miss?' *':''}</h2>`+tbl([t('rpBank'),t('rpAcctN'),t('rpCoin'),t('rpBal')],x.L.flatMap(b=>b.A.map(({a,b:n},i)=>`<tr><td>${i?'':`<b>${esc(b.bank)}</b>`}</td><td>${esc(KINDS.acct.name(a))}</td><td>${esc(a.coin||'')}</td><td class="n ${n<0?'neg':''}">${esc(m(n,a.coin))}</td></tr>`).concat(b.A.length>1?[`<tr><td></td><td colspan="2"><i>${t('rpTot')} ${esc(b.bank)}</i></td><td class="n"><b>${esc((b.trust?'(':'')+m(b.n,x.cur)+(b.trust?')':''))}</b></td></tr>`]:[])),`<tr><td colspan="3">${t('rpTot')} ${esc(ccName(x.cc))}</td><td class="n">${esc(m(x.n,x.cur))}</td></tr>`)).join('')||`<p>${t('rpNone')}</p>`;
 }
 function people(){
   const sv=SAVING.ids(),rows=live('person').filter(p=>!sv.has(p.id)).map(p=>({p,b:personBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))),T={};

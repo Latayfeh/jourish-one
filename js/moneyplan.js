@@ -16,7 +16,7 @@ export function planMoney(S,{line,say,put,pid,rowOid}){
   for(const r of rows){
     const v=r.v,o=line(r,v.name||'—');o.oldBal=v.oldBal;o.coin=v.coin;o.src=v.src;
     if(!v.coin||minor(1,v.coin)===null){o.bad=true;o.st='bad';say(o,'iUnread',{f:'coin',x:v.coin||'—'});continue}
-    const ex=byOid.get(v.oid);if(ex){o.st='same';o.to=ex.id;o.opts=['skip'];A.set(v.oid,ex.id);continue}
+    const ex=byOid.get(v.oid);if(ex){o.st='same';o.to=ex.id;o.opts=['skip'];A.set(v.oid,ex.id);if(v.no&&!ex.no){o.st='upd';put('acct',ex.id,{no:v.no})}continue}
     let cand=null;
     if(v.src==='home'){const w=word(v.name),L=[...life.map(x=>({id:x.id,oid:x.v.oid,name:x.v.name,coin:x.v.coin,cc:x.v.cc,bank:x.v.bank})),...EA.filter(a=>!a.oid?.startsWith('home:')).map(a=>({id:a.id,oid:a.oid,name:a.name,coin:a.coin,cc:a.country,bank:a.bank}))]
       .filter(a=>a.coin===v.coin&&(v.type!=='cus')&&(a.cc==='PS'||!a.cc)&&w&&norm(a.name+' '+(a.bank||'')).includes(w));if(L.length===1)cand=L[0]}

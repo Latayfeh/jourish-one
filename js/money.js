@@ -56,7 +56,9 @@ export const cleanMemo=m=>{const P=String(m).split(' · '),out=[];for(const p of
 data.onStart.push(async()=>{const L=data.list('tx').filter(r=>r.oid&&r.memo&&cleanMemo(r.memo)!==r.memo);if(L.length)await data.saveAll(L.map(r=>['tx',r.id,{memo:cleanMemo(r.memo)}]))});
 /* اسم الحساب مع علم دولته بكل مكان */
 export const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'';
-KINDS.acct.name=r=>flag(r.country)+(r.name||'?');
+/* البطاقة بيطلع جنب اسمها آخر 4 أرقام، عشان تتميّز عن غيرها. إذا الرقم مكتوب بالاسم ما بيتكرر */
+export const last4=r=>{if(r.type!=='card'&&r.sub!=='credit'&&r.sub!=='prepaid')return '';const d=String(r.no||'').replace(/\D/g,'').slice(-4);return d.length===4&&!String(r.name||'').includes(d)?d:''};
+KINDS.acct.name=r=>{const d=last4(r);return flag(r.country)+(r.name||'?')+(d?' ('+d+')':'')};
 /* مجموع كل بنك وكل دولة بعملة البلد (فكرة المستخدم، الدراسة 34) */
 export const HOME={AE:'AED',JO:'JOD',PS:'ILS',KW:'KWD',SA:'SAR',QA:'QAR',BH:'BHD',OM:'OMR',EG:'EGP',US:'USD',TR:'TRY',GB:'GBP',LB:'USD',SY:'SYP',IQ:'IQD'};
 const TY=[['bank','🏦','tBanks'],['card','💳','tCards'],['cash','💵','tCash'],['cus','💼','tCus'],['wallet','👛','tWallet']],tyOf=a=>a.type||'bank';

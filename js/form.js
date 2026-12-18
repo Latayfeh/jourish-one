@@ -74,7 +74,7 @@ function kbMark(f){const b=$(`[data-kb="${f}"]`);if(b){b.textContent=kbLang(f)==
 function err(f,e){S.err[f]=e;const p=$('#'+fid(f)+'_e'),i=$('#'+fid(f));if(!p)return;p.textContent=e?t(e.message,e.vars):'';i?.toggleAttribute('aria-invalid',!!e);dots()}
 function dots(){KINDS[S.kind].sections.forEach((s,i)=>{const d=$(`[data-sd="${i}"]`);if(d)d.hidden=!Object.keys(s.f).some(f=>S.err[f]&&visible(f))})}
 function dup(f){
-  if(!S.F[f].dup)return;const w=norm(S.raw[f]),r=w&&data.list(S.kind).find(r=>r.id!==S.id&&norm(r[f])===w),p=$('#'+fid(f)+'_w'),full=S.kind==='person'?fullName(S.raw[f],S.raw.fa):'';if(!p)return;
+  if(!S.F[f].dup)return;const w=norm(S.raw[f]),r=w&&data.list(S.kind).find(r=>r.id!==S.id&&norm(r[f])===w&&!(S.kind==='acct'&&S.raw.no&&r.no&&S.raw.no!==r.no)),p=$('#'+fid(f)+'_w'),full=S.kind==='person'?fullName(S.raw[f],S.raw.fa):'';if(!p)return;
   p.innerHTML=r?`⚠ ${t('dupWarn')} <a href="${KINDS[S.kind].home}/${esc(r.id)}">${esc(r[f])}</a>${!S.id&&S.kind==='person'&&(ret.has(S.tok)||S.home)?` <button type="button" class="btn" data-fh="same:${esc(r.id)}">✓ ${t('samePut')}</button>`:''}`:full?`<button type="button" class="btn" data-fh="full">💡 ${t('makeFull',{x:esc(full)})}</button>`:'';
 }
 /* الشخص موجود أصلاً: بينربط هون بدل ما ينعمل مرة ثانية */

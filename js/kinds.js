@@ -85,7 +85,7 @@ export const KINDS={
       coin:{t:'coin',n:['العملة','Currency'],req:1},
       bank:{t:'text',n:['البنك','Bank'],ar:1,when:v=>v.type==='bank'||v.type==='card'},
       sub:{t:'select',n:['نوع الحساب','Account kind'],when:v=>v.type==='bank'||v.type==='card',o:[['save',['توفير','Savings']],['cur',['جاري','Current']],['credit',['ائتمان','Credit']],['prepaid',['مدفوع مسبقاً','Prepaid']],['other',['غير','Other']]]},
-      no:{t:'text',n:['رقم الحساب أو آخر 4 أرقام','Account no. or last 4 digits'],when:v=>v.type==='bank'||v.type==='card'},
+      no:{t:'text',n:['آخر 4 أرقام من البطاقة، أو رقم الحساب','Last 4 digits of the card, or account no.'],when:v=>v.type==='bank'||v.type==='card'},
       logo:{t:'files',n:['شعار البنك (بيطلع لكل حسابات نفس البنك)','Bank logo (used for all accounts of this bank)'],max:1,when:v=>v.type==='bank'||v.type==='card'},
       holder:{t:'person',n:['مع مين؟','Held by'],req:1,when:v=>v.type==='cus'},
       open:{t:'money',n:['الرصيد الافتتاحي','Opening balance']},
