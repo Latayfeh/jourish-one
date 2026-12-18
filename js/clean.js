@@ -18,6 +18,7 @@ export function twins(){
 }
 const info=r=>[r.g==='m'?'♂':r.g==='f'?'♀':'',r.dob?dateText(r.dob):r.doby||'',r.fa?t('clFa',{x:titleOf('person',data.get('person',r.fa))}):'',r.phone||'',(r.roles||[]).includes('dead')?'🕊':'',r.oid?.startsWith('life:t:')?'🌳':''].filter(Boolean).join(' · ');
 /* الدمج: كل اللي بيأشّر على الثاني بيصير يأشّر على الأول، والفاضي بالأول بيتعبّى من الثاني، والثاني بينحذف */
+const srcTo=(m,keep,gone)=>data.list('prop').filter(p=>p.src?.some(s=>s.replace(/!$/,'').slice(2)===gone)).map(p=>['prop',p.id,{src:[...new Set(p.src.map(s=>s.replace(new RegExp('^('+m+'):'+gone+'(!?)$'),(_,k,f)=>k+':'+keep+f)))]}]);
 export async function merge(keep,gone){
   const A=data.get('person',keep),B=data.get('person',gone);if(!A||!B||keep===gone)return;const W=[];
   for(const k in KINDS){if(!KINDS[k].sections)continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(([n])=>n);if(!F.length)continue;
@@ -25,7 +26,7 @@ export async function merge(keep,gone){
   const fill={};for(const f in fieldsOf('person'))if((A[f]===undefined||A[f]===''||(Array.isArray(A[f])&&!A[f].length))&&B[f]!==undefined&&B[f]!=='')fill[f]=B[f];
   if(B.memo&&A.memo&&B.memo!==A.memo)fill.memo=A.memo+'\n'+B.memo;if(B.roles?.length)fill.roles=[...new Set([...(A.roles||[]),...B.roles])];
   if(B.oid){if(!A.oid)fill.oid=B.oid;fill.oids=[...new Set([...(A.oids||[]),...(B.oids||[]),B.oid])]}
-  W.push(['person',keep,fill],['person',gone,{_del:true,mergedInto:keep}]);await data.saveAll(W);
+  W.push(...srcTo('p',keep,gone));W.push(['person',keep,fill],['person',gone,{_del:true,mergedInto:keep}]);await data.saveAll(W);
 }
 const accts=()=>data.list('acct').filter(r=>!r._del&&!r._arc);
 /* اقتراح ترتيب لكل حساب: النوع، والبنك من أول الاسم، ونوع الحساب */
@@ -52,7 +53,7 @@ export async function acMerge(keep,gone){
   const fill={};for(const f in fieldsOf('acct'))if((A[f]===undefined||A[f]==='')&&B[f]!==undefined&&B[f]!=='')fill[f]=B[f];
   if(B.open?.n&&(!A.open||A.open.c===B.open.c))fill.open={n:(A.open?.n||0)+B.open.n,c:A.open?.c||B.open.c};
   if(B.memo&&A.memo&&B.memo!==A.memo)fill.memo=A.memo+'\n'+B.memo;
-  W.push(['acct',keep,fill],['acct',gone,{_del:true,mergedInto:keep}]);await data.saveAll(W);
+  W.push(...srcTo('[am]',keep,gone));W.push(['acct',keep,fill],['acct',gone,{_del:true,mergedInto:keep}]);await data.saveAll(W);
 }
 const sel=(f,v)=>{const o=(fieldsOf('acct')[f]?.o||[]).find(x=>x[0]===v);return o?(o[1][document.documentElement.lang==='en'?1:0]):v};
 const chg=p=>Object.entries(p).map(([f,v])=>`<span class="chip">${esc(sel(f,v))}</span>`).join(' ');

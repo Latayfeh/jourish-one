@@ -23,7 +23,7 @@ import {matchBody} from './pmatch.js';
 import {freshBody} from './fresh.js';
 import {incomeBody,balanceBody,monthBody,oldArchive,attNote} from './wealth.js';
 import {ssAlert} from './lgss.js';
-import {checksBody,deathsBody,statsBody} from './checks.js';
+import {checksBody,deathsBody,statsBody} from './checks.js';import {dupsBody} from './dups.js';
 import {treeBody} from './tree.js';
 import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';
@@ -113,7 +113,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='shop'&&sid==='report'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopReport(shopYr())}}
   if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?attNote()+oldArchive()+archiveBody():partiesBody())}}
   if(sid==='deaths'||sid==='stats'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='deaths'?deathsBody():statsBody())}}
-  if(sid==='checks'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+checksBody()}}
+  if(sid==='checks'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+dupsBody()+checksBody()}}
   if(gid==='reports'&&(sid==='income'||sid==='balance'||sid==='month')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='income'?incomeBody():sid==='balance'?balanceBody():monthBody())}}
   if(sid==='center'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+reportsBody()}}
   if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};

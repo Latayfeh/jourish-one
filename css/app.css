@@ -855,3 +855,8 @@ h2.inl{display:inline}
 .jmh input,.jmr input{border:1px solid var(--mut);border-radius:12px;background:var(--field);color:inherit;font:inherit;min-height:48px;padding:6px 12px}.jmr input{min-height:42px}
 .shfx{margin:12px 0 0}.shfx table{background:var(--card);color:var(--ink)}
 #pfl{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0}.pfr,.pfall{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}.pfall{position:sticky;top:0;background:var(--card);font-weight:700}.pfr span{flex:1;min-width:0;overflow-wrap:anywhere}.pfr small{display:block}.pfr>b{white-space:nowrap}.pfr input,.pfall input{width:20px;height:20px;flex:none}.pfbar{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+
+.pasr .row.sp{border-top:1px solid var(--line);padding:8px 0}.pasr{margin:10px 0}
+#psl{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0}.psr{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;color:inherit;font:inherit;cursor:pointer}.psr:hover{background:var(--field)}.psr small{display:block}
+.dpg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:6px}
+.psb{padding:0 16px 14px}

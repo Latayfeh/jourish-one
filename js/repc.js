@@ -1,6 +1,6 @@
 /* مركز التقارير لكل الموقع: واجهة (بحث، مفضلة، آخر تقارير، أقسام)، وتقرير مفتوح بفلتر واحد و«شو يطلع» وورقة موحّدة.
    الحسابات نفسها بـ reports.js وwealth.js وdaily.js؛ هون بس الترتيب والعرض */
-import {R,BODY,tbl,K as kb,m,inRange,buildPeople} from './reports.js';
+import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead} from './reports.js';
 import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText,itemName,item} from './fields.js';
@@ -21,7 +21,7 @@ import {$,esc,norm,actions,changes,toast} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del),byT=k=>(a,b)=>titleOf(k,a).localeCompare(titleOf(k,b),'ar');
 const pn=id=>{const p=id&&data.get('person',id);return p?titleOf('person',p):''},an=id=>{const a=id&&data.get('acct',id);return a?KINDS.acct.name?.(a)||a.name||'':''};
 const NONE=()=>`<p>${T('ما في شي بهالفلتر.','Nothing for this filter.')}</p>`,n2=(n,c,k='')=>`<td class="n ${k}">${n?esc(m(n,c)):''}</td>`;
-Object.assign(R,{q:'',cur:'',grp:'',sum:false,vs:'prev',land:false,w:false});
+Object.assign(R,{q:'',cur:'',grp:'',sum:false,vs:'prev',land:false,w:false,all:false});
 const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let HIDE=LS('j1.rhide',{});
 /* ---- الفترات ---- */
@@ -144,12 +144,17 @@ actions.rcW=()=>{R.w=!R.w;data.redraw()};
 HOOK.full=r=>`<div class="row start np"><button class="btn" data-act="openRep" data-v="full:${esc(r.id)}">📋 ${T('كشفه الكامل','Full report')}</button></div>`;
 /* ---- الفلتر ---- */
 const sel=(l,ch,o)=>`<label class="fld"><span>${l}</span><select data-change="${ch}">${o}</select></label>`,opt=(v,n,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(n)}</option>`;
-function pGroups(){const O=fieldsOf('person').roles.o,U=new Set(),P=live('person').filter(p=>!p._arc||p.id===R.pid).sort(byT('person')),out=[];for(const [k,n] of O){const L=P.filter(p=>!U.has(p.id)&&p.roles?.includes(k));L.forEach(p=>U.add(p.id));if(L.length)out.push([pick(n),L])}const r=P.filter(p=>!U.has(p.id));if(r.length)out.push([T('بدون صفة','No role'),r]);
+/* القائمة العادية: اللي إلهم شغل بس. كشف المتعامل = إله حركات، والكشف الكامل = عايش وإله أي سجل */
+function busy(x){const S=new Set();if(x.k==='party'){for(const r of live('tx'))for(const f of ['person','who','via'])if(r[f])S.add(r[f]);return S}
+  for(const k in KINDS){if(!KINDS[k].sections||['person','marriage','heir','lgcy'].includes(k))continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(f=>f[0]);if(F.length)for(const r of live(k))for(const f of F)if(r[f])S.add(r[f])}
+  for(const p of live('person'))if(isDead(p))S.delete(p.id);return S}
+const allChk=n=>`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="all" ${R.all?'checked':''}> 👥 ${T('كل الأشخاص مع المتوفين','Everyone, including the deceased')}${n?` (${n})`:''}</label>`;
+function pGroups(x){const B=R.all?null:busy(x),O=fieldsOf('person').roles.o,U=new Set(),P=live('person').filter(p=>p.id===R.pid||!p._arc&&(!B||B.has(p.id))).sort(byT('person')),out=[];for(const [k,n] of O){const L=P.filter(p=>!U.has(p.id)&&p.roles?.includes(k));L.forEach(p=>U.add(p.id));if(L.length)out.push([pick(n),L])}const r=P.filter(p=>!U.has(p.id));if(r.length)out.push([T('بدون صفة','No role'),r]);
   return out.map(([g,L])=>`<optgroup label="${esc(g)} (${L.length})">${L.map(p=>opt(p.id,titleOf('person',p),p.id===R.pid)).join('')}</optgroup>`).join('')}
 function opts(x,ctl,cols,S,grps){
   const o=x.o||'',q=curQ(),coins=[...new Set([...live('tx').map(t=>t.amount?.c),...live('acct').map(a=>a.coin)])].filter(Boolean).sort(),fv=favs().some(f=>same(f,state())),H=new Set(HIDE[R.k]||[]),chk=(k,l,on)=>`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="${k}" ${on?'checked':''}> ${l}</label>`,hid=(v,l)=>`<label class="chk"><input type="checkbox" data-change="rcHide" value="${esc(v)}" ${H.has(v)?'':'checked'}> ${l}</label>`;
   const yrs=[...new Set([...live('tx').map(t=>t.date?.slice(0,4)),R.yr])].filter(Boolean).sort().reverse(),D=(k,l,v)=>`<label class="fld"><span>${l}</span><input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${v?esc(dateText(v)):''}" data-change="${k}"></label>`;
-  return `<div class="rpbar">${o.includes('a')?sel(T('الحساب','Account'),'rpAcct',opt('','—')+live('acct').filter(a=>!a._arc||a.id===R.acct).sort(byT('acct')).map(a=>opt(a.id,an(a.id)+' · '+(a.coin||''),a.id===R.acct)).join('')):''}${o.includes('p')?sel(T('الشخص','Person'),'rpPid',opt('','—')+pGroups()):''}
+  return `<div class="rpbar">${o.includes('a')?sel(T('الحساب','Account'),'rpAcct',opt('','—')+live('acct').filter(a=>!a._arc||a.id===R.acct).sort(byT('acct')).map(a=>opt(a.id,an(a.id)+' · '+(a.coin||''),a.id===R.acct)).join('')):''}${o.includes('p')?sel(T('الشخص','Person'),'rpPid',opt('','—')+pGroups(x)):''}${o.includes('p')||x.k==='ppl'||x.kind==='person'?allChk(live('person').filter(p=>!p._arc).length):''}
    ${o.includes('s')?sel(T('المعلم أو المورّد','Contractor or supplier'),'rbSup',opt('',T('الكل','All'))+buildPeople().map(p=>opt(p.id,titleOf('person',p),p.id===R.sup)).join(''))+sel(T('المرحلة','Stage'),'rbStg',opt('',T('كل المراحل','All stages'))+live('stage').map(s=>opt(s.id,s.name||'?',s.id===R.stg)).join('')):''}
    ${o.includes('c')&&coins.length>1?sel(T('العملة','Currency'),'rcCur',opt('',T('كل العملات','All'))+coins.map(c=>opt(c,c,c===R.cur)).join('')):''}${o.includes('v')?sel(T('قارنها مع','Compare with'),'rcVs',opt('prev',T('الفترة اللي قبلها','Previous period'),R.vs==='prev')+opt('ly',T('نفس الفترة السنة الماضية','Same period last year'),R.vs==='ly')):''}
    ${grps.length?sel(T('تجميع حسب','Group by'),'rcGrp',opt('',T('بدون','None'))+grps.map(([v,l])=>opt(v,l,v===R.grp)).join('')):''}
@@ -165,7 +170,7 @@ function embed(html){const d=document.createElement('div');d.innerHTML=html;cons
 function view(x){
   let html='',ctl='',S=[],grps=[];const o=x.o||'';
   if(o.includes('p')&&!R.pid)html=x.k==='party'?BODY.party():`<p class="rcp">👆 ${T('اختار الشخص من فوق.','Pick a person above.')}</p>`;
-  else if(x.kind){const K=KINDS[x.kind];if(heldLock(x.kind))html=`<p class="rcp">🔒 ${T('هالقسم مقفول.','This section is locked.')} <a href="${K.home}">${T('افتحه','Open it')}</a></p>`;else{const dt=K.dates,L=live(x.kind).filter(r=>!r._arc&&(!K.only||K.only(r))&&(!dt||(!R.from&&!R.to)||(r[dt]&&inRange(r[dt])))).sort((a,b)=>dt?String(a[dt]||'').localeCompare(String(b[dt]||'')):titleOf(x.kind,a).localeCompare(titleOf(x.kind,b),'ar'));grps=groupsOf(x.kind,L);html=L.length?listHtml(x.kind,L,{grp:grps.some(g=>g[0]===R.grp)?R.grp:'',sum:R.sum},grps):NONE()}}
+  else if(x.kind){const K=KINDS[x.kind];if(heldLock(x.kind))html=`<p class="rcp">🔒 ${T('هالقسم مقفول.','This section is locked.')} <a href="${K.home}">${T('افتحه','Open it')}</a></p>`;else{const dt=K.dates,L=live(x.kind).filter(r=>!r._arc&&(x.kind!=='person'||R.all||!isDead(r))&&(!K.only||K.only(r))&&(!dt||(!R.from&&!R.to)||(r[dt]&&inRange(r[dt])))).sort((a,b)=>dt?String(a[dt]||'').localeCompare(String(b[dt]||'')):titleOf(x.kind,a).localeCompare(titleOf(x.kind,b),'ar'));grps=groupsOf(x.kind,L);html=L.length?listHtml(x.kind,L,{grp:grps.some(g=>g[0]===R.grp)?R.grp:'',sum:R.sum},grps):NONE()}}
   else if(x.s){S=x.s();html=secs(S,x.k)}else if(x.e){const e=embed(x.e());html=e.html;ctl=e.ctl}else html=x.f0?x.f0():x.k==='cmp'?cmp():BODY[x.k]();
   const d=document.createElement('div');d.innerHTML=html;const cols=shape(d),H=o.includes('p')&&R.pid,per=o.includes('d')?perTxt():o.includes('y')?R.yr:dateText(today()),sub=[o.includes('c')&&R.cur,o.includes('s')&&[R.sup&&pn(R.sup),R.stg&&data.get('stage',R.stg)?.name].filter(Boolean).join(' · '),o.includes('a')&&an(R.acct),per].filter(Boolean).join(' · '),
    ttl=x.n+(H?' – '+pn(R.pid):o.includes('a')&&R.acct?' – '+an(R.acct):''),n=new Date(),p=v=>String(v).padStart(2,'0');keepRec(x);

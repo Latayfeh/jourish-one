@@ -8,6 +8,14 @@ import {prefs} from './prefs.js';
 import {esc,norm,actions} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,B='JOD',HOME='#/property/rents',live=k=>data.list(k).filter(r=>!r._del),mt=m=>moneyText(m)+' '+m.c;
 const near=(a,b)=>Math.abs(Date.parse(a||0)-Date.parse(b||0))<=3*864e5;
+/* مصادر العقار: متعامل أو حساب كان ماسك حساب الشقة بالقديم. prop.src = ['p:شخص','a:حساب','m:تحويلات حساب'، و'!' بالآخر = معكوس]
+   الحركات ما بتتغيّر، بس بتنحسب للعقار. اللي مربوط بعقار أو عقد لحاله بيضل لمكانه */
+export function srcRow(s,x){const f=s.endsWith('!'),q=f?s.slice(0,-1):s,m=q[0],id=q.slice(2);let d='';if(!x.amount?.n)return '';
+  if(m==='p'){if(x.type==='ppl'&&x.person===id)d=x.dir==='give'?'out':'in';else if((x.type==='in'||x.type==='out')&&x.who===id)d=x.type}
+  else if(m==='a'){if(x.type==='in'&&x.to===id)d='in';else if(x.type==='out'&&x.from===id)d='out';else if(x.type==='ppl'&&x.moved){if(x.dir==='take'&&x.to===id)d='in';else if(x.dir==='give'&&x.from===id)d='out'}}
+  else if(m==='m'&&x.type==='move'){if(x.from===id)d='in';else if(x.to===id)d='out'}
+  return d&&f?(d==='in'?'out':'in'):d}
+export function srcRows(p){const S=p?.src||[];if(!S.length)return [];const O=[];for(const x of live('tx')){if(x._arc||x.lease||(x.prop&&(x.prop!==p.id||x.type!=='ppl')))continue;for(const s of S){const d=srcRow(s,x);if(d){O.push({x,d,s});break}}}return O}
 /* كل الدفعات: {prop, unit, lease, date, amount, h} */
 export function pays(){
   const LS=new Map(live('lease').map(l=>[l.id,l])),X=[],IN=live('tx').filter(x=>x.type==='in'&&x.amount?.n&&(LS.has(x.lease)||x.prop)),seen=new Set(IN.map(x=>x.id)),used=new Set();
@@ -15,6 +23,9 @@ export function pays(){
   for(const p of live('rentp')){const l=LS.get(p.lease);if(!l||!p.amount?.n||p.tx&&seen.has(p.tx))continue;
     const twin=IN.find(x=>!used.has(x.id)&&x.lease===p.lease&&x.amount.c===p.amount.c&&x.amount.n===p.amount.n&&near(x.date,p.date));if(twin){used.add(twin.id);continue}
     X.push({prop:l.prop,unit:l.unit||'',lease:l.id,who:l.tenant,date:p.date,amount:p.amount,how:[p.how,p.by].filter(Boolean).join(' · '),h:KINDS.rentp.home+'/'+p.id})}
+  for(const p of live('prop'))if(p.src?.length){const H=X.filter(y=>y.prop===p.id),U=new Set();
+    for(const {x,d} of srcRows(p)){if(d!=='in')continue;const tw=H.find(y=>!U.has(y)&&y.amount.c===x.amount.c&&y.amount.n===x.amount.n&&near(y.date,x.date));if(tw){U.add(tw);continue}
+      X.push({prop:p.id,unit:'',lease:'',who:x.person||x.who,date:x.date,amount:x.amount,how:x.memo||'',memo:x.memo||'',src:1,h:KINDS.tx.home+'/'+x.id})}}
   return X.filter(x=>x.prop);
 }
 /* المجموع بالدينار + كل عملة أصلية لحالها. العملة اللي ما إلها سعر بتضل لحالها وبنقول عنها */
