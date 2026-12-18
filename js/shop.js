@@ -58,7 +58,7 @@ function oldCalc(s){const txm=new Map(s.tx.map(t=>[t.id,t])),A=s.acc||[],cash=(A
    else if(t.k==='set')bal[t.acc]=a}
   return {bal,inT,outT,ev,Y}}
 let TRB=[];
-function cmpBox(C){const s=lastShop.s;if(!s)return `<section class="panel"><h3>🔎 ${t('shCmp')}</h3><p class="mut">${t('shCmpHow')}</p></section>`;
+function cmpBox(C){const s=lastShop.s;if(!s)return `<details class="panel np" id="shcmp"><summary>🔎 ${t('shCmp')}</summary><p class="mut">${t('shCmpHow')}</p></details>`;
   TRB=[];const O=oldCalc(s),byOid=new Map(live('sbox').map(b=>[b.oid,b])),S=live('shop'),so=new Map(S.map(x=>[x.oid,x])),k100=v=>Math.round(v*100);
   const rows=(s.acc||[]).map(a=>{const b=byOid.get('life:sa:'+a.id),nv=b?C.bal[b.id]||0:null,ov=k100(O.bal[a.id]||0);return [a.ar||a.nm||a.id,ov,nv]});
   const TY={in:'in',out:'out',tr:'tr',cap:'cap',draw:'draw',set:'set'},bad=[];
@@ -75,7 +75,7 @@ function cmpBox(C){const s=lastShop.s;if(!s)return `<section class="panel"><h3>�
    ${extra?`<p class="mut">${t('shCmpExtra',{n:extra})}</p>`:''}
    ${bad.length?`<h4>⚠️ ${t('shCmpBad',{n:bad.length})}</h4><div class="tw"><table class="stmt"><tbody>${bad.slice(0,300).map(([d,w,ds,v])=>`<tr><td>${esc(d||'')}</td><td><b>${esc(w)}</b></td><td>${esc(ds)}</td>${N(v)}</tr>`).join('')}</tbody></table></div>`:`<p class="pos">✓ ${t('shCmpOk')}</p>`}</section>`}
 const R={};
-R.sum=C=>cmpBox(C)+sumBody(C);
+R.sum=C=>lastShop.s?cmpBox(C)+sumBody(C):sumBody(C)+cmpBox(C);
 const sumBody=C=>{const E=live('semp').filter(e=>!e.to),al=[];for(const e of E)for(const [k,l] of [['iq','shIq'],['pp','shPp']]){const n=days(e[k]);if(n!==null&&n<=30)al.push(`<div class="${n<0?'bad':''}">👷 ${t(l)} ${esc(e.name)}: ${n<0?t('shExpired',{n:-n}):t('shExpires',{n})}</div>`)}
   const cl=C.sets[0],Y=Object.keys(C.Y).sort();
   return (al.length?`<section class="panel shal">${al.join('')}</section>`:'')+
@@ -103,12 +103,13 @@ R.pt=C=>{const S=live('shop'),L=live('spart'),sum=(id,k)=>S.filter(x=>x.type===k
 R.usa=C=>{const L=live('shop').filter(x=>x.us).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),S={};for(const x of L){const k=x.type+'|'+(x.type==='in'?x.cin:x.cout);S[k]=(S[k]||0)+(x.type==='in'?1:-1)*(x.amount?.n||0)}
   return `<div class="k kpis">${live('sbox').filter(b=>b.kind==='usa').map(b=>`<a class="main" href="${KINDS.sbox.home}/${esc(b.id)}"><small>🌎 ${esc(b.name)}</small><b dir="ltr">${esc(mm(C.bal[b.id]||0))}</b></a>`).join('')}</div>${sec(`🌎 ${t('shByCat')}`,`<table class="stmt"><tbody>${Object.entries(S).map(([k,n])=>{const [ty,c]=k.split('|');return `<tr><td>${esc(cat(ty,c))}</td>${N(n)}</tr>`}).join('')}</tbody></table>`)}${sec(`📋 ${L.length}`,txTable(L))}<p class="mut">${t('shUsaLater')}</p>`};
 
+const EDIT={cont:'scont',cars:'scar',emp:'semp',pt:'spart'};
 export function shopMain(rep){const C=calc(),bx=live('sbox');
   if(!bx.length&&!live('shop').length)return `<p class="info">🔒 ${t('shSep')}</p><p class="none">${t('noneYet')}</p>`;
   const q=[['out','💸'],['in','💰'],['sal','👷'],['tr','🔁'],['cap','🤝']].map(([v,i])=>`<a class="btn ${v==='out'||v==='in'?'p':''}" href="${KINDS.shop.home}/new/type:${v}">＋ ${i} ${esc(kname(v).replace(/^\S+\s/,''))}</a>`).join('');
-  return `<div class="shhd np"><div><b>🏪 ${esc(me()?.name||'')}</b><small>${live('shop').length} ${t('shMoves')} · ${live('shop').filter(x=>x.type==='bkin'||x.type==='bkout').length} ${t('shBkLines')}</small></div><p class="mut">🔒 ${t('shSep')}</p></div>
-   <div class="row start np">${q}</div>
+  return `<p class="mut np shln">🏪 ${esc(me()?.name||'')} · ${live('shop').length} ${t('shMoves')} · ${live('shop').filter(x=>x.type==='bkin'||x.type==='bkout').length} ${t('shBkLines')} · 🔒 ${t('shSep')}</p>
+   <div class="row start np shq">${q}<a class="btn" href="${KINDS.shop.home}">📥 ${t('shAllMv')}</a><a class="btn" href="${KINDS.sbox.home}">🗃️ ${t('shBoxes')}</a></div>
    <div class="seg shtabs np">${TABS.map(([k,i,l])=>`<button data-act="shTab" data-v="${k}" aria-pressed="${T===k}">${i} ${t(l)}</button>`).join('')}</div>
-   ${kpis(C)}<div id="shbody">${T==='rep'?rep():R[T](C)}</div>`}
+   ${EDIT[T]?`<p class="np shed"><a class="btn sm" href="${KINDS[EDIT[T]].home}">✏️ ${t('shEdList')}</a></p>`:''}${T==='sum'?kpis(C):''}<div id="shbody">${T==='rep'?rep():R[T](C)}</div>`}
 /* نفس زر الصور فوق قائمة السيارات */
 KINDS.scar.head=()=>{const L=live('scar'),W=L.filter(c=>c.pic&&!c.photo?.length).length;return `<section class="panel np"><div class="row start"><label class="btn ${W?'p':''}">📷 ${t('shPics')}${W?` (${W})`:''}<input type="file" class="vh" multiple accept="image/*,.jfif" data-change="shPics"></label><small class="mut">${t('shPicsHint')}</small></div></section>`};

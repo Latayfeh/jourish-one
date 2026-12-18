@@ -1,4 +1,5 @@
 /* مركز التقارير بتصميم الموقع القديم: بطاقات التقارير، ولكل تقرير ورقة (راس غامق، مربعات أرقام، جداول، توقيع اختياري) بتنطبع لحالها */
+import {printPaper} from './repwin.js';
 import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
@@ -135,7 +136,7 @@ actions.rpClr=()=>{Object.assign(R,{acct:'',pid:'',sup:'',stg:'',from:'',to:''})
 actions.rpYr=v=>{R.yr=v;data.redraw()};
 actions.rpQuick=v=>{const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),f=(Y,M,D)=>new Date(Date.UTC(Y,M,D)).toISOString().slice(0,10);
   [R.from,R.to]=v==='m'?[f(y,mo,1),f(y,mo+1,0)]:v==='pm'?[f(y,mo-1,1),f(y,mo,0)]:v==='y'?[f(y,0,1),f(y,11,31)]:['',''];data.redraw()};
-actions.rpPrint=()=>{const b=document.body,ot=document.title,p=document.getElementById('paper');b.classList.add('printing');document.title=(p?.dataset.title||ot);const off=()=>{b.classList.remove('printing');document.title=ot;removeEventListener('afterprint',off)};addEventListener('afterprint',off);print()};
+actions.rpPrint=()=>{const p=document.getElementById('paper');if(p)printPaper(p,p.dataset.title||document.title)};
 actions.rpCsv=()=>{const p=document.getElementById('paper');if(!p)return;const L=[...p.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>'"'+c.innerText.replace(/"/g,'""').replace(/\n/g,' ')+'"').join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\r\n')],{type:'text/csv'}));a.download=(p.dataset.title||'report')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 /* تاريخ مكتوب يوم/شهر/سنة → 2026-11-05؛ فاضي = بلا حد؛ غلط = بنرجّع القديم */

@@ -6,7 +6,7 @@ const H={
  'daily/custody':['العُهد: مصاري معطيها لحدا يصرف منها عنك (معلم، قريب، موظف). بتشوف شو صرف وشو باقي معه.','Money held by someone on your behalf.'],
  'daily/recurring':['المصاريف والقبوضات اللي بتتكرر كل شهر أو سنة، والموقع بيذكّرك فيها.','Repeating items with reminders.'],
  'daily/trips':['السفرات: صندوق لكل سفرة، بدولتها وعملتها، ومصاريفها لحالها.','Trips with their own box.'],
- 'daily/notes':['مذكرة حرة لأي شي بدك تتذكره.','Free notes.'],
+ 'daily/notes':['مفكرتك: ملاحظات وتذكيرات. من أي صفحة اكبس 📝 فوق واكتب بسرعة.','Free notes.'],
  'accounts/banks':['حساباتك بالبنوك والصناديق والكاش، ورصيد كل حساب = رصيد أول + حركاته.','Your accounts and balances.'],
  'accounts/rates':['أسعار الصرف اللي بتستعملها لتحويل المجاميع لعملة وحدة.','Exchange rates.'],
  'accounts/remits':['الحوالات: من وين لوين، والرسوم، ووصلت ولا لأ.','Remittances.'],

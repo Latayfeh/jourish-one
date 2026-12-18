@@ -53,6 +53,8 @@ export function moneyRows(S,site,add){
      {const cut=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>300000?'':v);
       for(const k of ['shop','her','will','people','tree','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','pseq'])if(S[k]!==undefined&&S[k]!==null)add('lgcy',{oid:'life:lg:'+k,name:k,json:cut(S[k])});
       add('lgcy',{oid:'life:lg:settings',name:'settings',json:cut(S.settings||{})});}
+     /* المفكرة القديمة ← المفكرة */
+     for(const m of S.memo||[])if(m&&m.id&&(s(m.title)||s(m.text)))add('memo',{oid:'life:mm:'+m.id,date:s(m.date).slice(0,10),title:s(m.title)||s(m.text).split('\n')[0].slice(0,80),body:[s(m.text),s(m.place)].filter(Boolean).join('\n')});
      const HR=S.her;if(HR&&typeof HR==='object'){
       for(const l of HR.lands||[])if(l&&l.id){const o={oid:'life:hl:'+l.id,no:n(l.no)||'',loc:s(l.loc)||'?',area:n(l.area)||'',olive:n(l.olive)||'',rows:n(l.rows)||'',status:s(l.status)};for(const i of [1,2,3,4,5]){o['s'+i]=s(l['s'+i]);o['x'+i]=s(l['x'+i]);o['t'+i]=s(l['t'+i])}add('hland',o)}
       for(const d of HR.deeds||[])if(d&&d.id)add('hdeed',{oid:'life:hd:'+d.id,no:n(d.no)||'',title:s(d.title)||'?',loc:s(d.loc),dateTxt:s(d.dateTxt),rel:s(d.rel),holder:s(d.holder),memo:s(d.note)});

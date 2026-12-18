@@ -2,7 +2,7 @@
 import * as data from './data.js';
 import {checkPw} from './vault.js';
 import {toast} from './ui.js';
-export const S={},ST={sort:{}},A={},R={},UI={};
+export const S={},ST={sort:{},prel:'',pc:'',pbal:'',mem:null,memY:'',unrc:false,prop:null,ply:'',ctry:'',q:'',type:'',pty:'',acc:'',from:'',to:'',bankC:null,acct:null,person:null,pq:'',ptag:'',dc:'',dp:'',rev:{},ar:'',arT:'daily',stab:'lists',tr:''},A={},R={},UI={};
 export const MODE='dbx',DBX={},DBX_APP_KEY='',LK='',VDEK=null,FILE=null;
 export const LGPASS=async b=>b;
 export const LGD=(el,k)=>el.dataset[k]??'';
@@ -25,8 +25,9 @@ export function loadS(){const g=sig();if(g===loaded)return;loaded=g;for(const k 
   const ctx=J(M.get('ctx'))||{};Object.assign(S,ctx);
   for(const [k,r] of M)if(k!=='ctx'&&k!=='files'){const v=J(r);if(v!==null)S[k]=v}
   S.lgf=J(M.get('files'))||{};
-  for(const k of ['people','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates'])if(!Array.isArray(S[k]))S[k]=S[k]&&typeof S[k]==='object'&&k==='rates'?S[k]:[];
+  for(const k of ['people','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','links','ss','edu','custx','vals','wed','memo','snaps','deposits','stocks'])if(!Array.isArray(S[k]))S[k]=S[k]&&typeof S[k]==='object'&&k==='rates'?S[k]:[];
   S.tree=S.tree||{p:[]};S.tree.p=S.tree.p||[];S.her=S.her||{};S.will=S.will||{};S.settings=S.settings||{};const ST0=S.settings;ST0.countries=ST0.countries||{};for(const k of ['currencies','docTypes','tags','cats','occTypes','occRoles'])ST0[k]=ST0[k]||[];S.pseq=S.pseq||0;
+  if(S.shop&&typeof S.shop==='object')for(const k of ['acc','pt','emp','cont','cars','tx','bank'])if(!Array.isArray(S.shop[k]))S.shop[k]=[];
   for(const k of Object.keys(S))SNAP[k]=JSON.stringify(S[k])}
 const SKIP=new Set(['lgf']);let T=0;
 export function save(){clearTimeout(T);T=setTimeout(async()=>{const at=new Date().toISOString(),L=[],M=RECS();
@@ -40,14 +41,14 @@ const GO={heritage:'#/property/inherit',will:'#/docs/will',mort:'#/people/deaths
 export const go=p=>{if(GO[p]){if(location.hash===GO[p])render();else location.hash=GO[p]}};
 /* المرفقات: نفس مسارات Dropbox القديمة، بس الملف نفسه بنظام ملفات الموقع الجديد */
 export async function dbxPutBin(path,bytes){const nm=String(path).split('/').pop(),r=await data.addFile('lgcy',new File([bytes],nm));S.lgf[path]=r;save();return {path_display:path}}
-export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('هالملف لسا بالموقع القديم. ارفعه من جديد هون.');throw new Error('missing')}const u=await data.files().url(r);return new Uint8Array(await (await fetch(u)).arrayBuffer())}
+export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('هالملف لسا بالموقع القديم. ارفعه من جديد هون.');throw new Error('missing')}return new Uint8Array(await (await data.files().blob(r)).arrayBuffer())}
 export async function dbxDel(path){if(S.lgf)delete S.lgf[path];save()}
 /* ستايل inline ممنوع بالـ CSP: data-lgs → el.style */
 export function applyStyles(root){for(const el of root.querySelectorAll('[data-lgs]')){el.style.cssText=el.dataset.lgs;el.removeAttribute('data-lgs')}}
 let LGT=null;export const setTable=t=>{LGT=t};
-const EVS=['click','change','input','keydown','keyup','blur','focus','submit','mousedown','pointerdown','dragover','dragleave','drop','load','error','paste','dblclick','contextmenu'];
+const EVS=['toggle','mouseenter','mouseleave','click','change','input','keydown','keyup','blur','focus','submit','mousedown','pointerdown','dragover','dragleave','drop','load','error','paste','dblclick','contextmenu'];
 let on=false;export function install(){if(on)return;on=true;
-  for(const ev of EVS)document.addEventListener(ev,e=>{if(!LGT)return;const el=e.target?.closest?.(`[data-lg-${ev}]`);if(!el||(ev==='load'||ev==='error')&&el!==e.target)return;try{const r=LGT[el.getAttribute('data-lg-'+ev)]?.(e,el);if(r===false)e.preventDefault()}catch(err){console.warn('lg',ev,err)}},true);
+  for(const ev of EVS)document.addEventListener(ev,e=>{if(!LGT)return;const el=e.target?.closest?.(`[data-lg-${ev}]`);if(!el||['load','error','toggle','mouseenter','mouseleave'].includes(ev)&&el!==e.target)return;try{const r=LGT[el.getAttribute('data-lg-'+ev)]?.(e,el);if(r===false)e.preventDefault()}catch(err){console.warn('lg',ev,err)}},true);
   document.addEventListener('click',e=>{const b=e.target.closest?.('.lgx [data-a]');if(!b)return;const {a,t,v}=b.dataset;if(a==='tab'){ST[t]=v;render()}else if(a==='sort'){const k=b.dataset.k,i=+b.dataset.i,o=ST.sort[k];ST.sort[k]=o&&o.i===i?(o.d===1?{i,d:-1}:null):{i,d:1};if(!ST.sort[k])delete ST.sort[k];render()}});
   new MutationObserver(M=>{for(const m of M)for(const n of m.addedNodes)if(n.nodeType===1){if(n.dataset?.lgs!=null){n.style.cssText=n.dataset.lgs;n.removeAttribute('data-lgs')}applyStyles(n)}}).observe(document.body,{childList:true,subtree:true})}
 /* أزرار القديم اللي كودها مكتوب كنص (ما في eval): A.fn('a','b') أو ST.k=ST.k==='v'?'':'v' */

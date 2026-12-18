@@ -2,11 +2,15 @@
 import * as data from './data.js';
 import {S,R,ST,install,setTable,loadS,setPage} from './lg_shim.js';
 /* كود القديم كبير (~420KB) فبينحمّل بس لما تفتح وحدة من هالشاشات */
-let LGT=null,loading=null;
-const need=()=>{if(!loading)loading=import('./lg_core.js').then(m=>{LGT=m.LGT;data.redraw()}).catch(e=>{loading=null;console.warn('lg load',e)});};
+let LGT=null,loading=null,bad=false;
+const need=()=>{if(!loading)loading=import('./lg_core.js').then(m=>{LGT=m.LGT;data.redraw()}).catch(e=>{bad=true;console.warn('lg load',e);data.redraw()});};
 export const LEG={'docs/will':['will','will'],'people/deaths':['mort','mort'],'docs/papers':['docs','docs'],'property/cars':['cars','cars'],
   'property/hlands':['heritage','her','lands'],'property/hdeeds':['heritage','her','deeds'],'property/heirs':['heritage','her','fam'],'people/all':['people','people',null,1],'shop/cars':['shop','shop','cars',0,'shTab']};
 export const lgTab=(v,k='herTab')=>{if(v)ST[k]=v};
-export const lgHas=k=>data.list('lgcy').some(r=>!r._del&&r.name===k);
-export function lgBody(which){if(!LGT){need();return `<p class="none">⏳ …</p>`}install();setTable(LGT);loadS();setPage(which);let h='';try{h=R[which]()}catch(e){console.warn('lg render',e);h=`<pre class="err">${String(e?.stack||e).replace(/</g,'&lt;').slice(0,600)}</pre>`}
+/* قسم فاضي من القديم = كأنه مش موجود، فبتطلع القائمة الجديدة بدل شاشة فاضية */
+export const lgHas=k=>data.list('lgcy').some(r=>!r._del&&r.name===k&&!/^(null|\[\]|\{\}|)$/.test(r.json||''));
+/* سيارات المحل ظاهرة بالقائمة والموقع كله مقفول بباسورد: الشاشة بتفتح بلا رمز أول مرة، وزر «اقفل» بيضل شغّال */
+let shop1=false;
+const FAIL='<p class="info warnbox">⚠️ هالشاشة ما قدرت تنفتح من البيانات القديمة. بياناتك ما راح منها إشي: اكبس «☰ القائمة» فوق وبتلاقيها كلها.</p>';
+export function lgBody(which){if(bad)return FAIL;if(!LGT){need();return `<p class="none">⏳ …</p>`}install();setTable(LGT);loadS();setPage(which);if(which==='shop'&&!shop1){shop1=true;ST.shOpen='lg'}let h='';try{h=R[which]()}catch(e){console.warn('lg render',e);h=FAIL}
   return `<div class="lgx" id="lgroot"><div id="lgpage">${h}</div><div id="lgmodal"></div><div id="lgdlg"></div></div>`}

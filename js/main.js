@@ -16,11 +16,14 @@ import './lgperson.js';
 import './recon.js';
 import './daily.js';
 import './matui.js';
+import './calc.js';
+import './memo.js';
 import {startAuth,leave,brand,nameOf} from './auth.js';
 import {isOpen,me} from './vault.js';
 import * as data from './data.js';
 import {paint} from './syncui.js';
 import {paintThumbs,closeViewer,startViewer} from './viewer.js';
+import {closeRep} from './repwin.js';
 import {addCode,mayClose} from './lists.js';
 import {reset as closeImport} from './import.js';
 import {startForm,hopping,mounted,check,close as closeForm,dirty,flush} from './form.js';
@@ -28,9 +31,9 @@ const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
 const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria-current="page"':''}><i>${icon}</i><span>${esc(name)}</span></a>`;
 const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
-  const open=isOpen();if(!open){closeForm();closeViewer();closeImport()}document.body.classList.toggle('locked',!open);
+  const open=isOpen();if(!open){closeForm();closeViewer();closeImport();closeRep()}document.body.classList.toggle('locked',!open);
   $('#skip').textContent=t('skip');
-  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(nameOf(me()))}">${brand(me())}<span class="dot" data-dot></span><span class="nm">${esc(nameOf(me()))}</span></a>`:''}`;
+  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button><button class="ib tl" data-act="memo" aria-label="${esc(t('tlMemo'))}" title="${esc(t('tlMemo'))}">📝</button><button class="ib tl" data-act="calc" aria-label="${esc(t('tlCalc'))}" title="${esc(t('tlCalc'))} (F2)">🧮</button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(nameOf(me()))}">${brand(me())}<span class="dot" data-dot></span><span class="nm">${esc(nameOf(me()))}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
   const g=$('#groups');g.setAttribute('role','navigation');g.setAttribute('aria-label',t('mainMenu'));
   g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.name))).join('');
@@ -44,7 +47,7 @@ function render(moved){
   /* تبديل اللغة أو اللون بنص التعبئة ما بيمسح المكتوب */
   const at=P.join('/')+'|'+p.key,keep=p.key&&at===shown&&!moved?[...document.querySelectorAll('#main input[id]')].filter(i=>i.type!=='file'&&i.value!==i.defaultValue).map(i=>[i.id,i.value]):[],opened=keep.length||!moved?[...document.querySelectorAll('#main details[open][id]')].map(d=>d.id):[];shown=at;live=p.live;if(!p.form)closeForm();document.body.classList.toggle('forming',!!p.form);forming=!!p.form;
   const fid=!moved&&a?.id&&a.matches('#main input')?a.id:'',sel=fid&&a.type!=='file'?[a.selectionStart,a.selectionEnd]:null;
-  chrome(p.group,!P.length);$('#main').innerHTML=p.html;document.title=p.title+' · Jourish One';
+  chrome(p.group,!P.length);$('#main').dataset.g=p.group||'home';$('#main').innerHTML=p.html;document.title=p.title+' · Jourish One';
   for(const [i,v] of keep){const e=document.getElementById(i);if(e)e.value=v}
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
   if(isOpen())paint();
@@ -76,7 +79,7 @@ actions.cardUp=v=>move(v,-1);
 actions.cardDown=v=>move(v,1);
 actions.more=()=>{
   const d=$('#dlg');d.className='sheet';d.setAttribute('aria-label',t('allGroups'));
-  d.innerHTML=`<div class="dh"><b>${t('allGroups')}</b><button class="ib" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div><div class="grid">${GROUPS.map(g=>`<a href="#/${g.id}" class="c-${g.id}" data-act="closeDlgGo" data-v="#/${g.id}"><i>${g.icon}</i><span>${esc(pick(g.name))}</span></a>`).join('')}</div>`;
+  d.innerHTML=`<div class="dh"><b>${t('allGroups')}</b><button class="ib" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div><div class="row tls"><button class="btn" data-act="memo">📝 ${t('tlMemo')}</button><button class="btn" data-act="calc">🧮 ${t('tlCalc')}</button></div><div class="grid">${GROUPS.map(g=>`<a href="#/${g.id}" class="c-${g.id}" data-act="closeDlgGo" data-v="#/${g.id}"><i>${g.icon}</i><span>${esc(pick(g.name))}</span></a>`).join('')}</div>`;
   d.showModal();
 };
 new ResizeObserver(()=>document.documentElement.style.setProperty('--head',$('#head').offsetHeight+'px')).observe($('#head'));

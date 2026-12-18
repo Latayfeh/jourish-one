@@ -259,8 +259,7 @@
 .lgx .paper .neg{color:#b42318}
 .lgx .paper::after{content:"سرّي · تم إنشاؤه من التطبيق المشفّر";display:block;margin:26px 34px 0;padding-top:10px;border-top:1px solid #eee;color:#9a9399;font-size:10.5px;text-align:center}
 .lgx .paper svg text{fill:#333}
-@media print{@page{size:A4;margin:12mm}
-body.printing .lgx >*:not(#lgmodal){display:none!important}
+@media print{body.printing .lgx >*:not(#lgmodal){display:none!important}
 .lgx{color-scheme:light!important}
 .lgx,body.printing .lgx{min-height:0!important;background:#fff!important;height:auto!important;overflow:visible!important}
 body.printing .lgx #lgmodal .mod{position:static;background:none;padding:0;display:block;overflow:visible!important;height:auto;max-height:none}
@@ -801,10 +800,8 @@ body.navtop .lgx #tnav{display:block;padding:6px 22px 0;position:sticky;top:var(
 .lgx .bk-r{font-size:13px;margin-top:4px}
 .lgx .bk-r b{color:#444}
 .lgx .bk-br{break-before:page}
-@page{size:A4 landscape;margin:10mm}
 .lgx .paper .ftree{zoom:1}
 .lgx .paper .tbox{width:104px}
-@page{size:A3 landscape;margin:10mm}
 .lgx .paper .ftree{zoom:1}
 .lgx .paper .tbox{width:110px}
 .lgx .paper .tav{width:64px!important;height:64px!important}

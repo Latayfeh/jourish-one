@@ -1,4 +1,5 @@
 /* الكشف الشامل لشخص: حركاته معه، واللي استلمها بالنيابة، وحركات الجهات والحسابات «التابعة إله» — بجدول واحد بالتاريخ */
+import {pageRep} from './repwin.js';
 import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,dateText} from './fields.js';
@@ -41,7 +42,7 @@ const pTop=KINDS.person.top;
 KINDS.person.top=r=>(pTop?pTop(r):'')+stmtHtml(r);
 actions.pStmt=()=>{const s=document.querySelector('#main section.stmt');if(!s)return;s.classList.remove('shut');s.querySelector(':scope>h2')?.setAttribute('aria-expanded',true);s.scrollIntoView({behavior:'smooth',block:'start'})};
 actions.stYr=v=>{S.yr=v;data.redraw()};
-actions.stPrint=()=>{document.body.classList.add('pr-stmt');print();setTimeout(()=>document.body.classList.remove('pr-stmt'),500)};
+actions.stPrint=pageRep;
 actions.stCsv=pid=>{const R=fullRows(pid,S.yr),q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',H=[t('stDate'),t('stDesc'),t('stSrc'),t('stGive'),t('stTake'),t('viaTitle'),t('stCur'),t('stBal')];
   const rows=R.map(({x,kind,src,bal})=>{const a=moneyText(x.amount);return [x.date,x.memo||'',src,kind==='give'?a:'',kind==='take'?a:'',kind==='via'?a:'',x.amount.c,moneyText({n:bal,c:x.amount.c})]});
   const b=new Blob(['﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');

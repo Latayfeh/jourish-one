@@ -6,7 +6,9 @@ import {VERSION} from './version.js';
 import {gatePage,securityBody} from './auth.js';
 import {syncBody} from './syncui.js';
 import {isOpen} from './vault.js';
-import {ready} from './data.js';
+import * as data from './data.js';
+import {KINDS} from './kinds.js';
+import './repwin.js';
 import {listPage,viewPage,trashPage,reminders} from './records.js';
 import {formPage} from './form.js';
 import {listsBody} from './lists.js';
@@ -22,6 +24,7 @@ import {shopMain} from './shop.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,custodyBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
+const ready=data.ready;
 const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
 const tiles=g=>`<ul class="tiles">${g.items.map(s=>tile(g,s)).join('')}</ul>`;
 const dateNow=()=>new Intl.DateTimeFormat(prefs.lang==='ar'?'ar-JO-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
@@ -47,7 +50,7 @@ const look=()=>`<section class="panel">
   <div class="set"><b id="l_theme">${t('theme')}</b>${choice('theme',[['auto',t('themeAuto')],['light',t('themeLight')],['dark',t('themeDark')]])}</div>
   <div class="set"><b id="l_size">${t('size')}</b>${choice('size',[['s',t('sizeS')],['m',t('sizeM')],['l',t('sizeL')]])}</div><p class="mut">${t('lookNote')}</p></section>
   <section class="panel"><h2>${t('about')}</h2><div class="set"><b>${t('version')}</b><span dir="ltr">${VERSION}</span></div><p class="mut" id="off">${navigator.serviceWorker?.controller?t('offlineOk'):t('offlineNo')}</p><button class="btn" data-act="checkUpdate">${t('checkUpdate')}</button></section>`;
-const head=(g,title,icon,sub='')=>`<div class="crumb"><a href="#/">${t('home')}</a>${sub?'':`<span aria-hidden="true">/</span><a href="#/${g.id}">${esc(pick(g.name))}</a>`}</div><div class="banner c-${g.id}"><i class="ic">${icon}</i><div><h1>${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div></div>${sub?'':gtabs(g)+hint()}`;
+const head=(g,title,icon,sub='',solo)=>`<div class="crumb"><a href="#/">${t('home')}</a>${sub?'':`<span aria-hidden="true">/</span><a href="#/${g.id}">${esc(pick(g.name))}</a>`}</div><div class="banner c-${g.id}"><i class="ic">${icon}</i><div><h1>${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div>${sub||g.id==='settings'?'':`<button class="btn bpr np" data-act="pgPrint">🖨 <span>${t('print')}</span></button>`}</div>${sub?'':(solo?'':gtabs(g))+hint()}`;
 const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${g.items.filter(it=>!/^safe(moves|pages)$/.test(it.id)).map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}</a>`}).join('')}</div>`};
 export function page([gid,sid,extra,act,more]){
   if(!isOpen())return gatePage();
@@ -58,9 +61,10 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
   {const L=LEG[gid+'/'+sid];if(L&&s0&&ready()&&lgHas(L[1])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
-    const old=rev?extra==='old':!extra,lst=rev?!extra:extra==='list';
-    if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+`<p class="lgsw"><a class="btn" href="${rev?base:base+'/list'}">${t(rev?'lgNew':'lgList')}</a></p>`+lgBody(pg)}}
-    if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+`<p class="lgsw"><a class="btn" href="${rev?base+'/old':base}">${t('lgBack')}</a></p>`+listPage(s0.kind)}}}
+    const old=rev?extra==='old':!extra,lst=rev?!extra:extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
+    const tabs=s0.kind?`<p class="lgsw seg np">${[[rev?base+'/old':base,t('lgScr'),old],[rev?base:base+'/list',t('lgLst')+' ('+n+')',lst]].sort((a,b)=>rev?1:0).map(([u,l,on])=>`<a href="${u}" ${on?'aria-current="page"':''}>${l}</a>`).join('')}</p>`:'';
+    if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+lgBody(pg)}}
+    if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+tabs+listPage(s0.kind)}}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(!extra)return {group:gid,title:pick(s.name),key:'list',live:true,html:head(g,pick(s.name),s.icon)+(s.kind?listPage(s.kind):trashPage())};
@@ -75,7 +79,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='people'&&sid==='tree'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+treeBody()}}
   if(gid==='accounts'&&sid==='safe'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+safeBody()}}
   if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};if(lgHas('her')){lgTab(null);return {group:gid,title,html:head(g,title,s.icon)+lgBody('heritage')}}return {group:gid,title,live:true,html:head(g,title,s.icon)+`<p class="info">${t('lgNeed')}</p>`+inheritBody()}}
-  if(gid==='shop'&&sid==='main'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopMain(()=>shopReport(shopYr()))}}
+  if(gid==='shop'&&sid==='main'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon,'',1)+shopMain(()=>shopReport(shopYr()))}}
   if(gid==='shop'&&sid==='report'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopReport(shopYr())}}
   if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?archiveBody():partiesBody())}}
   if(sid==='deaths'||sid==='stats'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='deaths'?deathsBody():statsBody())}}

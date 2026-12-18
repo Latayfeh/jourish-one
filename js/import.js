@@ -3,12 +3,13 @@ import * as data from './data.js';
 import {read} from './xlsx.js';
 import {rowsOf,plan,inverse,fieldOf,brief,dupPeople} from './plan.js';
 import {isOld,openOld,oldRows,later as oldLater,oldPics} from './oldsite.js';
+import {isAtt,importAtts} from './attimport.js';
 import {balances,stockCoin,stockVal} from './money.js';
 import {decimals} from './fields.js';
 import {titleOf,peopleSub} from './fields.js';
 import {TEXT,t,pick} from './i18n.js';
 import {$,esc,toast,ask,actions,changes,forms} from './ui.js';
-const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['accts','🏦','aAccts'],['txs','💸','aTxs'],['deps','📈','aDeps'],['stks','📊','aStks'],['props','🏢','aProps'],['leases','📜','aLeases'],['cars','🚗','aCars'],['docs','🪪','aDocs'],['trips','✈️','aTrips'],['tripl','🧳','aTripL'],['stg','🧱','aStg'],['cost','🧾','aCost'],['deal','🤝','aDeal'],['vbill','👷','aVbill'],['remit','📨','aRemit'],['events','🎉','iEvents'],['edu','🎓','iEdu'],['diwan','🏛️','iDiwan'],['crypto','🪙','iCrypto'],['hland','🗺️','iHland'],['hdeed','📜','iHdeed'],['heir','👨‍👩‍👧','iHeir'],['hext','🧭','iHext'],['jd','📒','iJd'],['spage','🔐','iSpage'],['smove','🔐','iSmove'],['lgcy','🗝','iLgcy'],['sbox','🗃️','iSbox'],['scont','🚢','iScont'],['scar','🚗','iScar'],['semp','👷','iSemp'],['spart','🤝','iSpart'],['shop','🏪','iShop'],['mat','📦','iMat'],['est','📐','iEst'],['will','📜','iWill'],['zakat','🌙','iZakat']];
+const PAGE=60,ST=[['ask','❓'],['bad','⛔'],['new','➕'],['upd','✏️'],['same','✓'],['skip','🚫']],SECS=[['people','👤','iPeople'],['marriages','💍','iMarriages'],['categories','🗂️','lCats'],['notes','📝','iNotes'],['memo','📝','iMemo'],['accts','🏦','aAccts'],['txs','💸','aTxs'],['deps','📈','aDeps'],['stks','📊','aStks'],['props','🏢','aProps'],['leases','📜','aLeases'],['cars','🚗','aCars'],['docs','🪪','aDocs'],['trips','✈️','aTrips'],['tripl','🧳','aTripL'],['stg','🧱','aStg'],['cost','🧾','aCost'],['deal','🤝','aDeal'],['vbill','👷','aVbill'],['remit','📨','aRemit'],['events','🎉','iEvents'],['edu','🎓','iEdu'],['diwan','🏛️','iDiwan'],['crypto','🪙','iCrypto'],['hland','🗺️','iHland'],['hdeed','📜','iHdeed'],['heir','👨‍👩‍👧','iHeir'],['hext','🧭','iHext'],['jd','📒','iJd'],['spage','🔐','iSpage'],['smove','🔐','iSmove'],['lgcy','🗝','iLgcy'],['sbox','🗃️','iSbox'],['scont','🚢','iScont'],['scar','🚗','iScar'],['semp','👷','iSemp'],['spart','🤝','iSpart'],['shop','🏪','iShop'],['mat','📦','iMat'],['est','📐','iEst'],['will','📜','iWill'],['zakat','🌙','iZakat']];
 let S=null,D=null,W=null,busy=false,run=0;
 export const reset=()=>{S=D=W=null;busy=false;run++};
 const nameOf=id=>{const r=data.get('person',id),x=peopleSub(r||{});return titleOf('person',r)+(x?' ('+x+')':'')};
@@ -39,12 +40,13 @@ function reconBox(R){
     return `<tr class="${okk?'':'late'}"><td>${esc(titleOf('acct',a))}</td><td dir="ltr">${x.old.map(y=>esc(f(y.bal,a.coin))+(x.old.length>1?' ('+y.src+')':'')).join('<br>')}</td><td dir="ltr">${esc(f(now,a.coin))}</td><td>${okk?'✅':'⚠️ '+esc(f(now-(x.old.length>1?sum:x.old[0].bal),a.coin))}</td><td>${a.coin}</td></tr>`}).join('');
   return `<section class="panel recon"><h2>🧮 ${t('rcTitle')}</h2><p class="${bad?'info warnbox':'mut'}">${bad?t('rcBad',{n:bad}):t('rcOk',{n:R.length})}</p><div class="tw"><table><thead><tr><th>${t('rcAcct')}</th><th>${t('rcOld')}</th><th>${t('rcNew')}</th><th>${t('rcDiff')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
-const pickBox=()=>`<section class="panel" id="drop"><h2>⬇️ ${t('iPickTitle')}</h2><p>${t('iPickText')}</p><label class="btn p">📄 ${t('iPickBtn')}<input type="file" id="ifile" class="vh" multiple accept=".xlsx,.j1x,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-change="iFile"></label><p class="mut">${t('iPickNote')}</p></section>`;
+const pickBox=()=>`<section class="panel" id="drop"><h2>⬇️ ${t('iPickTitle')}</h2><p>${t('iPickText')}</p><label class="btn p">📄 ${t('iPickBtn')}<input type="file" id="ifile" class="vh" multiple accept=".xlsx,.j1x,.j1a,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-change="iFile"></label><p class="mut">${t('iPickNote')}</p></section>`;
 export function importBody(){
   const r=(html,live=true)=>({key:'import',live,html});
-  if(busy)return r(`<p class="none" role="status">${t('wait')}</p>`);
+  if(busy)return r(`<p class="none" role="status" id="ibusy">${t('wait')}</p>`);
+  if(D?.atts){const a=D.atts;return r(`<section class="panel empty"><h2>✅ ${t('attDone',{n:a.n})}</h2><p>${t('attLinked',{a:a.linked,b:a.loose,c:a.same})}</p>${a.loose?`<p><a class="btn" href="#/daily/notes">📝 ${t('attLoose')}</a></p>`:''}${a.bad.length?`<p class="late">⚠️ ${t('attBad',{n:a.bad.length})} <bdi>${esc(a.bad.slice(0,15).join(' · '))}</bdi></p>`:''}<p class="mut">${t('attKeep')}</p><div class="row"><a class="btn p" href="#/docs/papers">📄 ${t('aDocs')}</a><button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button></div></section>`)}
   if(D)return r(`<section class="panel empty"><h2>✅ ${t(D.undone?'iUndone':'iDone')}</h2>${D.undone?'':`<p>${t('iDoneText',{a:D.a,b:D.b})}</p>${D.pics?`<p>📷 ${t('iPics',{n:D.pics})}</p>`:''}<p class="mut">${t('iMoveFile')}</p>${reconBox(D.recon)}${(n=>n?`<p class="info">🧹 ${t('dupFound',{n})} <button class="btn sm" data-act="dupClean">${t('dupClean')}</button></p>`:'')(dupPeople().length)}`}<div class="row">${D.undone?'':`${D.people?`<a class="btn p" href="#/people/all">👤 ${t('iPeople')}</a>`:''}${D.cats?`<a class="btn p" href="#/settings/lists">🗂️ ${t('lCats')}</a>`:''}`}<button class="btn" data-act="iAgain">⬇️ ${t('iAgain')}</button>${D.undone?'':`<button class="btn" data-act="iUndo">↩ ${t('iUndo')}</button>`}</div></section>`);
-  if(W)return r(`<section class="panel"><h2>🔐 ${t('oldTitle')}</h2><p>${t('oldText',{x:esc(W.olds.map(x=>x.name).join(' · '))})}</p><form data-form="iPw" novalidate><div class="f"><label for="ipw">${t('oldPw')}</label><input id="ipw" type="password" autocomplete="off" dir="ltr"></div><p class="err" id="ipw_e" role="alert">${W.err?t(W.err):''}</p><div class="row start"><button class="btn p">🔓 ${t('oldOpen')}</button><button class="btn" type="button" data-act="iCancel">${t('cancel')}</button></div></form></section>`);
+  if(W)return r(`<section class="panel"><h2>🔐 ${t(W.atts?'attTitle':'oldTitle')}</h2><p>${t('oldText',{x:esc(W.olds.map(x=>x.name).join(' · '))})}</p><form data-form="iPw" novalidate><div class="f"><label for="ipw">${t('oldPw')}</label><input id="ipw" type="password" autocomplete="off" dir="ltr"></div><p class="err" id="ipw_e" role="alert">${W.err?t(W.err):''}</p><div class="row start"><button class="btn p">🔓 ${t('oldOpen')}</button><button class="btn" type="button" data-act="iCancel">${t('cancel')}</button></div></form></section>`);
   if(!S)return r(pickBox());
   const p=plan(S),c=p.count,n=c.new+c.upd+(S.add?p.missing.length:0),f=S.f;
   const secs=SECS.map(([k,i,name])=>{
@@ -67,18 +69,20 @@ export async function pics(P){let n=0;const O=new Map();for(const r of data.list
 async function open(files){
   if(busy||!files.length)return;const me=++run;busy=true;data.redraw();
   const N={rows:[],later:[],notes:[],files:[],ch:{},extra:{},add:false,f:'',more:{},types:[['out',TEXT.tOut],['in',TEXT.tIn],['both',TEXT.tBoth]]};let err='';
-  const olds=[];
+  const olds=[],atts=[];
   for(const f of files)try{
+    if(await isAtt(f)){atts.push(f);continue}
     if(/\.j1x$/i.test(f.name)||f.size<4e7&&(await f.slice(0,1).text())==='{'){let o;try{o=JSON.parse(await f.text())}catch{}if(!isOld(o))throw Object.assign(new Error(),{key:'xNotOurs'});olds.push({name:f.name,o});continue}
     const x=rowsOf(await read(f));if(!x.known&&!x.later.length)throw Object.assign(new Error(),{key:'xNotOurs'});
     N.files.push(f.name);for(const r of x.rows)N.rows.push({...r,key:'r'+N.rows.length});N.later.push(...x.later);N.notes.push(...x.notes);
   }catch(e){if(!e.key)console.error(e);err=t(e.key||'xBad',{x:f.name})}
   if(me!==run)return;
-  busy=false;if(olds.length){W={N,olds};D=null;S=null}else if(N.files.length){S=N;D=null}data.redraw();if(err)toast(err);
-  if(olds.length)setTimeout(()=>$('#ipw')?.focus(),50);
+  busy=false;if(atts.length&&(olds.length||N.files.length))err=t('attFirst');if(atts.length&&!olds.length&&!N.files.length){W={atts,olds:atts};D=null;S=null}else if(olds.length){W={N,olds};D=null;S=null}else if(N.files.length){S=N;D=null}data.redraw();if(err)toast(err);
+  if(W)setTimeout(()=>$('#ipw')?.focus(),50);
 }
 forms.iPw=async()=>{
   if(!W||busy)return;const pw=$('#ipw').value,w=W,me=++run;if(!pw)return;busy=true;data.redraw();
+  if(w.atts){try{const r=await importAtts(w.atts,pw,(d,n)=>{const e=$('#ibusy');if(e)e.textContent=t('attGo',{p:Math.round(d*100),n})});W=null;D={atts:r,back:[]}}catch(e){if(!e.key)console.error(e);w.err=e.key||'saveFail'}busy=false;data.redraw();return}
   try{for(const x of w.olds){const old=await openOld(x.o,pw);for(const r of oldRows(old,x.o.site))w.N.rows.push({...r,key:'r'+w.N.rows.length});(w.N.pics||(w.N.pics=[])).push(...oldPics(old));w.N.later.push(...oldLater(old));w.N.files.push(x.name)}
     if(me!==run)return;W=null;S=w.N;if(w.N.pics?.length){const n=await pics(w.N.pics);if(n)toast('📷 '+t('iPics',{n}))}}
   catch(e){if(me!==run)return;if(!e.key)console.error(e);w.err=e.key||'xBad';w.N.rows=w.N.rows.filter(r=>!r.old);w.N.later=w.N.later.filter(x=>!x.c);w.N.files=w.N.files.filter(f=>!w.olds.some(o=>o.name===f))}

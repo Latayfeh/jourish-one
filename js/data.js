@@ -13,6 +13,10 @@ export const engine=()=>E;
 /* المرفقات */
 export const files=()=>X;
 export const addFile=(kind,f)=>X?X.add(f,KINDS[kind].g):Promise.reject(new Error('closed'));
+/* أرقام الملفات المذكورة بسجل: أي ملف انحفظ رقمه بسجل لازم يضل وينرفع، من أي شاشة انضاف */
+const FID=/"i":"([a-z0-5]{24})"/g;
+export function fileIds(f){const L=[];for(const k in f){const v=f[k];if(Array.isArray(v)){for(const x of v)if(x?.i&&x.g)L.push(x.i)}else if(k==='json'&&typeof v==='string'&&v.includes('"g":"'))for(const m of v.matchAll(FID))L.push(m[1])}return L}
+async function keepOf(L){const ids=L.flatMap(fileIds);if(ids.length&&X)await X.keep(ids)}
 export const pending=()=>(E?.pending||0)+(X?.left||0);
 export const face=uid=>faces[uid]||'';
 export const logo=uid=>faces[uid+':logo']||'';
@@ -51,6 +55,8 @@ export async function start(){
   const x=X=e.files=new Files({db,dbx,keys:V.keys(),on:()=>{if(X===x)onStatus()}});
   await e.start();if(E!==e)return;
   const D=await loadDrafts();coin=await db.get('coin')||coin;if(E!==e)return;drafts=D;
+  /* ملف مذكور بسجل وعلامته لسا «مسودة» (نسخ قبل 1.49.0): بيرجع ينرفع بدل ما ينمسح */
+  await x.keep(Object.keys(KINDS).flatMap(k=>e.log.list(k).flatMap(fileIds)));if(E!==e)return;
   await x.start(new Set([...D.values()].flatMap(d=>Object.values(d.raw)).flatMap(v=>Array.isArray(v)?v.map(y=>y?.i).filter(Boolean):[])));if(E!==e)return;e.ok=true;
   if(!e.log.recs.has('dev/'+e.dev))await save('dev',e.dev,{name:devName()});
   for(const f of onStart)try{await f()}catch(x){console.error(x)}
@@ -65,9 +71,9 @@ export const before=(o,f)=>E?.log.before(o,f);
 export const recent=n=>E?[...E.log.ops.values()].sort((a,b)=>b.t-a.t).slice(0,n):[];
 export const get=(c,id)=>E?.log.get(c+'/'+id)||null;
 /* base = التعديلات اللي كانت ظاهرة لما انفتحت شاشة التعديل */
-export async function save(c,id,f,base){if(!E)throw new Error('closed');await E.put([{g:KINDS[c].g,c,id,f,b:base}])}
+export async function save(c,id,f,base){if(!E)throw new Error('closed');await keepOf([f]);await E.put([{g:KINDS[c].g,c,id,f,b:base}])}
 /* عدة سجلات مرة وحدة: يا كلها بتنحفظ يا ولا وحدة */
-export async function saveAll(L){if(!E)throw new Error('closed');if(L.length)await E.put(L.map(([c,id,f])=>({g:KINDS[c].g,c,id,f})))}
+export async function saveAll(L){if(!E)throw new Error('closed');if(L.length){await keepOf(L.map(x=>x[2]));await E.put(L.map(([c,id,f])=>({g:KINDS[c].g,c,id,f})))}}
 /* كم سجل مربوط بكل شخص أو بند أو دولة أو عملة. اللي عليه روابط ما بينحذف */
 export function uses(){
   const M=new Map(),add=x=>x&&M.set(x,(M.get(x)||0)+1);

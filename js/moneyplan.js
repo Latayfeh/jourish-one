@@ -100,6 +100,7 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
    one('diwan','diwan',v=>[v.kind,v.year||v.date].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,kind:v.kind,year:v.year,amount:mon(v.amt,v.cur),memo:v.memo}));
    one('crypto','crypto',v=>v.sym||v.kind+' · '+v.date,(v,o)=>opt({kind:v.kind,sym:v.sym,date:v.date,bq:v.bq||undefined,bu:v.bu?mon(v.bu,'USD'):undefined,sq:v.sq||undefined,su:v.su?mon(v.su,'USD'):undefined,amount:v.amt?mon(v.amt,'USD'):undefined,memo:v.memo}));
    one('jd','jd',v=>[v.date,v.memo].filter(Boolean).join(' · '),(v,o)=>opt({dir:v.dir,date:v.date,acct:RM.get(v.acct)||'',amount:mon(v.amt,v.cur),item:v.item,memo:v.memo}));
+   one('memo','note',v=>v.title,(v,o)=>opt({title:v.title,date:v.date,body:v.body}));
    one('hland','hland',v=>v.loc,(v,o)=>{const {oid,...r}=v;return opt(r)});
    one('hdeed','hdeed',v=>v.title,(v,o)=>{const {oid,...r}=v;return opt(r)});
    one('heir','heir',v=>v.short,(v,o)=>{const {oid,who:w,...r}=v;return opt({...r,person:w?pers(w).id:''})});
