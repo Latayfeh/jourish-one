@@ -4,7 +4,7 @@ import * as data from './data.js';
 import {titleOf} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,changes} from './ui.js';
-import {face} from './people.js';
+import {face,deadBox} from './people.js';
 const S={root:localStorage.getItem('j1.troot')||'',me:localStorage.getItem('j1.tme')||'',v:localStorage.getItem('j1.tv')||'all',open:new Set(),q:''};
 const live=()=>data.list('person').filter(r=>!r._del&&!r.org);
 function index(){const P=live(),K=new Map(),byId=new Map(P.map(p=>[p.id,p]));
@@ -23,7 +23,7 @@ const size=(id,K,seen=new Set())=>{if(seen.has(id))return 0;seen.add(id);return 
 const isHead=(id,I)=>!!I.K.get(id)?.length||!!I.W.get(id)?.length;
 function node(p,I,d,seen){
   if(seen.has(p.id))return '';seen.add(p.id);const kids=I.K.get(p.id)||[],sp=(I.W.get(p.id)||[]).map(i=>I.byId.get(i)).filter(Boolean),open=d<2||S.open.has(p.id),dead=p.roles?.includes('dead')||p.dod;
-  const card=r=>`<a class="tcard ${r.id===S.me?'me':''} ${I.own?.has(r.id)&&isHead(r.id,I)?'own':''} ${r.g==='f'?'f':'m'} ${r.roles?.includes('dead')||r.dod?'dead':''}" href="${KINDS.person.home}/${esc(r.id)}">${face(r)}<span><b>${esc(titleOf('person',r))}</b><small>${esc([r.dob?r.dob.slice(0,4):r.doby,r.dod?'† '+r.dod.slice(0,4):''].filter(Boolean).join(' – '))}</small></span></a>`;
+  const card=r=>`<a class="tcard ${r.id===S.me?'me':''} ${I.own?.has(r.id)&&isHead(r.id,I)?'own':''} ${r.g==='f'?'f':'m'} ${r.roles?.includes('dead')||r.dod?'dead':''}" href="${KINDS.person.home}/${esc(r.id)}">${face(r)}<span><b>${esc(titleOf('person',r))}</b><small>${esc([r.dob?r.dob.slice(0,4):r.doby].filter(Boolean).join(' – '))}</small>${deadBox(r)}</span></a>`;
   return `<li><div class="tcp"><div class="trow">${card(p)}${sp.map(s=>`<i class="tring">💍</i>${card(s)}`).join('')}</div>${kids.length?`<button class="tgl" data-act="trTgl" data-v="${esc(p.id)}">${open?'▾':'▸'} ${kids.length}</button>`:''}</div>${kids.length&&open?`<ul>${kids.map(c=>node(c,I,d+1,seen)).join('')}</ul>`:''}</li>`;
 }
 export function treeBody(){

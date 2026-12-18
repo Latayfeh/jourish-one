@@ -814,3 +814,14 @@ dialog.memo{width:min(640px,96vw)}.memo form{padding-top:12px!important}.memo te
 :root[data-theme=dark] #main[data-g] .lgx{--bg:#1b1719;--pri:#8fabee;--pri-h:#a9bff3;--pri2:#26304a}:root[data-theme=dark] #main[data-g] .lgx :is(.btn:not(.sec):not(.red),.tabs .on,.htabs .on,.hvseg .on,.mtseg .on,.sch.on){--pri:#2f4f9e}:root[data-theme=dark] .lgx .btn.red{color:#ef8577}}
 /* صورة الشخص جنب اسمه */
 #main .av.pf{display:inline-grid;width:32px;height:32px;font-size:.85rem;vertical-align:middle;margin-inline-end:8px}.av.pf img{width:100%;height:100%;object-fit:cover}.psal{display:block;color:var(--pos,#1f7a4d);font-weight:700;font-size:.8rem;margin-inline-start:40px}[data-theme=dark] .psal{color:#5cc48e}
+#main .av.pfs{width:24px;height:24px;margin-inline-end:5px}#main .lgx .av.hfa img{width:100%;height:100%;object-fit:cover}
+/* صور الأشخاص بالتقرير */
+.paper .av.rf{display:inline-block;width:26px;height:26px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-inline-end:6px;background:#eee;print-color-adjust:exact}.paper .av.rf img{width:100%;height:100%;object-fit:cover;display:block}.paper .av.rfb{width:56px;height:56px;border:2px solid #fff}
+/* التعليم بالشاشات المنقولة */
+#main .lgx .lgckc{width:34px;padding-inline:8px 2px!important;text-align:center;vertical-align:middle}#main .lgx .sck{width:19px!important;height:19px;padding:0;flex:none}#main .lgx .selb .btn.sdel{background:#c0262d;color:#fff;border-color:#c0262d}
+#main .lgx .lgcard{position:relative}#main .lgx .lgckb{position:absolute;bottom:6px;inset-inline-end:6px;z-index:2;padding:7px;display:grid;background:var(--card);border-radius:9px}
+#main .lgx tr.lgon td{background:color-mix(in srgb,var(--pri) 14%,var(--card))!important}#main .lgx .lgcard.lgon{outline:3px solid var(--pri);outline-offset:-1px}
+#bulk{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:60;display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px #0004;padding:8px 14px}#bulk.on{display:flex}#bulk .btn.red{background:#c0262d;color:#fff;border-color:#c0262d}@media(max-width:700px){#bulk{bottom:84px;width:94vw}}
+@media print{#main .lgx .lgckc,#main .lgx .lgckb,#bulk{display:none!important}}
+.ddb{font-size:.74rem;padding:1px 8px;margin:2px 4px;vertical-align:middle;line-height:1.6}.prs.gone .ddb,.tcard .ddb{margin-inline:0}.tcard .ddb{font-size:.68rem;padding:0 6px}.tcard.dead{opacity:1}.pcard .ddb{font-size:.9rem;padding:3px 12px}.paper .ddb{font-size:.72em}
+.tcard .ddb{display:table;margin:2px auto!important;text-align:center}#main td:has(>.av.pf){min-width:150px}

@@ -12,6 +12,7 @@ import {esc,actions,changes,pDate,toast} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
 const O={from:'',to:'',grp:'',sum:false,pics:false,land:false},sig=k=>localStorage.getItem(k)==='1';
 let W=null;
+export const hooks={faces:()=>0,ready:async()=>{}};const pf=()=>localStorage.getItem('j1.rfaces')!=='0';
 const D=()=>{let d=document.getElementById('rep');if(!d){d=document.createElement('dialog');d.id='rep';d.className='repw';document.body.append(d);d.addEventListener('close',()=>{W=null;d.innerHTML=''});d.addEventListener('click',e=>{if(e.target===d)d.close()})}return d};
 export const closeRep=()=>{const d=document.getElementById('rep');if(d?.open)d.close()};
 addEventListener('hashchange',closeRep);
@@ -30,8 +31,8 @@ function draw(full){
   d.innerHTML=`<div class="rwbar"><div class="rwtop"><b>🖨 ${esc(W.title)}</b><button class="btn p" data-act="rwPrint">🖨 ${T('طباعة أو حفظ PDF','Print or save PDF')}</button><button class="btn" data-act="rwCsv">⬇ Excel</button><button class="ib" data-act="rwClose" aria-label="${T('إغلاق','Close')}">✕</button></div>
    <div class="rwopt">${W.dates?`<span class="seg">${Q().map(([v,l,a,b])=>`<button data-act="rwQ" data-v="${v}" aria-pressed="${a===O.from&&b===O.to}">${l}</button>`).join('')}</span><label>${T('من','From')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${O.from?dateText(O.from):''}" data-change="rwFrom"></label><label>${T('إلى','To')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${O.to?dateText(O.to):''}" data-change="rwTo"></label>`:''}
    ${W.groups?.length?`<label>${T('تجميع حسب','Group by')} <select data-change="rwGrp"><option value="">${T('بدون','None')}</option>${W.groups.map(([v,l])=>`<option value="${esc(v)}" ${v===O.grp?'selected':''}>${esc(l)}</option>`).join('')}</select></label>${O.grp?chk('sum',T('المجاميع بس','Totals only'),O.sum):''}`:''}
-   ${W.pics?chk('pics','📷 '+T('مع الصور','With photos'),O.pics):''}${chk('land',T('ورقة بالعرض','Landscape'),O.land)}${chk('sig','✍️ '+T('توقيع','Signature'),sig('j1.rsig'))}${chk('sig2','✍️ '+T('طرف ثاني','Second party'),sig('j1.rsig2'))}</div><p class="mut rwn" role="status"></p></div><div class="rwpg">${paper()}</div>`;
-  dress(d);const p=d.querySelector('.paper'),n=p.querySelectorAll('tbody tr').length,pages=Math.max(1,Math.ceil(p.scrollHeight*Math.min(1,p.clientWidth/(O.land?1040:720))/(O.land?660:980)));
+   ${W.pics?chk('pics','📷 '+T('مع الصور','With photos'),O.pics):''}${chk('faces','👤 '+T('صور الأشخاص','Faces'),pf())}${chk('land',T('ورقة بالعرض','Landscape'),O.land)}${chk('sig','✍️ '+T('توقيع','Signature'),sig('j1.rsig'))}${chk('sig2','✍️ '+T('طرف ثاني','Second party'),sig('j1.rsig2'))}</div><p class="mut rwn" role="status"></p></div><div class="rwpg">${paper()}</div>`;
+  dress(d);hooks.faces(d.querySelector('.paper'),pf());const p=d.querySelector('.paper'),n=p.querySelectorAll('tbody tr').length,pages=Math.max(1,Math.ceil(p.scrollHeight*Math.min(1,p.clientWidth/(O.land?1040:720))/(O.land?660:980)));
   d.querySelector('.rwn').textContent=[W.note&&!O.touched?W.note:'',n?T(`${n} سطر`,`${n} rows`):'',T(`تقريباً ${pages} صفحة`,`about ${pages} page(s)`)].filter(Boolean).join(' · ');
   if(O.pics)W.after?.(p);if(!d.open){d.showModal();d.scrollTop=0}
 }
@@ -41,13 +42,14 @@ actions.rwClose=closeRep;
 actions.rwQ=v=>{const [,,from,to]=Q().find(x=>x[0]===v);set({from,to})};
 for(const [a,k] of [['rwFrom','from'],['rwTo','to']])changes[a]=i=>{const v=pDate(i.value);if(v===null)return i.classList.add('bad');set({[k]:v})};
 changes.rwGrp=i=>set({grp:i.value,sum:i.value?O.sum:false});
-changes.rwChk=i=>{const k=i.dataset.k;if(k==='sig'||k==='sig2'){localStorage.setItem(k==='sig'?'j1.rsig':'j1.rsig2',i.checked?'1':'0');return draw()}set({[k]:i.checked})};
+changes.rwChk=i=>{const k=i.dataset.k;if(k==='faces'){localStorage.setItem('j1.rfaces',i.checked?'1':'0');return draw()}if(k==='sig'||k==='sig2'){localStorage.setItem(k==='sig'?'j1.rsig':'j1.rsig2',i.checked?'1':'0');return draw()}set({[k]:i.checked})};
 actions.rwCsv=()=>{const p=document.querySelector('#rep .paper');if(p)csv(p,W.title)};
-export function csv(p,name){const L=[...p.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>'"'+c.innerText.replace(/"/g,'""').replace(/\n/g,' ')+'"').join(','));if(!L.length)return toast(T('ما في جدول بهالتقرير','No table in this report'));
+const cellText=c=>{const b=c.querySelector('.ddb')?.innerText;return b?c.innerText.replace(b,'').trim():c.innerText};
+export function csv(p,name){const L=[...p.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>'"'+cellText(c).replace(/"/g,'""').replace(/\n/g,' ')+'"').join(','));if(!L.length)return toast(T('ما في جدول بهالتقرير','No table in this report'));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download=name.replace(/[\\/:*?"<>|]/g,' ')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* الطباعة: نسخة من الورقة لحالها، وكل الباقي مخفي */
 export async function printPaper(el,title){
-  dress(el.parentElement||document);  document.getElementById('rprint')?.remove();const c=document.createElement('div');c.id='rprint';c.append(el.cloneNode(true));document.body.append(c);
+  dress(el.parentElement||document);hooks.faces(el,pf());await hooks.ready(el);document.getElementById('rprint')?.remove();const c=document.createElement('div');c.id='rprint';c.append(el.cloneNode(true));document.body.append(c);
   await Promise.all([...c.querySelectorAll('img')].map(i=>i.decode?.().catch(()=>{})));
   const b=document.body,ot=document.title;b.classList.add('repprint');document.title=title;
   const off=()=>{b.classList.remove('repprint');c.remove();document.title=ot;removeEventListener('afterprint',off)};addEventListener('afterprint',off);print();

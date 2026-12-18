@@ -4,6 +4,7 @@ import {titleOf,dateText,labelOf,stBox} from './fields.js';
 import {today,KINDS} from './kinds.js';
 import {t} from './i18n.js';
 import {esc} from './ui.js';
+import {WORDS} from './templates.js';
 const P=id=>id?data.get('person',id):null,live=r=>r&&!r._del;
 export const HOME='#/people/all';
 const byAge=(a,b)=>(a.ord||99)-(b.ord||99)||(a.dob||String(a.doby||9999)).localeCompare(b.dob||String(b.doby||9999));
@@ -19,6 +20,8 @@ export function age(r){
 }
 export const ageText=r=>{const a=age(r);return a?t(a.about?'ageAbout':'ageN',{n:a.n}):''};
 export const isDead=r=>(r?.roles||[]).includes('dead');
+/* البوكس الأسود: متوفي + التاريخ إذا معروف (أو السنة التقريبية من الاستيراد) */
+export const deadBox=r=>{if(!isDead(r))return '';const m=String(r.memo||''),i=m.indexOf(WORDS.dodAbout),y=r.dod?dateText(r.dod):i<0?'':t('deadAb',{y:m.slice(i+WORDS.dodAbout.length).slice(0,4)});return `<span class="stx blk ddb">${t(r.g==='f'?'dead2':'dead1')}${y?` · <bdi dir="${r.dod?'ltr':'auto'}">${esc(y)}</bdi>`:''}</span>`};
 export const face=(r,cls='')=>{const p=r?.photo?.[0],n=r?titleOf('person',r):'?',u=p&&data.files()?.urls.get(p.i+'.t')?.now;return `<span class="av pv ${cls}" aria-hidden="true">${p?`<img alt="" class="r${p.r||0}" data-th="${esc(p.i)}" data-g="${esc(p.g)}" ${u?`src="${u}"`:''}>`:esc([...n][0]||'?')}</span>`};
 /* فحص قبل الحفظ: {حقل: رسالة} */
 export function check(kind,v,id){
@@ -56,13 +59,13 @@ export async function after(kind,id,vals,isNew){
 KINDS.marriage.top=r=>`<div class="prss duob">${[r.h,r.w].map(P).filter(Boolean).map(x=>person(x,t(x.id===r.h?'hus':'wif'))).join('')}</div>`;
 const marryLink=r=>`#/people/marriages/new/${r.g==='f'?'w':'h'}:${r.id}`;
 const childLink=r=>{const me=r.g==='f'?'mo':'fa',C=marriages(r.id).filter(m=>m.st==='cur'),o=C.length===1&&(C[0].h===r.id?C[0].w:C[0].h);return `${HOME}/new/${me}:${r.id}${o?`,${me==='fa'?'mo':'fa'}:${o}`:''}`};
-const person=(r,sub='',href,tag='')=>`<a class="prs ${isDead(r)?'gone':''}" href="${href||HOME+'/'+esc(r.id)}">${face(r)}<span class="tx"><b>${esc(titleOf('person',r))}${isDead(r)?' 🕊':''}</b>${tag}${sub?`<small>${esc(sub)}</small>`:''}</span></a>`;
+const person=(r,sub='',href,tag='')=>`<a class="prs ${isDead(r)?'gone':''}" href="${href||HOME+'/'+esc(r.id)}">${face(r)}<span class="tx"><b>${esc(titleOf('person',r))}</b>${deadBox(r)}${tag}${sub?`<small>${esc(sub)}</small>`:''}</span></a>`;
 /* stmt.js بيعبّي هاد (رصيد الشخص بأول البطاقة)، عشان ما نستورده من هون */
 export const HOOK={};
 /* رأس البطاقة */
 export function head(r){
   const tel=(r.phone||'').replace(/[^\d+]/g,''),intl=tel.startsWith('+'),roles=labelOf({t:'flags',list:'role'},r.roles),a=ageText(r);
-  return `<section class="panel pcard">${r.photo?.[0]?`<button class="pbtn" data-act="fileView" data-v="person/${esc(r.id)}/photo/0" aria-label="${esc(t('openX',{x:t('photo')}))}">${face(r,'xl')}</button>`:face(r,'xl')}<div class="tx">${r.nick?`<h2><bdi>${esc(r.nick)}</bdi></h2>`:''}<p class="mut">${[roles,a].filter(Boolean).map(esc).join(' · ')}</p></div>
+  return `<section class="panel pcard">${r.photo?.[0]?`<button class="pbtn" data-act="fileView" data-v="person/${esc(r.id)}/photo/0" aria-label="${esc(t('openX',{x:t('photo')}))}">${face(r,'xl')}</button>`:face(r,'xl')}<div class="tx">${r.nick?`<h2><bdi>${esc(r.nick)}</bdi></h2>`:''}<p class="mut">${[roles,a].filter(Boolean).map(esc).join(' · ')}</p>${deadBox(r)}</div>
    ${HOOK.bal?.(r)||''}${HOOK.lg?.(r)||''}
    ${tel?`<div class="row start np"><a class="btn" href="tel:${esc(tel)}">📞 ${t('callIt')}</a>${intl?`<a class="btn" href="https://wa.me/${esc(tel.slice(1))}" target="_blank" rel="noopener noreferrer">💬 ${t('whats')}</a>`:''}</div>`:''}</section>`;
 }
