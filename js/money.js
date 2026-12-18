@@ -47,14 +47,16 @@ const NAME={out:'💸',in:'💰',move:'🔁',ppl:'🤝'};
 KINDS.tx.name=r=>{const F=KINDS.tx.sections[0].f,ty=F.type.o.find(o=>o[0]===r.type);const who=r.type==='ppl'&&r.person?titleOf('person',data.get('person',r.person)):r.type==='move'?[r.from,r.to].map(x=>x?titleOf('acct',A(x)):'?').join(' → '):[r.item?showField(F.item,r.item):'',r.who?titleOf('person',data.get('person',r.who)):'',r.memo?cleanMemo(r.memo).slice(0,60):''].filter(Boolean).join(' · ');return (NAME[r.type]||'')+' '+(r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(who?' · '+who:ty?' · '+pick(ty[1]):'')};
 /* العملة بتمشي مع الحساب المختار */
 KINDS.tx.onSet=(f,v,raw)=>{const a=(f==='from'||f==='to')&&v&&A(v);if(!a)return null;if(f==='to'&&raw.type==='move')return raw.got?.a||raw.amount.c===a.coin?null:{got:{...raw.got,c:a.coin}};return raw.amount.a&&raw.amount.c!==a.coin&&f==='to'&&raw.from?null:{amount:{...raw.amount,c:a.coin}}};
+/* القيد المؤقت والدفعة المتكررة: العملة بتمشي مع الحساب كمان */
+for(const k of ['jd','recur'])KINDS[k].onSet=(f,v,raw)=>{const a=f==='acct'&&v&&A(v);return a&&a.coin&&raw.amount.c!==a.coin?{amount:{...raw.amount,c:a.coin}}:null};
 /* تصليح 1.10.0: البيان اللي انكرر بالاستيراد (نفس القطعة مرات ورا بعض) بيرجع مرة وحدة */
 export const cleanMemo=m=>{const P=String(m).split(' · '),out=[];for(const p of P)if(!out.includes(p))out.push(p);return out.join(' · ')};
 data.onStart.push(async()=>{const L=data.list('tx').filter(r=>r.oid&&r.memo&&cleanMemo(r.memo)!==r.memo);if(L.length)await data.saveAll(L.map(r=>['tx',r.id,{memo:cleanMemo(r.memo)}]))});
 /* اسم الحساب مع علم دولته بكل مكان */
-const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'';
+export const flag=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'';
 KINDS.acct.name=r=>flag(r.country)+(r.name||'?');
 /* مجموع كل بنك وكل دولة بعملة البلد (فكرة المستخدم، الدراسة 34) */
-const HOME={AE:'AED',JO:'JOD',PS:'ILS',KW:'KWD',SA:'SAR',QA:'QAR',BH:'BHD',OM:'OMR',EG:'EGP',US:'USD',TR:'TRY',GB:'GBP',LB:'USD',SY:'SYP',IQ:'IQD'};
+export const HOME={AE:'AED',JO:'JOD',PS:'ILS',KW:'KWD',SA:'SAR',QA:'QAR',BH:'BHD',OM:'OMR',EG:'EGP',US:'USD',TR:'TRY',GB:'GBP',LB:'USD',SY:'SYP',IQ:'IQD'};
 const TY=[['bank','🏦','tBanks'],['card','💳','tCards'],['cash','💵','tCash'],['cus','💼','tCus'],['wallet','👛','tWallet']],tyOf=a=>a.type||'bank';
 /* المجموع: دولة ← بنك (أو صنف) ← حسابات؛ ty بيفلتر النوع، ومع الفلتر البطاقات بتتجمّع حسب بنكها */
 export function totals(ty){

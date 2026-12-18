@@ -9,7 +9,7 @@ import {KINDS,SEEDS,fieldsOf} from './kinds.js';
 export class Bad extends Error{constructor(k,v){super(k);this.vars=v}}
 export const west=s=>String(s??'').replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0).replace(/\u066B/g,'.').replace(/\u066C/g,'');
 const loc=()=>prefs.lang==='ar'?'ar':'en',names={};
-const dn=(type,c)=>{const k=loc()+type;try{return (names[k]||=new Intl.DisplayNames(loc(),{type})).of(c)||c}catch{return c}};
+export const dn=(type,c)=>{const k=loc()+type;try{return (names[k]||=new Intl.DisplayNames(loc(),{type})).of(c)||c}catch{return c}};
 const front=(L,a)=>[...a,...L.filter(x=>!a.includes(x))];
 const REG='AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NZ OM PA PE PG PH PK PL PS PT PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW'.split(' ');
 const COUNTRIES=front(REG,['JO','KW','SA','AE','QA','BH','OM','EG','PS','SY','LB','IQ','TR']);

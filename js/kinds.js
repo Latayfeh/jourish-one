@@ -109,7 +109,7 @@ export const KINDS={
     {icon:'📎',n:['الفاتورة والمرفقات','Invoice & attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   dep:{g:'main',home:'#/accounts/deposits',icon:'📈',one:['وديعة','Deposit'],title:'bank',sort:'end',asc:1,filter:'pay',dates:'end',find:['bank','no','memo'],sections:[
     {icon:'📈',n:['الوديعة','Deposit'],f:{
-      country:{t:'country',n:['الدولة','Country'],req:1},
+      country:{t:'country',n:['الدولة','Country'],req:1,def:()=>'AE'},
       bank:{t:'text',n:['البنك','Bank'],req:1,ar:1},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
       rate:{t:'number',n:['الفائدة السنوية %','Annual interest %']},

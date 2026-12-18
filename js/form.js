@@ -4,6 +4,7 @@ import {KINDS,fieldsOf} from './kinds.js';
 import {TYPES,Bad,west,options,labelOf,canAdd,addItem,chips,items,itemName,isEmpty,titleOf} from './fields.js';
 import {check as checkRec,after,isAncestor,fullName} from './people.js';
 import {checkTx,confirmTx} from './money.js';
+import * as cc from './ccbar.js';
 import {flip} from './keys.js';
 import * as data from './data.js';
 import {newId} from './crypto.js';
@@ -35,6 +36,7 @@ function open(kind,id,copy,tok=''){
   }
   const d=!copy&&data.draft(key);if(d){for(const f in d.raw)if(F[f])S.raw[f]=d.raw[f];Object.assign(S.loose,d.loose);if(d.base)S.base=d.base;S.from=d.t}
   const P=pre.get(tok);if(P&&!d){for(const f in P)if(F[f])S.raw[f]=P[f];later()}
+  cc.init(S,d);
   if(give.has(key)){const {f,v}=give.get(key);give.delete(key);S.raw[f]=v;delete S.loose[f];later()}
   if(copy)later();
   return true;
@@ -52,14 +54,14 @@ export function flush(){
 function mark(){const e=$('#fstate');if(!e)return;const k=dirty()?'stDraft':S.id?'stEdit':'stNew';e.textContent=t(k);e.className='badge '+k}
 /* ---- الرسم ---- */
 const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}</span>`;
-const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide?'wide2':''}" data-f="${f}" ${visible(f)?'':'hidden'}>${label(f,x)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
+const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide?'wide2':''}" data-f="${f}" ${visible(f)?'':'hidden'}>${cc.barTo(S,f)}${label(f,x)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
 export function formPage(kind,id,copy,tok){
   const K=KINDS[kind];if(!open(kind,id,copy,tok))return null;S.up=false;
   const secs=K.sections,title=S.id?t('editX',{x:pick(K.one)}):t('newX',{x:pick(K.one)});
   return {title,form:true,key:'',html:`<div class="fhead"><button class="ib" data-act="fBack" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></button><span class="ic">${K.icon}</span><h1>${esc(title)}</h1><span id="fstate"></span></div>
    ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:kind==='marriage'?`${S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<details class="info"><summary>❓ ${t('marHelpT')}</summary><ol>${t('marHelp').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
    ${secs.length>1?`<div class="fsecs" role="group" aria-label="${esc(t('sections'))}">${secs.map((s,i)=>`<button data-act="fSec" data-v="${i}">${s.icon} ${esc(pick(s.n))}<span class="reddot" data-sd="${i}" hidden></span></button>`).join('')}</div>`:''}
-   <form id="rec" novalidate>${secs.map((s,i)=>`<section class="panel fsec" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}</h2><div class="fgrid">${Object.keys(s.f).map(one).join('')}</div></section>`).join('')}</form>
+   <form id="rec" novalidate>${secs.map((s,i)=>`<section class="panel fsec" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}</h2>${i?'':cc.bar(S)}<div class="fgrid">${Object.keys(s.f).map(one).join('')}</div></section>`).join('')}</form>
    <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button><button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>${S.home||ret.has(tok)?`<button class="btn" data-act="fBack">${t(ret.has(tok)?'cancel':'laterBtn')}</button>`:''}`}</div>`};
 }
 /* بعد ما تنرسم الشاشة */
@@ -90,7 +92,7 @@ async function nest(f,name,d){
 }
 /* أقسام كل حقولها مخفية بتختفي كمان */
 function show(){KINDS[S.kind].sections.forEach((s,i)=>{const off=!Object.keys(s.f).some(visible),a=$('#sec'+i),b=$(`.fsecs [data-v="${i}"]`);if(a)a.hidden=off;if(b)b.hidden=off})}
-function set(f,v){S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c');if(c)c.value=P[x].c}if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);if(f==='fa'&&S.F.name)dup('name');later()}
+function set(f,v){S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c');if(c)c.value=P[x].c}cc.touched(S,f);if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);if(f==='fa'&&S.F.name)dup('name');later()}
 /* ---- الحفظ ---- */
 async function save(again){
   if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));const s=S,vals={};let first=null;
@@ -111,7 +113,7 @@ async function save(again){
     for(const f in vals)if(s.F[f].t==='money'&&vals[f])data.setCoin(vals[f].c);
     A=await after(s.kind,id,vals,!s.id).catch(e=>{console.error(e);return {}});
   }catch(e){console.error(e);s.busy=false;s.done=false;return toast(t('saveFail'))}
-  if(S===s)S=null;
+  if(again)cc.keep(s);if(S===s)S=null;
   const R=ret.get(s.tok),name=titleOf(s.kind,data.get(s.kind,id));pre.delete(s.tok);
   if(R){ret.delete(s.tok);give.set(R.key,{f:R.f,v:id});hop=true;toast(t('savedX',{x:name}));return go(R.hash)}
   toast(t('savedX',{x:name})+(A.say?' · '+t(A.say):''),!again&&!s.id&&!s.tok?{label:t('addAnother'),fn:()=>go(home+'/new')}:null);
@@ -124,25 +126,26 @@ actions.fSec=i=>$('#sec'+i).scrollIntoView({block:'start',behavior:'smooth'});
 async function drop(s){s.done=true;await queue;await data.putDraft(s.key,null,s.enc);if(S===s)S=null}
 actions.fDrop=async()=>{const s=S;if(dirty()&&!await ask(t('dropAsk'),t('dropYes'),t('keepEdit')))return;await drop(s);s.id?go(KINDS[s.kind].home+'/'+s.id):data.redraw(true)};
 actions.fClear=()=>{
-  const was=structuredClone({raw:S.raw,loose:S.loose}),way=S.way;for(const f in S.F)S.raw[f]=JSON.parse(S.orig[f]);S.loose={};S.err={};later();data.redraw();
+  const was=structuredClone({raw:S.raw,loose:S.loose}),way=S.way;for(const f in S.F)S.raw[f]=JSON.parse(S.orig[f]);S.loose={};S.err={};cc.init(S);later();data.redraw();
   toast(t('cleared'),{label:t('undo'),fn:()=>{if(S?.way!==way)return;Object.assign(S,was);later();data.redraw()}});
 };
 /* ---- القائمة مع البحث والإضافة ---- */
 const fieldOf=e=>e.closest?.('[data-f]')?.dataset.f;
 const coinOf=i=>i.id.endsWith('_c')&&S.F[fieldOf(i)].t==='money';
 const defOf=i=>{if(coinOf(i))return {t:'coin'};const d=S.F[fieldOf(i)];return d.t==='person'&&S.kind==='person'?{...d,not:S.id}:d};
-let cur=0,opts=[];
+actions.fCc=v=>{if(!S)return;for(const f of cc.pickCc(S,v))if(S.err[f])err(f,null);later();const i=document.activeElement;if(i?.matches('#rec [role=combobox]')&&!$('#'+i.id+'_l').hidden&&defOf(i).t==='acct'){cur=0;wide='';menu(i,'')}};
+let cur=0,opts=[],wide='';
 function menu(i,q){
   const d=defOf(i),f=fieldOf(i),ul=$('#'+i.id+'_l'),w=norm(q);
-  opts=options(d,q).filter(o=>d.t!=='tags'||!S.raw[f].includes(o.v)).slice(0,60);
+  opts=d.t==='acct'&&cc.scoped(S,f)?cc.acctOpts(S,f,q,wide===f):options(d,q).filter(o=>d.t!=='tags'||!S.raw[f].includes(o.v)).slice(0,60);
   if(d.t==='person'?w:canAdd(d)&&w&&!items(d.list).some(r=>[r.ar,r.en].some(x=>x&&norm(x)===w)))opts.push({add:west(q).trim()});
   cur=Math.min(cur,Math.max(0,opts.length-1));
-  ul.innerHTML=opts.map((o,n)=>`<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add?'class="addo"':''}>${o.add?`＋ ${esc(t(d.t==='person'?'newPerson':'addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
+  ul.innerHTML=opts.map((o,n)=>`${o.g&&o.g!==opts[n-1]?.g?`<li class="ogrp" role="presentation">${esc(o.g)}</li>`:''}<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add||o.more?'class="addo"':''}>${o.add?`＋ ${esc(t(d.t==='person'?'newPerson':'addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
   ul.hidden=false;i.setAttribute('aria-expanded','true');i.setAttribute('aria-activedescendant',opts.length?`${i.id}_o${cur}`:'');$('[aria-selected=true]',ul)?.scrollIntoView({block:'nearest'});
 }
 function shut(i){const ul=$('#'+i.id+'_l');if(ul&&!ul.hidden){ul.hidden=true;i.setAttribute('aria-expanded','false');i.removeAttribute('aria-activedescendant')}}
 async function choose(i,o){
-  const f=fieldOf(i),d=defOf(i);let v=o.v;if(o.add&&d.t==='person')return nest(f,o.add,d);if(o.add){v=newId();const s=S;await addItem(d.list,o.add,v);if(S!==s||!i.isConnected)return}
+  const f=fieldOf(i),d=defOf(i);let v=o.v;if(o.more){wide=f;cur=0;return menu(i,'')}if(o.add&&d.t==='person')return nest(f,o.add,d);if(o.add){v=newId();const s=S;await addItem(d.list,o.add,v);if(S!==s||!i.isConnected)return}
   delete S.loose[f];
   if(d.t==='tags'){i.value='';if(!S.raw[f].includes(v))set(f,[...S.raw[f],v]);$('#'+fid(f)+'_t').innerHTML=chips(fid(f),d,S.raw[f]);cur=0;menu(i,'')}
   else{i.value=labelOf(d,v);set(f,coinOf(i)?{...S.raw[f],c:v}:v);shut(i)}
@@ -208,7 +211,7 @@ export function startForm(){
     const x=[...e.data].length===1?flip(e.data,lang,flipped):null;if(e.data!==' ')flipped=x!=null;if(x==null)return;
     e.preventDefault();i.setRangeText(x,i.selectionStart,i.selectionEnd,'end');i.dispatchEvent(new Event('input',{bubbles:true}));
   });
-  on('focusin',(e,i)=>{flipped=false;if(i.matches('[role=combobox]')){cur=0;i.select();menu(i,'')}});
+  on('focusin',(e,i)=>{flipped=false;if(i.matches('[role=combobox]')){cur=0;wide='';i.select();menu(i,'')}});
   on('focusout',(e,i)=>{if(S.up&&i.matches('[role=combobox]'))settle(i)}); /* up: حقل الشاشة القديمة ما بيكتب بالجديدة */
   on('pointerdown',(e,i)=>{const o=i.closest('[role=listbox]');if(o)e.preventDefault()}); /* حتى ما يضيع التركيز */
   on('click',(e,i)=>{
