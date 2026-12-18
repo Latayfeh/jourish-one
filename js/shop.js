@@ -6,6 +6,7 @@ import {t,pick} from './i18n.js';
 import {esc,actions,changes,toast} from './ui.js';
 import {me} from './vault.js';
 import {lastShop} from './oldmoney.js';
+import {closeBox} from './shopfix.js';
 
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc);
 const NOPL=['dep','jrep'];
@@ -79,7 +80,7 @@ R.sum=C=>lastShop.s?cmpBox(C)+sumBody(C):sumBody(C)+cmpBox(C);
 const sumBody=C=>{const E=live('semp').filter(e=>!e.to),al=[];for(const e of E)for(const [k,l] of [['iq','shIq'],['pp','shPp']]){const n=days(e[k]);if(n!==null&&n<=30)al.push(`<div class="${n<0?'bad':''}">👷 ${t(l)} ${esc(e.name)}: ${n<0?t('shExpired',{n:-n}):t('shExpires',{n})}</div>`)}
   const cl=C.sets[0],Y=Object.keys(C.Y).sort();
   return (al.length?`<section class="panel shal">${al.join('')}</section>`:'')+
-   (cl?sec(`📌 ${t('shClose')} (${esc(dateText(cl.x.date))})`,`<div class="k kpis"><div><small>${t('shCl1')}</small><b dir="ltr">${esc(mm(cl.x.amount?.n||0))}</b></div><div><small>${t('shCl2')}</small><b dir="ltr">${esc(mm(cl.b0))}</b></div><div><small>${t('shCl3')}</small><b dir="ltr" class="${cl.df<0?'neg':''}">${esc(mm(cl.df))}</b></div></div><p class="mut">${esc(box(cl.x.box))}: ${esc(mm(cl.x.amount?.n||0))} ← ${esc(mm(C.bal[cl.x.box]||0))}</p>`):'')+
+   (cl?sec(`📌 ${t('shClose')} (${esc(dateText(cl.x.date))})`,`<div class="k kpis"><div><small>${t('shCl1')}</small><b dir="ltr">${esc(mm(cl.x.amount?.n||0))}</b></div><div><small>${t('shCl2')}</small><b dir="ltr">${esc(mm(cl.b0))}</b></div><div><small>${t('shCl3')}</small><b dir="ltr" class="${cl.df<0?'neg':''}">${esc(mm(cl.df))}</b></div></div><p class="mut">${esc(box(cl.x.box))}: ${esc(mm(cl.x.amount?.n||0))} ← ${esc(mm(C.bal[cl.x.box]||0))}</p>${closeBox(C)}`):'')+
    sec(`📊 ${t('shYearTbl')}`,Y.length?`<div class="tw"><table class="stmt"><thead><tr><th>${t('shYear')}</th><th class="num">${t('shIn')}</th><th class="num">${t('shOut')}</th><th class="num">${t('shDiff')}</th><th class="num">${t('shNp')}</th></tr></thead><tbody>${Y.map(y=>{const x=C.Y[y];return `<tr><td>${y}${cl&&y>yr(cl.x.date)?` <span class="badge">${t('shAfter')}</span>`:''}</td>${N(x.inT)}${N(x.outT)}${N(x.inT-x.outT)}${N(x.np)}</tr>`}).join('')}</tbody><tfoot><tr><td></td>${N(C.inT)}${N(C.outT)}${N(C.inT-C.outT)}<td></td></tr></tfoot></table></div><p class="mut">${t('shNotProfit')}</p>`:`<p class="none">${t('noneYet')}</p>`)};
 R.bank=C=>{const y=cy(0),L=live('shop').filter(x=>(x.type==='bkin'||x.type==='bkout'||x.box===C.bank||x.to===C.bank)&&yr(x.date)===y).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),M=Object.keys(C.mb).filter(m=>m.startsWith(y)).sort().reverse();
   return `<div class="k kpis"><a class="main" href="${C.bank?KINDS.sbox.home+'/'+esc(C.bank):'#'}"><small>🏦 ${esc(box(C.bank))}</small><b dir="ltr">${esc(mm(C.bal[C.bank]||0))}</b></a><div><small>${t('shBkLines')}</small><b>${live('shop').filter(x=>x.type==='bkin'||x.type==='bkout').length}</b></div></div>

@@ -25,6 +25,7 @@ const H={
  'reports/balance':['كل اللي إلك ناقص كل اللي عليك، محسوب هلأ من كل الأقسام.','Assets minus liabilities.'],
  'reports/month':['كل أول شهر: شوف الميزانية، طابق أرصدة البنوك، اكتب ملاحظة، واقفل الشهر.','Budget, reconcile, note, lock.'],
  'property/units':['عقاراتك: كل عقار ووحداته وأوراقه.','Properties.'],
+ 'property/pcosts':['مصاريف وإيرادات قديمة للعقار ما إلها حركة مسجّلة. بتنحسب بحساب العقار بس، وما بتغيّر رصيد أي حساب.','Old property amounts with no recorded move. They count in the property account only.'],
  'property/rents':['قديش حصّلت من كل شقة ومحل، بالدينار. اكبس على أي مربع بتشوف دفعاته سنة بسنة.','Rent collected from each flat and shop, in JOD. Tap a box for its payments.'],
  'property/leases':['عقود الإيجار: المستأجر والمبلغ والدفعات، وشو متأخر.','Leases and rent.'],
  'property/guarantees':['كمبيالات وشيكات وكفالات وفواتير مهمة: شو معك، ولمين، ومتى بتستحق، ووين الورقة الأصلية. مقفولة بكلمة سر الموقع.','Promissory notes, cheques, guarantees and key invoices. Locked with your password.'],

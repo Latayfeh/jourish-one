@@ -32,7 +32,7 @@ import {notebookBody} from './notebook.js';
 import {boxBody} from './cashbox.js';
 import {myLandBody,addOwn} from './myland.js';
 import {journalBody,jdAlert} from './journal.js';
-import {rentsBody} from './rents.js';
+import {rentsBody} from './rents.js';import './propacc.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};

@@ -362,6 +362,14 @@ export const KINDS={
       owner:{t:'text',n:['لمين','Belongs to'],ar:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['الفاتورة والصور','Invoice & photos'],wide:1}}}]},
+  pcost:{g:'main',home:'#/property/pcosts',icon:'📌',one:['مبلغ قديم لعقار','Old property amount'],title:'memo',sort:'date',dates:'date',filter:'dir',find:['memo'],sections:[
+    {icon:'📌',n:['المبلغ','Amount'],f:{
+      prop:{t:'rec',of:'prop',n:['العقار','Property'],req:1},
+      dir:{t:'select',n:['شو هو؟','What is it?'],def:()=>'out',o:[['out',['🧾 مصروف على العقار','🧾 Expense']],['in',['💰 إيراد من العقار','💰 Income']]]},
+      date:{t:'date',n:['التاريخ (أو آخر الفترة)','Date (or end of period)'],req:1,def:today},
+      amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      memo:{t:'long',n:['البيان','Details'],ar:1,wide:1},
+      files:{t:'files',n:['الإيصالات','Receipts'],wide:1}}}]},
   pval:{g:'main',home:'#/property/pvals',icon:'📐',one:['تقييم','Valuation'],title:'prop',sort:'date',dates:'date',find:['by','memo'],sections:[
     {icon:'📐',n:['التقييم','Valuation'],f:{
       prop:{t:'rec',of:'prop',n:['العقار','Property'],req:1},
