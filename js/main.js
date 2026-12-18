@@ -28,7 +28,7 @@ import {closeRep} from './repwin.js';
 import {dress} from './letter.js';
 import './prices.js';
 import './faces.js';
-import './lgsel.js';import './clr.js';
+import './lgsel.js';import './clr.js';import './sugg.js';
 import './cashbox.js';
 import './trips.js';
 import './myland.js';
@@ -69,7 +69,7 @@ function render(moved){
 const FK='j1.fold',fs=()=>{try{return JSON.parse(localStorage.getItem(FK))||{}}catch{return {}}};
 function fold(){if(forming)return;const P=[...document.querySelectorAll('#main section.panel')].filter(s=>!s.classList.contains('gate')&&!s.closest('.paper,#rchome')&&s.querySelector(':scope>h2'));if(P.length<2)return;
   const S=fs(),pg=location.hash.split('/').slice(0,3).join('/');
-  P.forEach((s,i)=>{const h=s.querySelector(':scope>h2'),k=pg+'|'+h.textContent.replace(/[\d,.()]+/g,'').trim(),o=k in S?S[k]:(P.length<3||i===0||s.classList.contains('stmt'));s.dataset.fk=k;s.classList.add('fold');s.classList.toggle('shut',!o);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',o)});
+  P.forEach((s,i)=>{const h=s.querySelector(':scope>h2'),k=pg+'|'+h.textContent.replace(/[\d,.()]+/g,'').trim(),o=k in S?S[k]:(P.length<3||i===0||!!s.dataset.op||s.classList.contains('stmt'));s.dataset.fk=k;s.classList.add('fold');s.classList.toggle('shut',!o);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',o)});
   const b=document.createElement('div');b.className='foldbar np';b.innerHTML=`<button class="btn sm" data-act="foldAll" data-v="1">▾ ${t('openAll')}</button><button class="btn sm" data-act="foldAll" data-v="">▸ ${t('closeAll')}</button>`;P[0].before(b)}
 function setFold(s,o){s.classList.toggle('shut',!o);s.querySelector(':scope>h2').setAttribute('aria-expanded',o);const S=fs();S[s.dataset.fk]=o;localStorage.setItem(FK,JSON.stringify(S))}
 actions.foldAll=v=>document.querySelectorAll('#main section.fold').forEach(s=>setFold(s,!!v));

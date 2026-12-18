@@ -30,7 +30,9 @@ import {shopMain} from './shop.js';
 import {buildBody} from './buildmain.js';
 import {notebookBody} from './notebook.js';
 import {boxBody} from './cashbox.js';
-import {myLandBody} from './myland.js';
+import {myLandBody,addOwn} from './myland.js';
+import {journalBody,jdAlert} from './journal.js';
+import {rentsBody} from './rents.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
@@ -54,7 +56,7 @@ function card(g){
 function home(){
   const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id));
   return {title:t('home'),live:true,html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
-    ${ready()?reminders()+ssAlert()+dueBox():''}${ready()?homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
+    ${ready()?reminders()+ssAlert()+jdAlert()+dueBox():''}${ready()?homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
 }
 const choice=(k,opts)=>`<div class="seg" role="group" aria-labelledby="l_${k}">${opts.map(([v,l])=>`<button data-act="pref" data-v="${k}:${v}" aria-pressed="${prefs[k]===v}">${esc(l)}</button>`).join('')}</div>`;
 const look=()=>`<section class="panel">
@@ -69,7 +71,7 @@ export function page([gid,sid,extra,act,more]){
   if(!gid)return home();
   const g=groupOf(gid);
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
-  if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
+  if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes'&&sid!=='journal')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
   const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody')&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   if(gid==='property'&&sid==='guarantees'&&!safeIsOpen()){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
@@ -85,6 +87,8 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='daily'&&sid==='notes'&&ready()&&(!extra||extra==='day'||extra==='list')){const nm=pick(s0.name);
     if(extra==='list')return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+`<p class="lgsw seg np"><a href="#/daily/notes">📒 ${nm}</a><a href="#/daily/notes/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('note')};
     return {group:gid,title:nm,html:head(g,nm,s0.icon)+notebookBody(act)}}
+  if(gid==='daily'&&sid==='journal'&&ready()&&(!extra||extra==='list'&&!act)){const nm=pick(s0.name);return {group:gid,title:nm,key:extra==='list'?'list':'journal',live:true,html:head(g,nm,s0.icon)+(extra?`<p class="lgsw seg np"><a href="#/daily/journal">📒 ${nm}</a><a href="#/daily/journal/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('jd'):journalBody())}}
+  if(gid==='property'&&sid==='rents'&&!act){const nm=pick(s0.name);return {group:gid,title:nm,live:true,html:ready()?head(g,nm,s0.icon)+rentsBody(extra):`<p class="none">${t('wait')}</p>`}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(!extra)return {group:gid,title:pick(s.name),key:'list',live:true,html:head(g,pick(s.name),s.icon)+(s.kind?listPage(s.kind):trashPage())};
@@ -104,7 +108,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='people'&&sid==='match'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+matchBody()}}
   if(gid==='people'&&sid==='tree'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+treeBody()}}
   if(gid==='accounts'&&sid==='safe'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+safeBody()}}
-  if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};if(lgHas('her')){lgTab(null);return {group:gid,title,html:head(g,title,s.icon)+lgBody('heritage')}}return {group:gid,title,live:true,html:head(g,title,s.icon)+`<p class="info">${t('lgNeed')}</p>`+inheritBody()}}
+  if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};if(lgHas('her')){lgTab(null);return {group:gid,title,html:head(g,title,s.icon)+addOwn()+lgBody('heritage')}}return {group:gid,title,live:true,html:head(g,title,s.icon)+addOwn()+`<p class="info">${t('lgNeed')}</p>`+inheritBody()}}
   if(gid==='shop'&&sid==='main'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon,'',1)+shopMain(()=>shopReport(shopYr()))}}
   if(gid==='shop'&&sid==='report'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopReport(shopYr())}}
   if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?attNote()+oldArchive()+archiveBody():partiesBody())}}

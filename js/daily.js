@@ -60,15 +60,6 @@ export function partiesBody(){
   const S=s=>sumC(L.flatMap(x=>x[1]).filter(([,n])=>n*s>0),([c,n])=>({c,n:Math.abs(n)}));
   return `<p class="info">${t('ptyHint')}</p>`+(L.length?kbox([[nL(),L.length],...S(1).map(([c,n])=>[t('kLak')+' '+c,m({n,c}),'pos']),...S(-1).map(([c,n])=>[t('kAlek')+' '+c,m({n,c}),'neg'])]):'')+(L.length?`<div class="tw"><table class="stmt"><tbody>${L.map(([p,B])=>`<tr><td><a href="${KINDS.person.home}/${esc(p.id)}">${esc(titleOf('person',p))}</a></td><td class="num">${B.map(([c,n])=>`<span class="${n>0?'pos':n<0?'neg':''}">${esc(moneyText({n,c}))} ${c}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`);
 }
-/* اليومية المؤقتة: ترحيل القيد لحركة */
-const jdMake=r=>r.dir==='in'?{type:'in',to:r.acct}:{type:'out',from:r.acct};
-async function jdPost(id){const r=data.get('jd',id);if(!r||r.tx)return false;if(!r.acct)return toast(t('jdNeed')),false;const x=newId();
-  await data.save('tx',x,{...jdMake(r),date:r.date,amount:r.amount,memo:[r.item,r.memo].filter(Boolean).join(' · ')});await data.save('jd',id,{tx:x});return true}
-actions.jdPost=async id=>{if(await jdPost(id)){toast(t('jdDone'));data.redraw()}};
-actions.jdPostAll=async()=>{let n=0;for(const r of live('jd'))if(!r.tx&&r.acct&&await jdPost(r.id))n++;toast(t('jdDone')+' '+n);data.redraw()};
-if(KINDS.jd){KINDS.jd.badge=r=>r.tx?'✓':'⏳';
-  KINDS.jd.head=()=>{const n=live('jd').filter(r=>!r.tx&&r.acct).length;return `<p class="info">${t('jdHint')}</p>${n?`<p><button class="btn p" data-act="jdPostAll">📤 ${t('jdPostAll',{n})}</button></p>`:''}`};
-  KINDS.jd.top=r=>r.tx?'':`<p><button class="btn p" data-act="jdPost" data-v="${esc(r.id)}">📤 ${t('jdPost')}</button></p>`}
 /* المحل: أرصدة الصناديق وتقرير */
 const shN=r=>r.amount?.n||0;
 const NOPL=['dep','jrep'];

@@ -42,7 +42,7 @@ export const KINDS={
       rel:{t:'pick',n:['صلة القرابة','Relationship'],list:'rel',when:v=>v.roles?.includes('fam')},
       trade:{t:'pick',n:['الشغل أو المهنة','Trade'],list:'trade',when:v=>v.roles?.some(x=>x==='worker'||x==='sup'||x==='party')},
       job:{t:'text',n:['المهنة','Occupation'],ar:1,when:v=>!v.trade},
-      nat:{t:'text',n:['الجنسية','Nationality'],ar:1}}},
+      nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1}}},
     {icon:'👪',n:['العائلة والميلاد','Family & birth'],f:{
       fa:{t:'person',g:'m',n:['الأب','Father']},
       mo:{t:'person',g:'f',n:['الأم','Mother']},
@@ -435,13 +435,20 @@ export const KINDS={
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   jd:{g:'main',home:'#/daily/journal',icon:'📒',one:['قيد مؤقت','Draft entry'],title:'memo',sort:'date',dates:'date',filter:'dir',find:['memo','item'],sections:[
     {icon:'📒',n:['القيد','Entry'],f:{
-      dir:{t:'select',n:['شو هو؟','What is it?'],def:()=>'out',wide:1,o:[['out',['💸 صرفت','💸 Spent']],['in',['💰 قبضت','💰 Received']]]},
+      dir:{t:'select',n:['شو هو؟','What is it?'],def:()=>'out',wide:1,o:[['out',['🧾 صرفت','🧾 Spent']],['in',['💰 قبضت','💰 Received']],['pay',['💸 دفعت لشخص','💸 Paid a person']],['recv',['📥 استلمت من شخص','📥 Got from a person']],['move',['🔁 حوّلت بين حساباتي','🔁 Moved between accounts']]]},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      who:{t:'person',n:['مع مين؟','With whom?'],when:v=>v.dir==='pay'||v.dir==='recv'},
       acct:{t:'acct',n:['الحساب','Account']},
+      to:{t:'acct',n:['لحساب','To account'],when:v=>v.dir==='move'},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
-      item:{t:'text',n:['البند','Item'],ar:1},
-      memo:{t:'long',n:['البيان','Description'],ar:1,wide:1},
-      tx:{t:'rec',of:'tx',n:['انرحّل لحركة','Posted as move']}}}]},
+      it:{t:'pick',n:['البند','Item'],list:'item',when:v=>v.dir==='out'||v.dir==='in'},
+      item:{t:'text',n:['البند من القديم','Item from the old site'],ar:1,when:v=>!!v.item},
+      mem:{t:'person',n:['على مين من العائلة؟ (اختياري)','For which family member? (optional)'],when:v=>v.dir==='out'},
+      trip:{t:'rec',of:'trip',n:['السفرة (اختياري)','Trip (optional)'],when:v=>v.dir!=='move'},
+      project:{t:'pick',n:['المشروع (اختياري)','Project (optional)'],list:'project'},
+      memo:{t:'long',n:['التفاصيل','Details'],ar:1,wide:1},
+      files:{t:'files',n:['الفاتورة','Invoice'],wide:1},
+      tx:{t:'rec',of:'tx',n:['انرحّل لحركة','Posted as move'],when:v=>!!v.tx}}}]},
   hland:{g:'main',home:'#/property/hlands',icon:'🗺️',one:['قطعة إرث','Inherited plot'],title:'loc',sort:'no',asc:1,find:['loc','status','s1','s2','s3','s4','s5','t1','t2','t3','t4','t5'],sections:[
     {icon:'🗺️',n:['القطعة','Plot'],f:{
       no:{t:'int',n:['الرقم','No.']},loc:{t:'text',n:['الموقع','Location'],req:1,ar:1},area:{t:'int',n:['المساحة (م²)','Area (m²)']},olive:{t:'int',n:['عدد الزيتون','Olive trees']},rows:{t:'int',n:['عدد الأسراب','Rows']}}},
@@ -454,7 +461,7 @@ export const KINDS={
   heir:{g:'main',home:'#/property/heirs',icon:'👨‍👩‍👧',one:['فرد بالقسمة','Family member in division'],title:'short',sort:'order',asc:1,find:['short','name','nameEn'],sections:[
     {icon:'👨‍👩‍👧',n:['الفرد','Member'],f:{
       short:{t:'text',n:['الاسم المختصر (بالقسمة)','Short name (in division)'],req:1,ar:1},role:{t:'text',n:['الصفة','Relation'],ar:1},person:{t:'person',n:['الشخص','Person']},order:{t:'int',n:['الترتيب','Order']},
-      name:{t:'text',n:['الاسم حسب الجواز','Name per passport'],ar:1},nameEn:{t:'text',n:['الاسم بالإنجليزي','English name']},nameP:{t:'text',n:['الاسم حسب الهوية الفلسطينية','Name per Palestinian ID'],ar:1},nat:{t:'text',n:['الجنسية','Nationality'],ar:1},
+      name:{t:'text',n:['الاسم حسب الجواز','Name per passport'],ar:1},nameEn:{t:'text',n:['الاسم بالإنجليزي','English name']},nameP:{t:'text',n:['الاسم حسب الهوية الفلسطينية','Name per Palestinian ID'],ar:1},nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   hext:{g:'main',home:'#/property/hextra',icon:'🧭',one:['أرض لقريب','Relative land'],title:'loc',sort:'owner',asc:1,find:['owner','loc','partners'],sections:[
     {icon:'🧭',n:['الأرض','Land'],f:{
@@ -508,7 +515,7 @@ export const KINDS={
       code:{t:'text',n:['الرمز','Code'],req:1},name:{t:'text',n:['الاسم','Name']},no:{t:'text',n:['رقم الحاوية','Container no.']},d:{t:'date',n:['تاريخ الشحن','Ship date']},st:{t:'text',n:['الحالة','Status']},memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   semp:{g:'main',home:'#/shop/staff',icon:'👷',one:['موظف بالمحل','Shop employee'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
     {icon:'👷',n:['الموظف','Employee'],f:{
-      name:{t:'text',n:['الاسم','Name'],req:1,ar:1},photo:{t:'files',one:1,n:['الصورة','Photo']},who:{t:'person',n:['نفسه بصفحة الأشخاص (إذا موجود)','Same person in People (if any)']},job:{t:'text',n:['الوظيفة','Job'],ar:1},nat:{t:'text',n:['الجنسية','Nationality'],ar:1},sal:{t:'money',n:['الراتب','Salary']},from:{t:'date',n:['بلّش','Started']},to:{t:'date',n:['ترك','Left']},iq:{t:'date',n:['انتهاء الإقامة','Residency expiry']},pp:{t:'date',n:['انتهاء الجواز','Passport expiry']},
+      name:{t:'text',n:['الاسم','Name'],req:1,ar:1},photo:{t:'files',one:1,n:['الصورة','Photo']},who:{t:'person',n:['نفسه بصفحة الأشخاص (إذا موجود)','Same person in People (if any)']},job:{t:'text',n:['الوظيفة','Job'],ar:1},nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1},sal:{t:'money',n:['الراتب','Salary']},from:{t:'date',n:['بلّش','Started']},to:{t:'date',n:['ترك','Left']},iq:{t:'date',n:['انتهاء الإقامة','Residency expiry']},pp:{t:'date',n:['انتهاء الجواز','Passport expiry']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},files:{t:'files',n:['إقامة وأوراق','Residency & papers'],wide:1}}}]},
   spart:{g:'main',home:'#/shop/partners',icon:'🤝',one:['شريك بالمحل','Shop partner'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
     {icon:'🤝',n:['الشريك','Partner'],f:{

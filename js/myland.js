@@ -20,7 +20,10 @@ export const sharesOf=n=>C?now(()=>C.herMine(n)):(need(),null);
 /* كل حصة: جديدة، أو مضافة، أو مساحتها تغيّرت، أو في عقار بنفس الاسم */
 export function plan(n){const P=data.list('prop').filter(p=>!p._del);return now(()=>C.herMine(n)).map(x=>{const p=P.find(p=>p.hl===x.id),a=r1(x.area),like=!p&&P.find(p=>[p.name,p.location].some(s=>s&&norm(s)===norm(x.loc)));return {...x,a,p,like,st:p?(a&&r1(+p.area||0)!==a?'upd':'ok'):like?'like':'new'}})}
 const land=x=>{const b=x.k?r1(x.area*x.buy/x.k):0,all=x.buy&&x.buy>=x.k-1e-9;return {area:x.a||'',how:x.buy?(all?'buy':'mix'):'inh',areaB:x.buy&&!all?b:'',areaI:x.buy&&!all?r1(x.a-b):''}};
-export function myLandBody(){
+/* ملك جديد بدون المرور بالقسمة */
+export const addOwn=()=>`<div class="lcard np ownadd"><b>➕ ${T('ملك جديد؟ ضيفه من هون مباشرة','New property? Add it here')}</b><a class="btn p" href="${KINDS.prop.home}/new">🏢 ${T('عقار (شقة، محل، أرض…)','Property')}</a><a class="btn" href="${KINDS.prop.home}/new/kind:land,how:inh">🌳 ${T('أرض ورثة مش بالقسمة','Inherited land not in the division')}</a><small class="mut">${T('ما في داعي تصنّفه بقسمة الإرث. القسمة بس للأراضي اللي مع باقي الورثة.','No need to classify it in the division; that is only for land shared with the other heirs.')}</small></div>`;
+export function myLandBody(){return addOwn()+mineBody()}
+function mineBody(){
   if(!lgHas('her'))return `<p class="none">${T('قسمة الإرث لسا ما انجابت من الموقع القديم.','The inheritance division has not been imported yet.')} <a href="#/settings/import">⬇️ ${T('استيراد','Import')}</a></p>`;
   if(bad)return `<p class="info warnbox">⚠ ${T('ما قدرت أقرأ القسمة. جرّب تحدّث الصفحة.','Could not read the division. Reload the page.')}</p>`;if(!C){need();return '<p class="none">⏳ …</p>'}
   const names=now(()=>C.herNames()),m=me(names),L=m?plan(m):[],todo=L.filter(x=>x.st!=='ok'),on=x=>x.st!=='ok'&&(x.st==='like'?OFF.has('+'+x.id):!OFF.has(x.id)),n=L.filter(on).length,A=L.reduce((s,x)=>s+x.a,0),O=L.reduce((s,x)=>s+x.olive,0);

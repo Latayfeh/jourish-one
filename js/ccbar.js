@@ -7,7 +7,9 @@ import {t} from './i18n.js';
 import {esc} from './ui.js';
 const DEF='AE',J=JSON.stringify,TY=[['bank','🏦','tBanks'],['card','💳','tCards'],['cash','💵','tCash'],['cus','💼','tCus'],['wallet','👛','tWallet']];
 /* bar: في سطر أعلام · date: التاريخ اللي بيحدد السفرة · src: الدولة جاي من حقل بالسجل نفسه */
-const CFG={tx:{bar:'ccAsk',date:'date',acc:['from','to'],money:['amount']},jd:{bar:'ccAsk',date:'date',acc:['acct'],money:['amount']},recur:{bar:'ccAcc',acc:['acct'],money:['amount']},
+/* الحساب الافتراضي لكل دولة: بيعبّيه journal.js */
+export const DEFA={of:()=>''};
+const CFG={tx:{def:'from',bar:'ccAsk',date:'date',acc:['from','to'],money:['amount']},jd:{def:'acct',bar:'ccAsk',date:'date',acc:['acct'],money:['amount']},recur:{bar:'ccAcc',acc:['acct'],money:['amount']},
   dep:{src:r=>r.country,acc:['from','intAcc'],money:['amount']},lease:{src:r=>r.prop&&data.get('prop',r.prop)?.country,acc:['acct'],money:['rent','deposit']}};
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),ccOf=id=>(id&&data.get('acct',id)?.country)||'';
 let carry=null; /* «حفظ وجديد» بيضل على الدولة اللي اخترتها */
@@ -20,7 +22,9 @@ export function tripAt(d){
   return live('trip').filter(r=>r.country&&r.from&&r.from<=d&&d<=end(r)).sort((a,b)=>b.from.localeCompare(a.from))[0]||null;
 }
 const base=()=>{const C=countries();return !C.length||C.includes(DEF)?DEF:C[0]};
-const chosen=S=>CFG[S.kind].acc.some(f=>S.F[f]&&S.raw[f]);
+const chosen=S=>CFG[S.kind].acc.some(f=>S.F[f]&&S.raw[f]&&S.raw[f]!==S.ccDef);
+function deflt(S){const f=CFG[S.kind].def;if(S.id||!f||S.loose[f]||S.ccNoDef||S.raw[f]&&S.raw[f]!==S.ccDef)return;const v=DEFA.of(S.cc)||'';if(!v&&!S.ccDef)return;S.raw[f]=v;S.orig[f]=J(v);S.ccDef=v;
+  const c=v&&data.get('acct',v)?.coin;if(c&&!S.raw.amount.a&&!S.loose.amount&&S.raw.amount.c!==c){S.raw.amount={...S.raw.amount,c};S.orig.amount=J({a:'',c})}}
 /* لحالها بتغيّر عملة المبلغ الفاضي بس؛ وبكبسة على العلم (tap) كمان المبلغ المكتوب. الحساب المختار ما بينلمس */
 function coin(S,tap){
   const c=HOME[S.cc];if(S.id||!c||chosen(S))return;
@@ -31,14 +35,14 @@ function auto(S){
   if(!S.ccAuto||chosen(S))return;
   const T=C.date?tripAt(S.raw[C.date]):null;S.cc=T?.country||base();S.ccTrip=T?.id||'';
   if(S.F.trip&&!S.ccOwnTrip){S.raw.trip=S.ccTrip;S.orig.trip=J(S.ccTrip)}
-  coin(S);
+  coin(S);deflt(S);
 }
 export function init(S,draft){
-  const C=CFG[S.kind];if(!C)return;S.cc2='';S.ccTrip='';S.ccAuto=!S.id;S.ccOwnTrip=!!draft&&'trip' in draft.raw;
+  const C=CFG[S.kind];if(!C)return;S.cc2='';S.ccTrip='';S.ccDef='';S.ccNoDef=!!draft&&!!C.def&&C.def in draft.raw;S.ccAuto=!S.id;S.ccOwnTrip=!!draft&&'trip' in draft.raw;
   if(C.src)return auto(S);
   const a=C.acc.map(f=>ccOf(S.raw[f])).find(Boolean),tr=S.raw.trip&&data.get('trip',S.raw.trip);
   if(a||S.id||tr?.country){S.cc=a||tr?.country||base();S.ccAuto=false;S.ccOwnTrip=true;if(S.kind==='tx'&&S.raw.type==='move'){const b=ccOf(S.raw.to);if(b&&b!==S.cc)S.cc2=b}if(!draft)coin(S);carry=null;return}
-  if(carry?.kind===S.kind){S.cc=carry.cc;S.ccAuto=false;carry=null;return coin(S)}
+  if(carry?.kind===S.kind){S.cc=carry.cc;S.ccAuto=false;carry=null;coin(S);return deflt(S)}
   carry=null;
   const m=draft?.raw.amount,w=m?.a&&countries().find(c=>HOME[c]===m.c);if(w){S.cc=w;S.ccAuto=false;return}
   auto(S);
@@ -46,7 +50,7 @@ export function init(S,draft){
 /* حقل تغيّر بالشاشة */
 export function touched(S,f){
   const C=CFG[S.kind];if(!C)return;
-  if(f==='trip'&&!C.src){S.ccOwnTrip=true;const c=S.raw.trip&&data.get('trip',S.raw.trip)?.country;if(c&&!chosen(S)&&!S.id){S.cc=c;S.ccAuto=false;S.ccTrip=S.raw.trip;coin(S)}}
+  if(f==='trip'&&!C.src){S.ccOwnTrip=true;const c=S.raw.trip&&data.get('trip',S.raw.trip)?.country;if(c&&!chosen(S)&&!S.id){S.cc=c;S.ccAuto=false;S.ccTrip=S.raw.trip;coin(S);deflt(S)}}
   else if(f===C.date||C.src)auto(S);
   paint(S);
 }
@@ -56,7 +60,7 @@ export function pickCc(S,v){
   if(two)S.cc2=c===S.cc?'':c;else{S.cc=c;if(S.cc2===c)S.cc2='';S.ccAuto=false;if(S.F.trip&&!S.ccOwnTrip&&S.ccTrip&&!S.id){S.raw.trip='';S.orig.trip=J('')}S.ccTrip=''}
   if(!S.id){const mv=S.kind==='tx'&&S.raw.type==='move';
     for(const f of C.acc){const want=f==='to'&&mv?S.cc2||S.cc:S.cc;if((two&&f!=='to')||!S.raw[f]||ccOf(S.raw[f])===want)continue;S.raw[f]='';delete S.loose[f];cleared.push(f)}
-    if(!two)coin(S,true)}
+    if(!two){coin(S,true);deflt(S)}}
   paint(S);return cleared;
 }
 const $=s=>document.querySelector(s);
