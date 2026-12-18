@@ -106,13 +106,13 @@ export function plan(S){
     if(o.bad){if(o.v.name)for(const g of o.v.g?[o.v.g]:['m','f'])open.add(norm(o.v.name)+g);continue}
     const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk)||(v.g?seen.get(k+'undefined'):seen.get(k+'m')||seen.get(k+'f')),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||!v.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||!v.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
     let def,to=null;
-    if(prev){o.opts=['skip','new'];const same=JSON.stringify([prev.v,prev.fa,prev.mo])===JSON.stringify([v,o.fa,o.mo]);def=o.tree&&prev.tree?'new':same?'skip':'';say(o,o.tree&&prev.tree?'iTwin':same?'iTwice':'iTwiceDiff',{n:prev.n})}
+    if(prev){o.twin=prev;o.opts=prev.to&&!(o.tree&&prev.tree)?['upd','new','skip']:['skip','new'];const same=JSON.stringify([prev.v,prev.fa,prev.mo])===JSON.stringify([v,o.fa,o.mo]);def=o.tree&&prev.tree?'new':same?'skip':'';say(o,o.tree&&prev.tree?'iTwin':same?'iTwice':'iTwiceDiff',{n:prev.n})}
     else if(exact.length===1){to=exact[0];o.opts=['upd','new','skip'];def=clash(to,v)?'':'upd';if(!def)say(o,'iClash',{id:to.id})}
     else if(exact.length>1){o.opts=['new','skip'];def='';say(o,'iMany',{n:exact.length})}
     else if(near.length){to=near[0];o.opts=['upd','new','skip'];def='';say(o,'iNear',{id:to.id})}
     else{o.opts=['new','skip'];def='new'}
     const ch=S.ch[o.key];o.act=o.opts.includes(ch)?ch:def;o.auto=def;
-    o.to=o.act==='new'?o.id:o.act==='upd'?to.id:prev?prev.to:exact.length===1&&o.act==='skip'?to.id:null;o.ex=o.act==='upd'?to:null;
+    o.to=o.act==='new'?o.id:o.act==='upd'?(prev?prev.to:to.id):prev?prev.to:exact.length===1&&o.act==='skip'?to.id:null;o.ex=o.act==='upd'&&!prev?to:null;
     if(!prev||o.act==='new')if(o.to||!prev)seen.set(pk,o);
     if(o.to)reg(v.name,o.to,v.g);else open.add(pk);
   }
@@ -126,10 +126,12 @@ export function plan(S){
     const k=norm(name)+g,m=missing.get(k)||missing.set(k,{name:clean(name),g,id:S.extra[k]||=newId(),n:0}).get(k);m.n++;if(fam)newFam.add(m.id);
     return S.add?{id:m.id}:{why:'iLinkNone'};
   }
-  const merged=o=>o.ex?{...o.ex,...o.set}:o.v;
+  const acc=new Map(),merged=o=>o.ex?{...o.ex,...o.set}:o.v;
   for(const o of P){
     if(o.bad||o.gq||!o.act||o.act==='skip')continue;
     for(const [f,g] of [['fa','m'],['mo','f']])if(o[f]){const y=who(o[f],g,o.to,o.v.roles?.includes('fam'),o.ref?.[f]);if(y.id)o.v[f]=y.id;else say(o,y.why,{f,x:o[f]})}
+    /* نفس شخص سطر قبله: بيكمّل اللي ناقص عنده */
+    if(o.twin&&o.act==='upd'){const b=acc.get(o.to)||{...(byId.get(o.to)||{}),...(o.twin.set||{}),id:o.to};o.ex=b}
     if(!o.ex){o.set=o.oid?{...o.v,oid:o.oid}:o.v;continue}
     o.set={};const keep=[];
     for(const f in o.v){
@@ -139,7 +141,8 @@ export function plan(S){
       else if(isEmpty(a))o.set[f]=b;else if(f==='name'?norm(a)!==norm(b):String(a)!==String(b))keep.push(f);
     }
     if(o.set.dob&&o.ex.doby)o.set.doby='';
-    if(o.oid&&o.ex.oid!==o.oid&&!o.ex.oids?.includes(o.oid))o.set.oid=o.oid;
+    if(o.oid&&o.ex.oid!==o.oid&&!o.ex.oids?.includes(o.oid)){if(o.ex.oid)o.set.oids=[...(o.ex.oids||[]),o.oid];else o.set.oid=o.oid}
+    if(o.twin)acc.set(o.to,{...o.ex,...o.set});
     if(o.mine&&o.was&&norm(o.ex.name)!==norm(o.v.name))o.set.name=o.v.name;
     if(keep.length&&!o.mine)say(o,'iKeep',{fs:keep});
   }

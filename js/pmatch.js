@@ -22,7 +22,7 @@ function run(){loadS();const k=[LS.people,LS.tree,LS.reg,LS.mort];if(!key||k.som
 const F=f=>f==='oid'?'':pick(fieldsOf('person')[f]?.n||[f,f]);
 let NM=new Map();
 const show=(f,v)=>(f==='fa'||f==='mo')&&!data.get('person',v)?esc(NM.get(v)||'?'):showField(fieldsOf('person')[f],v,'person',f);
-const gap=o=>Object.keys(o.set||{}).filter(f=>f!=='oid');
+const gap=o=>Object.keys(o.set||{}).filter(f=>f!=='oid'&&f!=='oids');
 const diff=o=>o.ex?Object.keys(o.v).filter(f=>!['roles','oid'].includes(f)&&!(f==='doby'&&o.ex.dob)&&!(f==='moN'&&o.ex.mo)&&fieldsOf('person')[f]&&o.ex[f]!==undefined&&o.ex[f]!==''&&o.ex[f]!==null&&String(o.ex[f])!==String(o.v[f])):[];
 const box=(i,h,n,note,body,open)=>n?`<details class="panel pm" ${open?'open':''}><summary><b>${i} ${h} (${n})</b></summary>${note?`<p class="mut">${note}</p>`:''}${body}</details>`:'';
 const link=(id,n)=>`<a href="${KINDS.person.home}/${esc(id)}">${esc(n)}</a>`;
