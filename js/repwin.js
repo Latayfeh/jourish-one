@@ -56,7 +56,7 @@ actions.rwPrint=()=>{const p=document.querySelector('#rep .paper');if(p)printPap
 
 /* ---- أعمدة القائمة: بس الأعمدة اللي فيها معلومات ---- */
 const NOSUM=/^(price|pE|pA|rate|share)/;
-function columns(k,R){
+export function columns(k,R){
   const K=KINDS[k],F=fieldsOf(k),C=[],txt=(l,f,o={})=>C.push({l,v:f,...o}),mon=(l,f,o={})=>C.push({l,m:f,n:1,...o});
   const sh=f=>r=>isEmpty(r[f])||(F[f].when&&!F[f].when(r))?'':showField(F[f],r[f]);
   if(k==='tx'){
@@ -64,6 +64,7 @@ function columns(k,R){
     txt(T('الشخص','Person'),r=>[r.person,r.who].filter(Boolean).map(id=>titleOf('person',data.get('person',id))).join('، '));
     txt(T('الحساب','Account'),r=>[r.from,r.to].filter(Boolean).map(id=>titleOf('acct',data.get('acct',id))).join(' ← '));
     mon(T('قبض','In'),r=>r.type==='in'||(r.type==='ppl'&&r.dir==='take')?r.amount:null,{c:'pos'});mon(T('صرف','Out'),r=>r.type==='out'||(r.type==='ppl'&&r.dir!=='take')?r.amount:null,{c:'neg'});mon(T('تحويل','Moved'),r=>r.type==='move'?r.amount:null);
+  }else if(K.xcols){for(const c of K.xcols())C.push(c)
   }else{
     if(K.dates&&F[K.dates])txt(pick(F[K.dates].n),sh(K.dates),{d:1});
     if(!['money','date'].includes(F[K.title]?.t))txt(pick(K.one),r=>titleOf(k,r),{w:1,b:1});
@@ -78,10 +79,10 @@ function columns(k,R){
   const full=C.filter(c=>R.some(r=>c.m?c.m(r):c.v(r))),A=full.filter(c=>!c.last).slice(0,9);
   return [...A,...full.filter(c=>c.last).slice(0,1)];
 }
-const sums=(R,c)=>{const M=new Map();for(const r of R){const v=c.m(r);if(v?.c)M.set(v.c,(M.get(v.c)||0)+v.n)}return [...M].sort((a,b)=>a[0].localeCompare(b[0]))};
+export const sums=(R,c)=>{const M=new Map();for(const r of R){const v=c.m(r);if(v?.c)M.set(v.c,(M.get(v.c)||0)+v.n)}return [...M].sort((a,b)=>a[0].localeCompare(b[0]))};
 const sumCell=(R,c)=>`<td class="n">${c.m&&!c.no?sums(R,c).map(([x,n])=>esc(mt({n:Math.round(n),c:x}))).join('<br>'):''}</td>`;
 const mName=ym=>new Intl.DateTimeFormat(prefs.lang==='ar'?'ar-JO-u-nu-latn':'en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(ym+'-15T00:00:00Z'));
-function groupsOf(k,R){
+export function groupsOf(k,R){
   const K=KINDS[k],F=fieldsOf(k),G=[];if(K.dates)G.push(['@m',T('الشهر','Month')],['@y',T('السنة','Year')]);
   for(const f in F){if(!['select','pick','person','acct','country','rec','coin'].includes(F[f].t))continue;const S=new Set(R.map(r=>String(r[f]??'')));if(S.size>1&&S.size<R.length)G.push([f,pick(F[f].n).replace(/\s*\(.*\)$/,'')])}
   return G;

@@ -28,6 +28,7 @@ import {closeRep} from './repwin.js';
 import {dress} from './letter.js';
 import './prices.js';
 import './cashbox.js';
+import './trips.js';
 import './myland.js';
 import {addCode,mayClose} from './lists.js';
 import {reset as closeImport} from './import.js';

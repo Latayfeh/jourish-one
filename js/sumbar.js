@@ -1,13 +1,14 @@
 /* ملخص بسهم فوق القوائم: مسكّر سطر واحد، ومفتوح أرقام ورسمة وحدة وتنبيهات.
    بياخذ نفس سطور القائمة بعد الفلتر، وكل عملة لحالها. */
-import {KINDS,today} from './kinds.js';
+import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
-import {decimals,titleOf} from './fields.js';
+import {decimals,titleOf,showField,isEmpty} from './fields.js';
 import {balances,totals,flag,here,SAVING} from './money.js';
 import {costsOf,kids} from './build.js';
 import {dueAll} from './daily.js';
+import {columns,groupsOf,sums} from './repwin.js';
 import {prefs} from './prefs.js';
-import {t} from './i18n.js';
+import {t,pick} from './i18n.js';
 import {esc,actions} from './ui.js';
 const live=k=>data.list(k).filter(r=>!r._del),cur={},mon={},last={};
 const num=(n,c)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Math.round(n/10**decimals(c))||0)+' '+c;
@@ -68,6 +69,13 @@ export const SUM={
     const s=f=>R.reduce((n,x)=>n+f(x),0);
     return {C:[],figs:[[t('dlEst'),s(e),'ILS'],[t('dlAct'),s(a),'ILS'],[t('stCount'),null,String(R.length)]],title:t('smDeal5'),bars:top(M,5).map(([p,n])=>({...person(p),n,c:'ILS'}))};
   }};
+/* أي قائمة ما إلها ملخص خاص: مجموع كل خانة مبلغ، والتوزيع حسب أول تصنيف فيها */
+function auto(k,R){if(!R.length)return null;const F=fieldsOf(k),M=columns(k,R).filter(c=>c.m&&!c.no).slice(0,3),S=M.map(m=>({m,s:sums(R,m)})),C=coins(S.flatMap(x=>x.s.map(y=>y[0]))),c=pickC(k,C),
+    gs=groupsOf(k,R).filter(g=>g[0][0]!=='@'),g=gs.find(x=>x[0]===KINDS[k].filter)||gs[0],G=new Map(),m=M[0];
+  if(g)for(const r of R){const v=isEmpty(r[g[0]])?'':String(r[g[0]]),a=m?m.m(r):null;add(G,v,m?(a?.c===c?a.n:0):1)}
+  const nm=v=>v?showField(F[g[0]],v):'—',figs=[[t('stCount'),null,String(R.length)],...S.map(x=>[x.m.l,x.s.find(y=>y[0]===c)?.[1]||0,c]).filter(x=>x[1])];
+  if(!m&&g)for(const [v,n] of top(G,3))figs.push([nm(v),null,String(n)]);
+  return {C,c,figs,title:g?g[1]:'',bars:m&&g?top(G,7).map(([v,n])=>({l:nm(v),n,c})):[]}}
 /* ---- الرسم: SVG بنسب مئوية، لأن الحماية بتمنع الستايل جوّا الصفحة ---- */
 const rtl=()=>prefs.lang==='ar';
 function bars(B,X){const mx=Math.max(...B.map(b=>Math.abs(b.n)));
@@ -79,17 +87,18 @@ function cols(k,X){const mx=Math.max(1,...X.cols.flatMap(m=>[m.o,m.i])),H=96,sel
 const fig=([l,n,c])=>`<small>${esc(l)}</small> <b dir="ltr">${esc(n===null?c:num(n,c))}</b>`;
 const isOpen=k=>localStorage.getItem('j1.sum.'+k)==='1';
 function inner(k){
-  const {R,f}=last[k],X=SUM[k](R,f);if(!X)return '';const op=isOpen(k),W=(X.warn||[]).filter(Boolean),others=X.C.length-1;
-  const a=`<button type="button" class="smh" data-act="smT" data-v="${k}" aria-expanded="${op}"><span class="smt">📊 ${t('smTitle')}${X.tag?` <small>${esc(X.tag)}</small>`:''}</span>${op?'':`<span class="smf">${X.figs.slice(0,3).map(x=>`<span>${fig(x)}</span>`).join('')}${others>0?`<small>${t('smMore',{n:others})}</small>`:''}${W.length?`<span title="${esc(W[0][0])}">⚠ ${W.length}</span>`:''}</span>`}<b class="chev" aria-hidden="true"></b></button>`;
+  const {R,f,own}=last[k],X=SUM[k]?SUM[k](R,f):own?null:auto(k,R);if(!X)return '';const big=!own,more=X.cols||X.bars?.length||X.note||(X.warn||[]).some(Boolean)||X.C.length>1,op=isOpen(k)&&!!more,W=(X.warn||[]).filter(Boolean),others=X.C.length-1;
+  const kp=big?`<div class="k kpis">${X.figs.slice(0,5).map(([l,n,c],i)=>`<div class="${i?'':'main'}"><small>${esc(l)}</small><b dir="ltr">${esc(n===null?c:num(n,c))}</b></div>`).join('')}</div>`:'';if(!more)return kp;
+  const a=kp+`<button type="button" class="smh" data-act="smT" data-v="${k}" aria-expanded="${op}"><span class="smt">📊 ${t('smTitle')}${X.tag?` <small>${esc(X.tag)}</small>`:''}</span>${op?'':`<span class="smf">${big?'':X.figs.slice(0,3).map(x=>`<span>${fig(x)}</span>`).join('')}${others>0?`<small>${t('smMore',{n:others})}</small>`:''}${W.length?`<span title="${esc(W[0][0])}">⚠ ${W.length}</span>`:''}</span>`}<b class="chev" aria-hidden="true"></b></button>`;
   if(!op)return a;
   return a+`<div class="smb2">${others>0?`<div class="seg smc" role="group" aria-label="${esc(t('rpCoin'))}">${X.C.map(c=>`<button type="button" data-act="smC" data-v="${k}:${esc(c)}" aria-pressed="${c===X.c}">${esc(c)}</button>`).join('')}</div>`:''}
-   <div class="smk">${X.figs.map(x=>`<div>${fig(x)}</div>`).join('')}</div>
+   ${big&&X.figs.length<6?'':`<div class="smk">${X.figs.map(x=>`<div>${fig(x)}</div>`).join('')}</div>`}
    ${X.cols||X.bars?.length?`<h3>${esc(X.title)}</h3>${X.cols?cols(k,X):bars(X.bars,X)}`:''}
-   ${X.sign&&X.bars.some(b=>b.n<0)?`<p class="smsel">${k==='person'?`<span><i class="k1"></i>${t('smMe')}</span> <span><i class="k2"></i>${t('smThem')}</span>`:k==='vbill'?`<span><i class="k2"></i>${t('vbLeft')}</span> <span><i class="k1"></i>${t('smPlus')}</span>`:`<span><i class="k1"></i>${t('smPos')}</span> <span><i class="k2"></i>${t('smMinus')}</span>`}</p>`:''}
+   ${X.sign&&X.bars?.some(b=>b.n<0)?`<p class="smsel">${k==='person'?`<span><i class="k1"></i>${t('smMe')}</span> <span><i class="k2"></i>${t('smThem')}</span>`:k==='vbill'?`<span><i class="k2"></i>${t('vbLeft')}</span> <span><i class="k1"></i>${t('smPlus')}</span>`:`<span><i class="k1"></i>${t('smPos')}</span> <span><i class="k2"></i>${t('smMinus')}</span>`}</p>`:''}
    ${W.map(([x,h])=>`<p class="info warnbox">⚠ ${h?`<a href="${h}">${esc(x)}</a>`:esc(x)}</p>`).join('')}${X.note?`<p class="mut">${esc(X.note)}</p>`:''}</div>`;
 }
 /* R = سطور القائمة، f = في فلتر شغّال */
-export function sumBox(k,R,f,arc){if(!SUM[k]||arc)return '';last[k]={R,f};let h='';try{h=inner(k)}catch(e){console.error('summary',k,e)}return `<section class="panel smb np" id="sm" ${h?'':'hidden'}>${h}</section>`}
+export function sumBox(k,R,f,arc,own=last[k]?.own){if(arc)return '';last[k]={R,f,own:!!own};let h='';try{h=inner(k)}catch(e){console.error('summary',k,e)}return `<section class="panel smb np ${own?'':'big'}" id="sm" ${h?'':'hidden'}>${h}</section>`}
 const again=(k,sel)=>{const e=document.querySelector('#sm');if(!e||!last[k])return;e.innerHTML=inner(k);if(sel)e.querySelector(sel)?.focus({preventScroll:true})};
 actions.smT=k=>{localStorage.setItem('j1.sum.'+k,isOpen(k)?'0':'1');again(k,'.smh')};
 actions.smC=v=>{const [k,c]=v.split(':');cur[k]=c;again(k,`[data-v="${v}"]`)};
