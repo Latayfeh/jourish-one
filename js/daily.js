@@ -4,15 +4,19 @@ import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc,actions,toast,ask} from './ui.js';
+import {ck,selBar} from './sel.js';
 import {effect,balances,totals,personBal,SAVING} from './money.js';
 import {newId} from './crypto.js';
 import {me} from './vault.js';
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),m=v=>moneyText(v)+' '+v.c,an=id=>{const a=data.get('acct',id);return a?(KINDS.acct.name?.(a)||a.name):'—'};
 const tbl=(H,rows)=>`<div class="tw"><table class="stmt"><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${H.length}" class="mut">${t('rpNone')}</td></tr>`}</tbody></table></div>`;
-const add=`<a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('dyAdd')}</a>`;
+const add=()=>`<a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('dyAdd')}</a>`;
+/* نفس مربعات القوائم للصفحات الخاصة */
+const nL=()=>t('kCnt');
+const kbox=L=>`<div class="kpis k">${L.map(([l,v,c],i)=>`<div class="${i?'':'main'}"><small>${esc(l)}</small><b class="${c||''}">${esc(String(v))}</b></div>`).join('')}</div>`,sumC=(L,f)=>{const M=new Map();for(const x of L){const v=f(x);if(v?.c)M.set(v.c,(M.get(v.c)||0)+v.n)}return [...M]};
 export function transfersBody(){
   const L=live('tx').filter(x=>x.type==='move'&&x.amount).sort((a,b)=>b.date.localeCompare(a.date));
-  return `<section class="panel"><p class="mut">${t('dyMoveNote')}</p><p>${add}</p>${tbl([t('rpDate'),t('dyFrom'),t('dyTo'),t('rpAmt'),t('dyGot'),t('rpMemo')],L.map(x=>`<tr><td><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a></td><td>${esc(an(x.from))}</td><td>${esc(an(x.to))}</td><td class="num" dir="ltr">${esc(m(x.amount))}</td><td class="num" dir="ltr">${x.got?esc(m(x.got)):''}</td><td><small>${esc(x.memo||'')}</small></td></tr>`))}</section>`;
+  return kbox([[nL(),L.length],...sumC(L,x=>x.amount).slice(0,5).map(([c,n])=>[t('rwTot')+' '+c,m({n,c})])])+`<div class="lcard np">${add()}<span class="mut">${t('dyMoveNote')}</span></div>${selBar('tx',L.map(x=>x.id))}<section>${tbl(['',t('rpDate'),t('dyFrom'),t('dyTo'),t('rpAmt'),t('dyGot'),t('rpMemo')],L.map(x=>`<tr><td class="np">${ck('tx',x.id)}</td><td><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a></td><td>${esc(an(x.from))}</td><td>${esc(an(x.to))}</td><td class="num" dir="ltr">${esc(m(x.amount))}</td><td class="num" dir="ltr">${x.got?esc(m(x.got)):''}</td><td><small>${esc(x.memo||'')}</small></td></tr>`))}</section>`;
 }
 /* المتكررة: كل شهر بيوم معيّن، من شهر لشهر. المستحق وما انسجّل بيطلع بالرئيسية وبالقائمة */
 const ym=d=>d.slice(0,7),months=(a,b)=>{const o=[];let [y,mo]=a.split('-').map(Number);const [Y,M]=b.split('-').map(Number);while(y<Y||(y===Y&&mo<=M)){o.push(`${y}-${String(mo).padStart(2,'0')}`);if(++mo>12){mo=1;y++}}return o};
@@ -48,12 +52,13 @@ export function homeSum(){
 /* الأرشيف: كل المؤرشف من كل الأقسام */
 export function archiveBody(){
   const G=Object.keys(KINDS).filter(k=>KINDS[k].home&&KINDS[k].g==='main').map(k=>[k,data.list(k).filter(r=>r._arc&&!r._del)]).filter(x=>x[1].length);
-  return `<p class="info">${t('arcAll')}</p>`+(G.length?G.map(([k,L])=>`<section class="panel"><h3>${KINDS[k].icon} ${esc(pick(KINDS[k].one))} <span class="badge">${L.length}</span></h3><table class="stmt"><tbody>${L.map(r=>`<tr><td><a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a></td><td>${esc(r.date?dateText(r.date):'')}</td></tr>`).join('')}</tbody></table></section>`).join(''):`<p class="none">${t('noneArc')}</p>`);
+  return (G.length?kbox([[t('arcAll'),G.reduce((n,g)=>n+g[1].length,0)],...G.slice(0,7).map(([k,L])=>[KINDS[k].icon+' '+pick(KINDS[k].one),L.length])]):`<p class="info">${t('arcAll')}</p>`)+(G.length?G.map(([k,L])=>`<section class="panel"><h3>${KINDS[k].icon} ${esc(pick(KINDS[k].one))} <span class="badge">${L.length}</span></h3><table class="stmt"><tbody>${L.map(r=>`<tr><td><a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a></td><td>${esc(r.date?dateText(r.date):'')}</td></tr>`).join('')}</tbody></table></section>`).join(''):`<p class="none">${t('noneArc')}</p>`);
 }
 /* كشوف الجهات: كل جهة/مورد/معلم ورصيده */
 export function partiesBody(){
   const L=live('person').filter(p=>(p.roles||[]).some(r=>/party|supp|worker|vend|teach|cont/.test(r))||personBal(p.id).length).map(p=>[p,personBal(p.id)]).sort((a,b)=>titleOf('person',a[0]).localeCompare(titleOf('person',b[0]),'ar'));
-  return `<p class="info">${t('ptyHint')}</p>`+(L.length?`<div class="tw"><table class="stmt"><tbody>${L.map(([p,B])=>`<tr><td><a href="${KINDS.person.home}/${esc(p.id)}">${esc(titleOf('person',p))}</a></td><td class="num">${B.map(([c,n])=>`<span class="${n>0?'pos':n<0?'neg':''}">${esc(moneyText({n,c}))} ${c}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`);
+  const S=s=>sumC(L.flatMap(x=>x[1]).filter(([,n])=>n*s>0),([c,n])=>({c,n:Math.abs(n)}));
+  return `<p class="info">${t('ptyHint')}</p>`+(L.length?kbox([[nL(),L.length],...S(1).map(([c,n])=>[t('kLak')+' '+c,m({n,c}),'pos']),...S(-1).map(([c,n])=>[t('kAlek')+' '+c,m({n,c}),'neg'])]):'')+(L.length?`<div class="tw"><table class="stmt"><tbody>${L.map(([p,B])=>`<tr><td><a href="${KINDS.person.home}/${esc(p.id)}">${esc(titleOf('person',p))}</a></td><td class="num">${B.map(([c,n])=>`<span class="${n>0?'pos':n<0?'neg':''}">${esc(moneyText({n,c}))} ${c}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`);
 }
 /* اليومية المؤقتة: ترحيل القيد لحركة */
 const jdMake=r=>r.dir==='in'?{type:'in',to:r.acct}:{type:'out',from:r.acct};

@@ -72,7 +72,7 @@ export function columns(k,R){
     else{
       const skip=new Set([K.title,K.dates]),L=[...(K.cols||[]),...Object.keys(F)].filter((f,i,A)=>F[f]&&A.indexOf(f)===i&&!skip.has(f));
       for(const f of L){const x=F[f],l=pick(x.n).replace(/\s*\(.*\)$/,'');if(['files','time'].includes(x.t)||f==='json'||f==='at')continue;
-        if(x.t==='money')mon(l,r=>r[f]?.c&&(!x.when||x.when(r))?r[f]:null,{no:NOSUM.test(f)});else txt(l,sh(f),{w:x.t==='long',last:x.t==='long',n:['int','number'].includes(x.t)})}
+        if(x.t==='money')mon(l,r=>r[f]?.c&&(!x.when||x.when(r))?r[f]:null,{no:NOSUM.test(f)});else txt(l,sh(f),{f,w:x.t==='long',last:x.t==='long',n:['int','number'].includes(x.t)})}
       if(K.badge&&!['doc','car','trip','note'].includes(k))txt(T('الخلاصة','Summary'),r=>K.badge(r),{n:1});
     }
   }

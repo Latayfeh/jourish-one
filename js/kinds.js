@@ -70,7 +70,7 @@ export const KINDS={
       bio:{t:'long',n:['نبذة للعائلة','Short biography'],ar:1,wide:1,when:v=>v.roles?.includes('fam')},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['مرفقات','Attachments'],wide:1}}}]},
-  marriage:{g:'main',home:'#/people/marriages',icon:'💍',one:['زواج','Marriage'],pair:['h','w'],title:'h',sort:'date',filter:'st',sections:[
+  marriage:{stc:{f:'st',cur:'ok',div:'red',dead:'blk'},g:'main',home:'#/people/marriages',icon:'💍',one:['زواج','Marriage'],pair:['h','w'],title:'h',sort:'date',filter:'st',sections:[
     {icon:'💍',n:['الزواج','Marriage'],f:{
       h:{t:'person',g:'m',n:['الزوج','Husband'],req:1},
       w:{t:'person',g:'f',n:['الزوجة','Wife'],req:1},

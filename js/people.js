@@ -1,6 +1,6 @@
 /* الأشخاص: الروابط العائلية، والصورة، وبطاقة الشخص. كل شخص سجل واحد، والأب والأم والزوج روابط. */
 import * as data from './data.js';
-import {titleOf,dateText,labelOf} from './fields.js';
+import {titleOf,dateText,labelOf,stBox} from './fields.js';
 import {today,KINDS} from './kinds.js';
 import {t} from './i18n.js';
 import {esc} from './ui.js';
@@ -53,9 +53,10 @@ export async function after(kind,id,vals,isNew){
   if(isDead(r)&&(vals.roles||vals.dod))for(const m of marriages(id).filter(m=>m.st==='cur')){await data.save('marriage',m.id,{st:'dead',...(r.dod?{end:r.dod}:{})});await status(m.h===id?m.w:m.h);say='marEnded'}
   return {say,go:vals.mar==='m'&&r.g&&!marriages(id).length?marryLink(r):''};
 }
+KINDS.marriage.top=r=>`<div class="prss duob">${[r.h,r.w].map(P).filter(Boolean).map(x=>person(x,t(x.id===r.h?'hus':'wif'))).join('')}</div>`;
 const marryLink=r=>`#/people/marriages/new/${r.g==='f'?'w':'h'}:${r.id}`;
 const childLink=r=>{const me=r.g==='f'?'mo':'fa',C=marriages(r.id).filter(m=>m.st==='cur'),o=C.length===1&&(C[0].h===r.id?C[0].w:C[0].h);return `${HOME}/new/${me}:${r.id}${o?`,${me==='fa'?'mo':'fa'}:${o}`:''}`};
-const person=(r,sub='',href)=>`<a class="prs ${isDead(r)?'gone':''}" href="${href||HOME+'/'+esc(r.id)}">${face(r)}<span class="tx"><b>${esc(titleOf('person',r))}${isDead(r)?' 🕊':''}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></a>`;
+const person=(r,sub='',href,tag='')=>`<a class="prs ${isDead(r)?'gone':''}" href="${href||HOME+'/'+esc(r.id)}">${face(r)}<span class="tx"><b>${esc(titleOf('person',r))}${isDead(r)?' 🕊':''}</b>${tag}${sub?`<small>${esc(sub)}</small>`:''}</span></a>`;
 /* stmt.js بيعبّي هاد (رصيد الشخص بأول البطاقة)، عشان ما نستورده من هون */
 export const HOOK={};
 /* رأس البطاقة */
@@ -71,7 +72,7 @@ export function family(r){
   const box=(n,L)=>L.length?`<div class="rel"><h3>${t(n)}${L.length>1?` <small>${L.length}</small>`:''}</h3><div class="prss">${L.join('')}</div></div>`:'';
   const miss=[];if(!r.g&&!r.org)miss.push('mG');if(fam){if(!r.dob&&!r.doby)miss.push('mDob');if(!r.fa)miss.push('mFa');if(!r.mo)miss.push('mMo')}if(r.mar==='m'&&!M.length)miss.push('mSpouse');if(isDead(r)&&!r.dod)miss.push('mDod');
   const N=data.list('note').filter(n=>n.person===r.id&&!n._arc).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  return `${miss.length?`<p class="info np">${t('missing')}: ${miss.map(k=>t(k)).join(t('comma'))}</p>`:''}<section class="panel"><h2>👪 ${t('family')}</h2>${box('parents',[fa,mo].filter(Boolean).map(x=>person(x,t(x===fa?'father':'mother'))))}${box('spouses',M.map(m=>{const o=P(m.h===r.id?m.w:m.h);return person(o,[labelOf({t:'select',k:'marriage',f:'st'},m.st),m.date&&dateText(m.date)].filter(Boolean).join(' · '),`#/people/marriages/${esc(m.id)}`)}))}${box('children',K.map(x=>person(x,ageText(x))))}${box('sibs',B.map(x=>person(x,ageText(x))))}${fa||mo||M.length||K.length?'':`<p class="mut np">${t('noFamily')}</p>`}
+  return `${miss.length?`<p class="info np">${t('missing')}: ${miss.map(k=>t(k)).join(t('comma'))}</p>`:''}<section class="panel"><h2>👪 ${t('family')}</h2>${box('parents',[fa,mo].filter(Boolean).map(x=>person(x,t(x===fa?'father':'mother'))))}${box('spouses',M.map(m=>{const o=P(m.h===r.id?m.w:m.h);return person(o,[m.date&&dateText(m.date),m.st!=='cur'&&m.end&&dateText(m.end)].filter(Boolean).join(' ← '),`#/people/marriages/${esc(m.id)}`,stBox('marriage',m))}))}${box('children',K.map(x=>person(x,ageText(x))))}${box('sibs',B.map(x=>person(x,ageText(x))))}${fa||mo||M.length||K.length?'':`<p class="mut np">${t('noFamily')}</p>`}
    <div class="row start np"><a class="btn" href="${childLink(r)}">＋ ${t('addChild')}</a>${r.g?`<a class="btn" href="${marryLink(r)}">💍 ${t('addMarriage')}</a>`:''}<a class="btn" href="#/daily/notes/new/person:${id}">📝 ${t('addNote')}</a></div></section>
    ${N.length?`<section class="panel"><h2>📝 ${t('hisNotes')}</h2><ul class="links">${N.slice(0,10).map(n=>`<li><a href="#/daily/notes/${esc(n.id)}">${esc(n.title)}</a> <small class="mut">${dateText(n.date)}</small></li>`).join('')}</ul></section>`:''}`;
 }

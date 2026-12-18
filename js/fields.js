@@ -55,6 +55,8 @@ export function options(f,q=''){
   const hit=L.filter(o=>!w||norm(o.l+' '+(o.d||'')+' '+o.s).includes(w));
   return w?hit.sort((a,b)=>norm(b.l).startsWith(w)-norm(a.l).startsWith(w)):hit;
 }
+/* مربع ملوّن لحالة السجل (stc بتعريف النوع): أسود للوفاة، أحمر للطلاق */
+export const stBox=(k,r)=>{const s=KINDS[k].stc,v=s&&r[s.f];return v?`<span class="stx ${s[v]||''}">${esc(labelOf({t:'select',k,f:s.f},v))}</span>`:''};
 export const labelOf=(f,v)=>!v?'':f.t==='country'?dn('region',v):f.t==='coin'?v:f.t==='person'?titleOf('person',data.get('person',v)):f.t==='acct'?titleOf('acct',data.get('acct',v)):f.t==='rec'?titleOf(f.of,data.get(f.of,v)):f.t==='flags'?(fieldsOf('person').roles.o.filter(o=>v.includes(o[0])).map(o=>pick(o[1])).join(t('comma'))):f.t==='select'?pick(fieldsOf(f.k)[f.f].o.find(o=>o[0]===v)?.[1]||['?','?']):itemName(item(v));
 export const canAdd=f=>f.t==='pick'||f.t==='tags'||f.t==='person';
 export async function addItem(list,name,id){const x=west(name).trim().replace(/\s+/g,' ');await data.save('list',id,{list,[/[\u0600-\u06FF]/.test(x)?'ar':'en']:x});return id}

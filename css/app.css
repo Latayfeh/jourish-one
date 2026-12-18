@@ -770,3 +770,45 @@ dialog.memo{width:min(640px,96vw)}.memo form{padding-top:12px!important}.memo te
 @media(max-width:700px){.lcard{padding:8px;gap:8px}.lcard .range{flex:1 1 100%;margin:0}.lcard .range input{max-width:none}.lcard .chipsf{flex:1 1 100%}}
 @media(min-width:701px){main{padding-top:6px}.crumb{margin-top:0;font-size:.85rem}.crumb a{min-height:26px}.banner{padding:9px 16px;margin:2px 0 10px;border-radius:14px}.banner .ic{width:42px;height:42px;font-size:1.4rem;border-radius:12px}.banner h1{font-size:1.25rem}.gtabs{margin-bottom:10px}.hintb{margin-block:0 10px!important;padding-block:5px!important}.kpis.k>div{padding-block:9px}.lbar{margin-bottom:6px}.lbar .btn,.vsw button{min-height:36px;padding:4px 10px}}
 #main .ltab{font-size:.9rem}#main .ltab :is(td,th){padding:6px 7px}#main .ltab .ra{padding-inline:2px}.ltab .ra .ib{min-width:30px;min-height:32px;padding:0 3px}.ltab td[dir=ltr]{text-align:end}
+
+/* حالة الزواج بمربع ملوّن */
+.stx{display:inline-block;border-radius:7px;padding:2px 10px;font-size:.82rem;font-weight:700;white-space:nowrap;width:max-content;background:#1f7a4d;color:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}.stx.red{background:#c0262d}.stx.blk{background:#111;box-shadow:0 0 0 1px #ffffff40}.prs .stx{margin:2px 0}
+/* الشاشات المنقولة بنفس قالب القوائم: بلا إطار زيادة، مربعات، شريط أدوات، جدول */
+#main .lgx{background:none;padding:0;margin:0;font-size:1rem;--bg:var(--field,#faf8f5)}
+#main .lgx .sumbox{background:none;border:0;padding:0;margin:0 0 12px;gap:8px}
+#main .lgx :is(.sgrid,.kpis,.hkpi,.mtks){display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 10px}
+#main .lgx :is(.sgrid>div,.kpis>.kpi,.hkpi>div,.mtk,.shkpi button){background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--pri);border-radius:14px;padding:9px 12px;gap:2px;grid-column:auto;text-align:start}
+#main .lgx :is(.sgrid,.kpis,.hkpi,.mtks,.shkpi) :is(small,span){color:var(--mut);font-size:.8rem;opacity:1}
+#main .lgx :is(.sgrid b,.kpis b,.hkpi b,.mtks b,.shkpi b){font-family:inherit;font-size:1.15rem;font-weight:700;text-align:start}
+#main .lgx :is(.sgrid>.smain,.kpis>.kpi:first-child,.hkpi>div:first-child,.mtks>.mtk:first-child,.shkpi .m){background:var(--grad);color:#fff;border-color:transparent}
+#main .lgx :is(.sgrid>.smain,.kpis>.kpi:first-child,.hkpi>div:first-child,.mtks>.mtk:first-child,.shkpi .m) :is(small,span,b){color:#fff}
+#main .lgx .mthd{background:none;color:var(--ink);padding:0;margin:0}#main .lgx .mthd .mtt{margin:0 2px 8px}
+#main .lgx :is(.tool,.mtbar){background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px;gap:8px}
+#main .lgx .panel .tool{background:none;border:0;padding:0}
+#main .lgx .panel{border-radius:14px;padding:14px 16px;margin:0 0 12px}
+#main .lgx .btn{border-radius:10px;min-height:40px;padding:5px 14px;font-size:.95rem}#main .lgx .btn.sm{min-height:36px;padding:4px 10px;font-size:.88rem}
+#main .lgx :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select){min-height:40px;border-radius:10px}
+#main .lgx :is(.htabs,.hvbar,.tabs){gap:6px;margin:0 0 10px}
+#main .lgx :is(.htabs button,.tabs .tab,.tabs button,.mtseg button){border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px;min-height:38px;font-size:.92rem}
+#main .lgx :is(.htabs button.on,.tabs .on,.mtseg button.on,.hvseg button.on){background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:none}
+#main .lgx .tw{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0;margin:0 0 12px}#main .lgx .tw table{border:0}
+#main .lgx .tw th{background:color-mix(in srgb,var(--pri) 9%,var(--card));color:var(--ink);font-weight:700;font-size:.85rem;padding:8px 10px;border-bottom:2px solid color-mix(in srgb,var(--pri) 45%,transparent)}
+#main .lgx .tw td{padding:7px 10px;font-size:.9rem;vertical-align:middle}#main .lgx .tw tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--pri) 3%,transparent)}#main .lgx .tw tbody tr:hover td{background:color-mix(in srgb,var(--pri) 8%,transparent)}
+#main .lgx .mmhd{border-radius:14px;padding:9px 16px;margin:0 0 10px}#main .lgx .mmhd b{font-size:1.1rem}
+#main .lgx .shkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 8px}#main .lgx .shtop{background:var(--bg0,none);position:static}
+@media(max-width:700px){#main .lgx :is(.sgrid,.kpis,.hkpi,.mtks,.shkpi){grid-template-columns:repeat(2,minmax(0,1fr))}#main .lgx :is(.sgrid>.smain,.kpis>.kpi:first-child){grid-column:1/-1}#main .lgx .tool{padding:8px}}
+
+/* تعليم السطور */
+.sck{width:19px;height:19px;min-height:0!important;margin:0;accent-color:var(--pri);cursor:pointer;flex:none}.selb{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px;padding:5px 12px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.scka{display:inline-flex;gap:8px;align-items:center;cursor:pointer;min-height:34px;font-weight:600}.selb .btn{min-height:34px;padding:3px 10px}.selb .sdel{background:#c0262d;border-color:#c0262d;color:#fff}
+.recs .ra{align-items:center}.recs .ra .sck{margin-inline:6px}.rcw{position:relative}.rcw>.sck{position:absolute;top:10px;inset-inline-start:10px;z-index:1}tr:has(.sck:checked) td,.recs li:has(.sck:checked),.rcw:has(>.sck:checked) .rcd{background:color-mix(in srgb,var(--pri) 13%,var(--card))!important}
+/* صورة الزوجين جنب بعض */
+.duo{display:inline-flex;flex:none;align-items:center}.duo>:nth-child(2){margin-inline-start:-10px;box-shadow:0 0 0 2px var(--card)}.ltab .duo>*{width:40px;height:40px}.duob .prs>:first-child{width:72px;height:72px;font-size:1.8rem}
+#main .lgx :is(.sgrid b,.kpis b,.hkpi b,.mtks b,.shkpi b){text-align:right}#main .lgx .mtks{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+#main #lgroot #lgpage{padding-inline:0!important}
+#main .lgx .btn.sec{border:1px solid var(--line);background:var(--card);color:var(--ink)}#main .lgx .btn.sec:hover{border-color:var(--pri)}
+#main .lgx .wlst>div{border-top:3px solid var(--pri);border-radius:14px;padding:9px 12px}
+@media(min-width:701px){#main .smb.big .kpis>:only-child{max-width:300px}}
+/* ليل ونهار الشاشات المنقولة حسب زر الموقع، مش حسب الويندوز */
+@media(prefers-color-scheme:dark){.lgx.lgx :not(.paper):not(.paper *){--bg:inherit;--card:inherit;--sunk:inherit;--ink:inherit;--mut:inherit;--line:inherit;--pri:inherit;--pri-h:inherit;--pri2:inherit;--pri-ink:inherit;--rose:inherit;--red:inherit;--neg:inherit;--pos:inherit;--amb:inherit;--blue:inherit;--warn-bg:inherit;--warn-line:inherit;--bad-bg:inherit;--bad-line:inherit;--ok-bg:inherit;--ok-line:inherit;--shadow:inherit;color-scheme:inherit}}
+@media screen{:root[data-theme=dark] .lgx.lgx{--card:#221e20;--sunk:#2c2729;--ink:#f1ecee;--mut:#b5abaf;--line:#3d3639;--pri2:#26304a;--pri-ink:#fff;--rose:#c98c8c;--red:#ef8577;--neg:#ef8577;--pos:#5cc48e;--amb:#e3ae55;--blue:#7fa6e6;--warn-bg:#3a3016;--warn-line:#5c4b1f;--bad-bg:#3d1f1c;--bad-line:#5e2f29;--ok-bg:#183326;--ok-line:#265039;color-scheme:dark!important}
+:root[data-theme=dark] #main[data-g] .lgx{--bg:#1b1719;--pri:#8fabee;--pri-h:#a9bff3;--pri2:#26304a}:root[data-theme=dark] #main[data-g] .lgx :is(.btn:not(.sec):not(.red),.tabs .on,.htabs .on,.hvseg .on,.mtseg .on,.sch.on){--pri:#2f4f9e}:root[data-theme=dark] .lgx .btn.red{color:#ef8577}}
