@@ -1,5 +1,5 @@
 /* مولَّد تلقائياً من الموقع القديم (Tools/legacy/build.py) — لا تعدّل هون، عدّل بالأداة */
-import {S,ST,A,R,UI,render,save,go,hidSet,pinOK,dbxGetBin,dbxPutBin,dbxDel,kdf,aesEnc,aesDec,b64,lsGet,lsSet,LGPASS,LGRUN,LGD,LGV,LGFN,FILE,MODE,DBX,DBX_APP_KEY,apiArg,dbxKey,dbxToken} from './lg_shim.js';
+import {S,ST,A,R,UI,render,save,go,hidSet,pinOK,dbxGetBin,dbxPutBin,dbxDel,kdf,aesEnc,aesDec,b64,lsGet,lsSet,LGPASS,LGCSS,LGRUN,LGD,LGV,LGFN,FILE,MODE,DBX,DBX_APP_KEY,apiArg,dbxKey,dbxToken} from './lg_shim.js';
 import {SSPAYS,SSPAY,SSPARTY,SSPTAB} from './lgss.js';
 let page='heritage',DEK='lg',dirty=false,saveT=0,idleT=0;
 const $=(s,e=document)=>e.querySelector(s);
@@ -233,13 +233,13 @@ A.repPrint=()=>{const pp=$('#paper');if(!pp)return;const b=document.body,ot=docu
   try{window.print()}catch(e){off();return A.repShare()}
   setTimeout(()=>{if(!began){off();toast('جهازك ما فتح شاشة الطباعة. استعمل «📤 مشاركة / حفظ»',null,1)}},2500)};
 A.repShare=async()=>{const pp=$('#paper');if(!pp)return;const c=pp.cloneNode(true);
-  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(pp.dataset.title||'تقرير')+'</title><style>'+css+'\nbody{display:block;background:#fff;margin:0;padding:10px;height:auto;overflow:auto}.paper{max-width:900px;margin:auto;overflow:visible}</style></head><body>'+c.outerHTML+'</body></html>';
+  const css=LGCSS();
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(pp.dataset.title||'تقرير')+'</title><style>'+css+'\nbody{display:block;background:#fff;margin:0;padding:10px;height:auto;overflow:auto}.paper{max-width:900px;margin:auto;overflow:visible}</style></head><body class="lgx">'+c.outerHTML+'</body></html>';
   await saveFile(new Blob([html],{type:'text/html'}),(pp.dataset.title||'تقرير')+'_'+today()+'.html')};
 A.repCsv=()=>{
   const pp=$('#paper');if(!pp)return;const q=v=>'"'+String(v??'').replace(/"/g,'""').trim()+'"';const out=[];
   const nv=v=>{v=String(v).trim();return /^-?[\d,]+(\.\d+)?(\s*(₪|%|[A-Z]{3}|د\.أ))?$/.test(v)?v.replace(/[^\d.-]/g,''):q(v)};
-  out.push(q(pp.querySelector('.hd h1').textContent));
+  out.push(q((pp.querySelector('.lht')||pp.querySelector('.hd h1')).textContent));
   pp.querySelectorAll('.hd>div:first-child>div').forEach(d=>out.push(q(d.textContent)));out.push('');
   pp.querySelectorAll('.k').forEach(k=>{k.querySelectorAll(':scope>div').forEach(d=>out.push(q(d.querySelector('small').textContent)+','+nv(d.querySelector('b').textContent)));out.push('')});
   [...pp.querySelectorAll('h2,h3,table')].forEach(el=>{if(el.tagName==='H2'||el.tagName==='H3')out.push(q(el.textContent));if(el.tagName==='TABLE'){el.querySelectorAll('tr').forEach(tr=>out.push([...tr.children].map(c=>nv(c.textContent)).join(',')));out.push('')}});
@@ -2605,8 +2605,8 @@ function sigFoot(){const s=SG_();if(!s.on)return '';
    ${s.two?`<div class="sgme"><div class="sgln"></div><b>الطرف الثاني</b><small>الاسم والتوقيع</small></div>`:''}<div class="sgref">رقم مرجعي: ${repRef()}</div></div>`}
 {const o=repWin;repWin=function(){const r=o.apply(this,arguments);try{const pp=$('#paper');if(pp)pp.insertAdjacentHTML('beforeend',sigFoot());
   const t=document.querySelector('#lgmodal .reptool .x');if(t)t.insertAdjacentHTML('beforebegin',`<button class="btn sec" type="button" data-lg-click="479">🟢 واتساب</button><button class="btn sec" type="button" data-lg-click="480">✉️ إيميل</button>`)}catch(e){}return r}}
-function repFile(){const pp=$('#paper');if(!pp)return null;const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n'),t=pp.dataset.title||'تقرير';
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t)+'</title><style>'+css+'\nbody{display:block;background:#fff;margin:0;padding:10px;height:auto;overflow:auto}.paper{max-width:900px;margin:auto;overflow:visible}</style></head><body>'+pp.cloneNode(true).outerHTML+'</body></html>';
+function repFile(){const pp=$('#paper');if(!pp)return null;const css=LGCSS(),t=pp.dataset.title||'تقرير';
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t)+'</title><style>'+css+'\nbody{display:block;background:#fff;margin:0;padding:10px;height:auto;overflow:auto}.paper{max-width:900px;margin:auto;overflow:visible}</style></head><body class="lgx">'+pp.cloneNode(true).outerHTML+'</body></html>';
   return {t,f:new File([html],t.replace(/[\\/:*?"<>|]/g,'-')+'_'+today()+'.html',{type:'text/html'})}}
 async function repSend(kind){const x=repFile();if(!x)return;
   try{if(navigator.canShare&&navigator.canShare({files:[x.f]})){await navigator.share({files:[x.f],title:x.t});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -2617,10 +2617,10 @@ async function rpToDataURL(src){try{if(/^data:/.test(src))return src;const r=awa
 async function repCanvas(scale){const pp=$('#paper');if(!pp)return null;scale=scale||2;const W=Math.max(700,Math.min(1000,pp.scrollWidth||pp.offsetWidth||800));
   const cl=pp.cloneNode(true);cl.querySelectorAll('button,.noprint,script').forEach(e=>e.remove());cl.style.cssText+=';width:'+W+'px;max-width:none;margin:0;background:#fff;color:#111;box-shadow:none';
   for(const im of cl.querySelectorAll('img')){const s=im.getAttribute('src');if(s)im.setAttribute('src',await rpToDataURL(s))}
-  const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:'+W+'px';host.appendChild(cl);document.body.appendChild(host);const H=Math.ceil(cl.scrollHeight)+4;host.remove();
-  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n').replace(/@font-face\s*{[^}]*}/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const host=document.createElement('div');host.className='lgx';host.style.cssText='position:fixed;left:-99999px;top:0;width:'+W+'px';host.appendChild(cl);document.body.appendChild(host);const H=Math.ceil(cl.scrollHeight)+4;host.remove();
+  const css=LGCSS().replace(/@font-face\s*{[^}]*}/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const xh=new XMLSerializer().serializeToString(cl);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" lang="ar" data-lgs="width:${W}px;background:#fff;color:#111;font-family:Tahoma,Arial,sans-serif"><style>${css}</style>${xh}</div></foreignObject></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" lang="ar" class="lgx" style="width:${W}px;background:#fff;color:#111;font-family:Tahoma,Arial,sans-serif"><style>${css}</style>${xh}</div></foreignObject></svg>`;
   const img=new Image();img.decoding='sync';await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
   const c=document.createElement('canvas');c.width=W*scale;c.height=H*scale;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(scale,scale);g.drawImage(img,0,0);
   c.toDataURL('image/png');/* بيرمي خطأ إذا المتصفح منع */return c}

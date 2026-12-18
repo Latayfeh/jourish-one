@@ -43,6 +43,9 @@ export const go=p=>{if(GO[p]){if(location.hash===GO[p])render();else location.ha
 export async function dbxPutBin(path,bytes){const nm=String(path).split('/').pop(),r=await data.addFile('lgcy',new File([bytes],nm));S.lgf[path]=r;save();return {path_display:path}}
 export async function dbxGetBin(path){const r=S.lgf?.[path];if(!r){toast?.('الملف نفسه لسا ما انجاب من القديم. بدّه ملف المرفقات (j1a).',{label:'جيبه هلأ',fn:()=>{location.hash='#/settings/import'}});throw new Error('missing')}return new Uint8Array(await (await data.files().blob(r)).arrayBuffer())}
 export async function dbxDel(path){if(S.lgf)delete S.lgf[path];save()}
+/* تنسيق الموقع كنص، لملفات التقارير اللي بتنبعت لحالها (دايماً نهاري) */
+const sheet=L=>[...L].filter(r=>!/prefers-color-scheme/.test(r.conditionText||'')&&!(r instanceof CSSFontFaceRule)).map(r=>r.cssText).join('\n');
+export const LGCSS=()=>[...document.styleSheets].map(s=>{try{return sheet(s.cssRules)}catch{return ''}}).join('\n');
 /* ستايل inline ممنوع بالـ CSP: data-lgs → el.style */
 export function applyStyles(root){for(const el of root.querySelectorAll('[data-lgs]')){el.style.cssText=el.dataset.lgs;el.removeAttribute('data-lgs')}}
 let LGT=null;export const setTable=t=>{LGT=t};
