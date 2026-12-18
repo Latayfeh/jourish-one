@@ -27,6 +27,7 @@ import {paintThumbs,closeViewer,startViewer} from './viewer.js';
 import {closeRep} from './repwin.js';
 import {dress} from './letter.js';
 import './prices.js';
+import './faces.js';
 import './cashbox.js';
 import './trips.js';
 import './myland.js';

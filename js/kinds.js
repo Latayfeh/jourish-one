@@ -508,7 +508,7 @@ export const KINDS={
       code:{t:'text',n:['الرمز','Code'],req:1},name:{t:'text',n:['الاسم','Name']},no:{t:'text',n:['رقم الحاوية','Container no.']},d:{t:'date',n:['تاريخ الشحن','Ship date']},st:{t:'text',n:['الحالة','Status']},memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   semp:{g:'main',home:'#/shop/staff',icon:'👷',one:['موظف بالمحل','Shop employee'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
     {icon:'👷',n:['الموظف','Employee'],f:{
-      name:{t:'text',n:['الاسم','Name'],req:1,ar:1},job:{t:'text',n:['الوظيفة','Job'],ar:1},nat:{t:'text',n:['الجنسية','Nationality'],ar:1},sal:{t:'money',n:['الراتب','Salary']},from:{t:'date',n:['بلّش','Started']},to:{t:'date',n:['ترك','Left']},iq:{t:'date',n:['انتهاء الإقامة','Residency expiry']},pp:{t:'date',n:['انتهاء الجواز','Passport expiry']},
+      name:{t:'text',n:['الاسم','Name'],req:1,ar:1},photo:{t:'files',one:1,n:['الصورة','Photo']},who:{t:'person',n:['نفسه بصفحة الأشخاص (إذا موجود)','Same person in People (if any)']},job:{t:'text',n:['الوظيفة','Job'],ar:1},nat:{t:'text',n:['الجنسية','Nationality'],ar:1},sal:{t:'money',n:['الراتب','Salary']},from:{t:'date',n:['بلّش','Started']},to:{t:'date',n:['ترك','Left']},iq:{t:'date',n:['انتهاء الإقامة','Residency expiry']},pp:{t:'date',n:['انتهاء الجواز','Passport expiry']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},files:{t:'files',n:['إقامة وأوراق','Residency & papers'],wide:1}}}]},
   spart:{g:'main',home:'#/shop/partners',icon:'🤝',one:['شريك بالمحل','Shop partner'],title:'name',sort:'name',asc:1,find:['name','memo'],sections:[
     {icon:'🤝',n:['الشريك','Partner'],f:{
