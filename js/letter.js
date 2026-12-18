@@ -6,9 +6,15 @@ import {prefs} from './prefs.js';
 import {esc,norm,actions,changes,forms,toast} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,rec=()=>(me()&&data.get('user',me().id))||{};
 /* الاسم المحفوظ تحت الشعار، والعنوان، وسطر التواصل. الموبايل والإيميل: اللي انكتبوا بالإعدادات، وإلا من صفحة صاحب الموقع بالأشخاص */
-const mine=n=>{const L=data.list('person').filter(p=>!p._del),a=localStorage.getItem('j1.tme'),w=norm(n).split(' '),x=a&&L.find(p=>p.id===a);if(x)return x;const M=w.length>1?L.filter(p=>{const q=norm(p.name||'').split(' ');return q[0]===w[0]&&q.at(-1)===w.at(-1)&&(p.phone||p.email)}):[];return M.length===1?M[0]:{}};
-export function headInfo(){const r=rec(),name=r.rname||r.signName||r.shown||me()?.name||'Jourish One',p=mine(name),line=r.rline||'',ph=r.rph||(/\d[\d\s-]{6,}/.test(line)?'':p.phone||''),em=r.rem||(/@/.test(line)?'':p.email||'');
-  return {logo:r.logo,name,title:r.rhead||T('الموقع الرسمي','Official site')+' – '+name,line,ph,em,contact:!!(ph||em||/\d{6}|@/.test(line.replace(/[\s-]/g,'')))}}
+const ar=s=>/[\u0621-\u064A]/.test(s||''),fl=s=>{const q=norm(s||'').split(' ').filter(Boolean);return q.length>1?q[0]+' '+q.at(-1):''};
+function mine(n){const L=data.list('person').filter(p=>!p._del),by=id=>id&&L.find(p=>p.id===id),u=rec(),H=data.list('heir').filter(h=>!h._del),a=by((H.find(h=>u.hlMe&&h.short===u.hlMe)||H.find(h=>/^(أنا|انا)$/.test(String(h.role||'').trim())))?.person);
+  const w=fl(n),M=w?L.filter(p=>fl(p.name)===w||fl(p.en)===w):[],Q=M.filter(p=>p.phone||p.email);return Q.length===1?Q[0]:M.length===1?M[0]:a||by(localStorage.getItem('j1.tme'))||{}}
+/* الترويسة بالعربي: إذا الاسم المحفوظ إنجليزي بناخذ الاسم العربي (الأول والأخير) من صفحته بالأشخاص */
+export function headInfo(){const r=rec(),N=[r.rname,r.signName,r.shown,me()?.name].filter(Boolean),raw=r.rname||N.find(ar)||N[0]||'Jourish One',p=mine(raw),w=(p.name||'').trim().split(/\s+/),name=r.rname||ar(raw)||!ar(p.name)||prefs.lang==='en'?raw:[w[0],w.length>1?w.at(-1):''].join(' ').trim(),line=r.rline||'',ph=r.rph||(/\d[\d\s-]{6,}/.test(line)?'':p.phone||''),em=r.rem||(/@/.test(line)?'':p.email||'');
+  return {logo:r.logo,name,title:r.rhead||T('الموقع الرسمي','Official site')+' – '+name,line,ph,em,okName:ar(name)||!!r.rname,contact:!!(ph||/\d{6}/.test(line.replace(/[\s-]/g,'')))&&!!(em||/@/.test(line))}}
+/* خانات سريعة بأول مركز التقارير إذا ناقص شي */
+export const quickHead=()=>{const h=headInfo();if(h.contact&&h.okName)return '';return `<section class="panel np"><h2>🖨 ${T('كمّل راس التقرير','Complete the report header')}</h2><p class="mut">${T('مرة وحدة بس، وبيطلعوا على كل تقرير. بينحفظوا مشفّرين مع بياناتك.','Only once; shown on every report and stored encrypted.')}</p><form data-form="letterq" novalidate class="rpbar">
+  <label class="fld"><span>${T('الاسم بالعربي','Name')}</span><input id="lqn" dir="auto" maxlength="80" value="${esc(h.okName?h.name:'')}"></label><label class="fld"><span>📱 ${T('الموبايل','Mobile')}</span><input id="lqp" type="tel" dir="ltr" maxlength="60" value="${esc(h.ph)}"></label><label class="fld"><span>✉️ ${T('الإيميل','E-mail')}</span><input id="lqe" type="email" dir="ltr" maxlength="100" value="${esc(h.em)}"></label><button class="btn p">💾 ${T('حفظ','Save')}</button></form></section>`};
 export const headHtml=()=>{const h=headInfo(),C=[h.line&&`<span dir="auto">${esc(h.line)}</span>`,h.ph&&`<span>📱 <bdi dir="ltr">${esc(h.ph)}</bdi></span>`,h.em&&`<span>✉️ <bdi dir="ltr">${esc(h.em)}</bdi></span>`].filter(Boolean);return `<div class="lh"><div class="lht"><b>${esc(h.title)}</b></div><div class="lhg">${h.logo?`<img alt="" src="${esc(h.logo)}">`:'<i>J1</i>'}<b>${esc(h.name)}</b></div>${C.length?`<p>${C.join('')}</p>`:''}</div>`};
 /* كل ورقة بتنعرض (تقارير، خزنة، إرث، شاشات القديم) بتاخذ نفس الراس مرة وحدة */
 export function dress(root=document){if(!me())return;for(const p of root.querySelectorAll('.paper')){if(!p.querySelector('.lh'))p.insertAdjacentHTML('afterbegin',headHtml());const s=p.querySelector('.sig>.sg0'),r=rec();if(s&&(r.sign||r.signName)){s.className='sg';s.innerHTML=signHtml()}}}
@@ -24,6 +30,7 @@ export const letterBody=()=>{const r=rec();return `<section class="panel"><h2>�
   <p class="mut">${T('الشعار بيتغيّر من «المستخدمين والأمان». والتوقيع بيطلع لما تشغّل «توقيع» بشاشة التقرير.','The logo is set in Users & security. Tick Signature in the report window to print it.')}</p>
   <article class="paper lhp">${headHtml()}<div class="sig"><div class="sg">${signHtml()}</div></div></article></section>`};
 const keep=f=>data.save('user',me().id,f);
+forms.letterq=async f=>{const v=i=>f[i].value.trim(),o={};for(const [i,k] of [['lqn','rname'],['lqp','rph'],['lqe','rem']])if(v(i))o[k]=v(i);if(!Object.keys(o).length)return toast(T('اكتب الموبايل أو الإيميل أول','Type the mobile or e-mail first'));await keep(o);toast(T('✓ انحفظ على كل التقارير','✓ Saved for all reports'));data.redraw()};
 forms.letter=async f=>{await keep({rhead:f.lhh.value.trim(),rline:f.lhl.value.trim(),signName:f.lhs.value.trim(),...(f.lhn?{rname:f.lhn.value.trim(),rph:f.lhp.value.trim(),rem:f.lhe.value.trim()}:{})});toast(T('✓ انحفظ','✓ Saved'))};
 actions.signOff=async()=>{await keep({sign:''})};
 /* الخلفية البيضا بتصير شفافة حتى يبيّن التوقيع لحاله */

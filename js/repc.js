@@ -14,7 +14,7 @@ import {A as LA,ST} from './lg_shim.js';
 import {lgHas} from './lg.js';
 import {sharesOf} from './myland.js';
 import {me} from './vault.js';
-import {headInfo} from './letter.js';
+import {quickHead} from './letter.js';
 import {prefs} from './prefs.js';
 import {pick} from './i18n.js';
 import {$,esc,norm,actions,changes,toast} from './ui.js';
@@ -180,7 +180,7 @@ function results(q){const w=norm(q);if(w.length<2)return '';const has=s=>norm(s|
 document.addEventListener('input',e=>{if(e.target.id!=='rcq')return;const r=$('#rcres');r.innerHTML=results(e.target.value);$('#rchome').hidden=!!r.innerHTML});
 export function reportsBody(){
   const x=R.k&&find(R.k);if(!x){const F=favs(),C=recent();
-    return `${headInfo().contact?'':`<p class="info np">🖨 ${T('الترويسة ناقصها الموبايل والإيميل.','The header has no mobile or e-mail yet.')} <a href="#/settings/letter">${T('عبّيهم مرة وحدة','Fill them once')}</a></p>`}<section class="panel np rcs"><input type="search" id="rcq" autocomplete="off" placeholder="${T('اكتب اسم تقرير أو شخص أو حساب…','Type a report, person or account…')}" aria-label="${T('بحث بالتقارير','Search reports')}"><div id="rcres" role="status"></div></section><div id="rchome">
+    return `${quickHead()}<section class="panel np rcs"><input type="search" id="rcq" autocomplete="off" placeholder="${T('اكتب اسم تقرير أو شخص أو حساب…','Type a report, person or account…')}" aria-label="${T('بحث بالتقارير','Search reports')}"><div id="rcres" role="status"></div><div class="row start rcq"><a class="btn" href="#/reports/stats">📊 ${T('الإحصائيات','Statistics')}</a><a class="btn" href="#/reports/month">🗓 ${T('روتين الشهر','Month routine')}</a><a class="btn" href="#/reports/checks">🔎 ${T('النواقص والتكرار','Gaps & duplicates')}</a></div></section><div id="rchome">
     ${F.length?`<section class="panel"><h2>⭐ ${T('المفضلة','Favourites')}</h2><div class="rcfs">${F.map((s,i)=>shot(s,i,'rcFav')).join('')}</div></section>`:''}${C.length?`<section class="panel"><h2>🕘 ${T('آخر تقارير فتحتها','Recent reports')}</h2><div class="rcfs">${C.map((s,i)=>shot(s,i,'rcRec')).join('')}</div></section>`:''}
     <div class="rcg">${CAT().map(([i,n,L])=>`<section class="panel"><h2>${i} ${esc(n)}</h2><div class="rcl">${L.map(x=>`<button data-act="rpK" data-v="${esc(x.k)}"><i>${x.i}</i><span><b>${esc(x.n)}</b><small>${esc(x.d)}</small></span></button>`).join('')}</div></section>`).join('')}</div></div>`}
   const v=view(x),nav=`<aside class="rpnav np"><button data-act="rpK" data-v="">↩ ${T('كل التقارير','All reports')}</button>${CAT().map(([i,n,L])=>{const on=L.some(y=>y.k===x.k);return on?`<div class="rpg"><small>${i} ${esc(n)}</small>${L.filter(y=>!y.h).map(y=>`<button data-act="rpK" data-v="${esc(y.k)}" aria-pressed="${y.k===x.k}">${y.i} ${esc(y.n)}</button>`).join('')}</div>`:''}).join('')}</aside>`;
