@@ -19,21 +19,29 @@ async function* records(f,h){let p=h.at;const ad=te.encode('jourish-att|'+h.site
   while(p<f.size){const z=u32(new Uint8Array(await f.slice(p,p+4).arrayBuffer()));if(!z||p+4+z>f.size)throw fail('oldBad');const b=new Uint8Array(await f.slice(p+4,p+4+z).arrayBuffer());p+=4+z;
     let o;try{o=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:ad},h.key,b.slice(12)))}catch{throw fail('oldBad')}
     const m=u32(o);yield {meta:JSON.parse(td.decode(o.slice(4,4+m))),bytes:o.slice(4+m),done:p/f.size}}}
-export async function importAtts(files,pw,onStep=()=>{}){
-  const R={n:0,same:0,linked:0,loose:0,bad:[]},O=new Map();
-  for(const k in KINDS){const f=fileField(k);if(f)for(const r of data.list(k))if(r.oid&&!r._del&&!r._arc)O.set(r.oid,[k,r.id,f])}
-  const find=(site,m)=>{const id=String(m.rid||''),P=PRE[site]?.[m.t]||[site+':'];if(!id)return null;
+/* سجلات الموقع الجديد برقمها القديم */
+function index(){const O=new Map();
+  for(const k in KINDS){const f=fileField(k);if(f)for(const r of data.list(k))if(!r._del&&!r._arc)for(const o of [r.oid,...(r.oids||[])])if(o)O.set(o,[k,r.id,f])}
+  return O}
+const finder=O=>(site,m)=>{const id=String(m.rid||''),P=PRE[site]?.[m.t]||[site+':'];if(!id)return null;
     for(const p of P){const x=O.get(p+id);if(x)return x}if(site==='home')for(const p of P)for(const [o,x] of O)if(o.startsWith(p+id+':'))return x;return null};
+const has=(to,it)=>(data.get(to[0],to[1])?.[to[2]]||[]).some(x=>x.i===it.i);
+/* بعد بداية نظيفة: الملفات محفوظة أصلاً، فبترجع تنربط بسجلاتها الجديدة بلا ملف المرفقات */
+export async function relinkAtts(){loadS();const find=finder(index()),M=new Map();let n=0;
+  for(const a of S.atts||[]){const it=S.lgf?.[a.path],to=it&&find('life',a);if(!to||has(to,it))continue;const q=to[0]+'/'+to[1],x=M.get(q)||M.set(q,[...to,[]]).get(q);if(x[3].some(y=>y.i===it.i))continue;x[3].push(it);n++}
+  if(M.size)await data.saveAll([...M.values()].map(([k,id,f,N])=>[k,id,{[f]:[...(data.get(k,id)?.[f]||[]),...N]}]));return n}
+export async function importAtts(files,pw,onStep=()=>{}){
+  const R={n:0,same:0,linked:0,loose:0,bad:[]},find=finder(index());
   loadS();let lgf={...S.lgf},atts=[...S.atts],add=new Map(),loose=[],left=0;const ids=new Set(atts.map(a=>a.id));
   const rid=(k,d)=>data.list('lgcy').filter(r=>!r._del&&r.name===k).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0]?.id||d;
-  const flush=async()=>{if(!left)return;const at=new Date().toISOString(),L=[['lgcy',rid('files','lg-files'),{name:'files',json:JSON.stringify(lgf),at}],['lgcy',rid('atts','lg-atts'),{name:'atts',json:JSON.stringify(atts),at}]];
+  const flush=async()=>{if(!left)return;const at=new Date().toISOString(),L=[['lgcy',rid('files','lg-files'),{name:'files',json:JSON.stringify(lgf),at,_del:false}],['lgcy',rid('atts','lg-atts'),{name:'atts',json:JSON.stringify(atts),at,_del:false}]];
     for(const [,[k,id,f,N]] of add)L.push([k,id,{[f]:[...(data.get(k,id)?.[f]||[]),...N]}]);
     if(loose.length)L.push(['note',newId(),{title:'📎 مرفقات من الموقع القديم بلا سجل',date:today(),body:'هالملفات كانت مرفقة بسجلات مش موجودة هون. افتح كل ملف وحطه بمكانه.',files:loose}]);
     await data.saveAll(L);add=new Map();loose=[];left=0};
   navigator.storage?.persist?.();
   for(const f of files){const h=await head(f,pw);
-    for await(const {meta:m,bytes,done} of records(f,h)){onStep(done,R.n);if(!m.path)continue;if(lgf[m.path]){R.same++;continue}
-      const to=find(h.site,m);let it;try{it=await data.addFile(to?.[0]||'note',new File([bytes],m.name||'file',{type:m.type||''}))}catch(e){R.bad.push(m.name||'?');continue}
+    for await(const {meta:m,bytes,done} of records(f,h)){onStep(done,R.n);if(!m.path)continue;const to=find(h.site,m);if(lgf[m.path]){R.same++;const it=lgf[m.path];if(to&&!has(to,it)){const q=to[0]+'/'+to[1],x=add.get(q)||add.set(q,[...to,[]]).get(q);if(!x[3].some(y=>y.i===it.i)){x[3].push(it);R.linked++;if(++left>=25)await flush()}}continue}
+      let it;try{it=await data.addFile(to?.[0]||'note',new File([bytes],m.name||'file',{type:m.type||''}))}catch(e){R.bad.push(m.name||'?');continue}
       if(!it.n&&m.name)it={...it,n:m.name.replace(/\.[^.]+$/,'').slice(0,120)};
       lgf={...lgf,[m.path]:it};if(h.site==='life'&&!ids.has(m.id)){ids.add(m.id);atts.push(m)}
       if(to){const q=to[0]+'/'+to[1];(add.get(q)||add.set(q,[...to,[]]).get(q))[3].push(it);R.linked++}else{loose.push(it);R.loose++}

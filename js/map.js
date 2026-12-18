@@ -18,7 +18,7 @@ export const GROUPS=[
  {id:'reports',icon:'📊',name:['التقارير','Reports'],items:[
   s('center','🖨','مركز التقارير','Report centre',5),s('stats','📊','الإحصائيات','Statistics',5),s('checks','🔎','النواقص والتكرار','Gaps & duplicates',5)]},
  {id:'settings',icon:'⚙️',name:['الإعدادات','Settings'],items:[
-  s('look','🎨','الشكل واللغة','Look & language',0),s('lists','🗂️','الدول والعملات والبنود','Countries, currencies & items',1),s('sync','☁️','الربط والنسخ الاحتياطية','Sync & backups',1),s('users','🔑','المستخدمين والأمان','Users & security',1),s('import','⬇️','استيراد من إكسل','Import from Excel',1),s('logos','🖼️','الشعارات والأعلام','Logos & flags',1,'logo'),s('clean','🧹','تنظيف البيانات','Data clean-up',1),s('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1),s('try','🧪','تجربة شاشة الإدخال','Try the entry screen',1,'test')]}
+  s('look','🎨','الشكل واللغة','Look & language',0),s('lists','🗂️','الدول والعملات والبنود','Countries, currencies & items',1),s('sync','☁️','الربط والنسخ الاحتياطية','Sync & backups',1),s('users','🔑','المستخدمين والأمان','Users & security',1),s('import','⬇️','استيراد من إكسل','Import from Excel',1),s('logos','🖼️','الشعارات والأعلام','Logos & flags',1,'logo'),s('fresh','✨','بداية نظيفة','Fresh start',1),s('clean','🧹','تنظيف البيانات','Data clean-up',1),s('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1),s('try','🧪','تجربة شاشة الإدخال','Try the entry screen',1,'test')]}
 ];
 export const groupOf=id=>GROUPS.find(g=>g.id===id);
 export const sectionOf=(g,id)=>groupOf(g)?.items.find(x=>x.id===id);

@@ -96,6 +96,11 @@ export function plan(S){
     if(dead)roles.add('dead');if(roles.size)v.roles=PF.roles.o.map(a=>a[0]).filter(k=>roles.has(k));
     o.fa=c('fa');o.mo=c('mo');o.ref=r.ref;o.tree=r.tree;o.oid=r.oid;o.was=r.was;
   }
+  /* نفس الشخص أكيد؟ (شجرة + سجل وفيات/جهات): الاسم طويل وما في ولا معلومة بتتعارض. غير هيك بنسأل */
+  const dd=r=>!!r.dod||(r.roles||[]).includes('dead'),sure=(a,b,exact,tree)=>{
+    if(tree||a.g&&b.g&&a.g!==b.g)return false;const ya=year(a),yb=year(b),da=+(a.dod||'').slice(0,4),db=+(b.dod||'').slice(0,4);if(ya&&yb&&Math.abs(ya-yb)>1||da&&db&&Math.abs(da-db)>1)return false;
+    const n=Math.min(norm(a.name).split(' ').length,norm(b.name).split(' ').length),same=ya&&yb||da&&db,A=dd(a),B=dd(b);
+    return exact?n>=4||n>=3&&(!!same||A===B)||!A&&!B:n>=3&&(!!same||A&&B)};
   const open=new Set(),seen=new Map(),clash=(a,b)=>(a.g&&b.g&&a.g!==b.g)||(year(a)&&year(b)&&year(a)!==year(b))||(a.dob&&b.dob&&a.dob!==b.dob);
   /* الشخص اللي انسحب قبل: برقمه القديم، وإذا قديم بلا رقم، بنفس الاسم والجنس والميلاد والأب */
   const claimed=new Set(),fan=r=>norm(byId.get(r.fa)?.name||''),mine=o=>{if(!o.oid)return null;let e=EX.find(r=>r.oid===o.oid||r.oids?.includes(o.oid));
@@ -104,12 +109,16 @@ export function plan(S){
     if(o.gq){const e=o.oid&&(EX.find(r=>r.oid===o.oid)||mine(o));if(!e){o.to=null;continue}o._e=e;o.gq=false;o.v.g=e.g;o.msgs=o.msgs.filter(m=>m[0]!=='iAskG'&&m[0]!=='iNotPerson')}
     if(!o.bad){const e=o._e||mine(o);if(e){o.opts=['upd','skip'];const ch=S.ch[o.key];o.act=ch==='skip'?'skip':'upd';o.auto='upd';o.to=o.act==='upd'?e.id:null;o.ex=o.act==='upd'?e:null;o.mine=true;if(o.to){reg(o.v.name,o.to,o.v.g);seen.set(norm(o.v.name)+o.v.g,o)}continue}}
     if(o.bad){if(o.v.name)for(const g of o.v.g?[o.v.g]:['m','f'])open.add(norm(o.v.name)+g);continue}
-    const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk)||(v.g?seen.get(k+'undefined'):seen.get(k+'m')||seen.get(k+'f')),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||!v.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||!v.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
+    const v=o.v,k=norm(v.name),pk=k+v.g;let prev=seen.get(pk)||(v.g?seen.get(k+'undefined'):seen.get(k+'m')||seen.get(k+'f')),like=false;const exact=EX.filter(r=>norm(r.name)===k&&(!r.g||!v.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||!v.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
     let def,to=null;
-    if(prev){o.twin=prev;o.opts=prev.to&&!(o.tree&&prev.tree)?['upd','new','skip']:['skip','new'];const same=JSON.stringify([prev.v,prev.fa,prev.mo])===JSON.stringify([v,o.fa,o.mo]);def=o.tree&&prev.tree?'new':same?'skip':'';say(o,o.tree&&prev.tree?'iTwin':same?'iTwice':'iTwiceDiff',{n:prev.n})}
+    /* اسم شبيه بسطر قبله بنفس الملف (مثلاً بالشجرة مع اسم العيلة وبالوفيات بدونه) */
+    if(!prev&&!exact.length&&!near.length&&!o.tree&&o.oid){const L=[...new Set(seen.values())].filter(q=>q.to&&(!q.v.g||!v.g||q.v.g===v.g)&&alike(q.v.name,v.name)),Y=L.filter(q=>sure(q.v,v,false,false));const q=Y.length===1?Y[0]:!Y.length&&L.length===1&&norm(v.name).split(' ').length>2&&norm(L[0].v.name).split(' ').length>2&&!clash(L[0].v,v)?L[0]:null;if(q){prev=q;like=true}}
+    if(prev&&prev.to&&o.oid&&prev.oid&&sure(prev.v,v,!like,o.tree&&prev.tree)){o.twin=prev;o.opts=['upd','new','skip'];def='upd';say(o,'iAuto',{n:prev.n,x:prev.v.name})}
+    else if(like){o.twin=prev;o.opts=['upd','new','skip'];def='';say(o,'iLike',{n:prev.n,x:prev.v.name})}
+    else if(prev){o.twin=prev;o.opts=prev.to&&!(o.tree&&prev.tree)?['upd','new','skip']:['skip','new'];const same=JSON.stringify([prev.v,prev.fa,prev.mo])===JSON.stringify([v,o.fa,o.mo]);def=o.tree&&prev.tree?'new':same?'skip':'';say(o,o.tree&&prev.tree?'iTwin':same?'iTwice':'iTwiceDiff',{n:prev.n})}
     else if(exact.length===1){to=exact[0];o.opts=['upd','new','skip'];def=clash(to,v)?'':'upd';if(!def)say(o,'iClash',{id:to.id})}
     else if(exact.length>1){o.opts=['new','skip'];def='';say(o,'iMany',{n:exact.length})}
-    else if(near.length){to=near[0];o.opts=['upd','new','skip'];def='';say(o,'iNear',{id:to.id})}
+    else if(near.length){to=near[0];o.opts=['upd','new','skip'];def=o.oid&&near.length===1&&alike(to.name,v.name)&&sure(to,v,false,o.tree&&to.oid?.startsWith('life:t:'))?'upd':'';say(o,def?'iAutoEx':'iNear',{id:to.id})}
     else{o.opts=['new','skip'];def='new'}
     const ch=S.ch[o.key];o.act=o.opts.includes(ch)?ch:def;o.auto=def;
     o.to=o.act==='new'?o.id:o.act==='upd'?(prev?prev.to:to.id):prev?prev.to:exact.length===1&&o.act==='skip'?to.id:null;o.ex=o.act==='upd'&&!prev?to:null;

@@ -31,7 +31,7 @@ export function loadS(){const g=sig();if(g===loaded)return;loaded=g;for(const k 
   for(const k of Object.keys(S))SNAP[k]=JSON.stringify(S[k])}
 const SKIP=new Set(['lgf']);let T=0;
 export function save(){clearTimeout(T);T=setTimeout(async()=>{const at=new Date().toISOString(),L=[],M=RECS();
-  const put=(k,j)=>L.push(['lgcy',M.get(k)?.id||'lg-'+k,{name:k,json:j,at}]);
+  const put=(k,j)=>L.push(['lgcy',M.get(k)?.id||'lg-'+k,{name:k,json:j,at,_del:false}]);
   for(const k of Object.keys(S)){if(SKIP.has(k))continue;const j=JSON.stringify(S[k]);if(j!==SNAP[k]){put(k,j);SNAP[k]=j}}
   const fj=JSON.stringify(S.lgf||{});if(fj!==SNAP.lgf){put('files',fj);SNAP.lgf=fj}
   if(!L.length)return;try{await data.saveAll(L);loaded=sig()}catch(e){console.warn('lg save',e?.message)}},300)}

@@ -20,7 +20,7 @@ export function whoOf(r){const ok=id=>{const p=id&&data.get('person',id);return 
 SAVING.ids=()=>{if(!lgHas('ss'))return new Set();try{loadS();return new Set(S.ss.map(whoOf).filter(Boolean))}catch{return new Set()}};
 /* الدفعات = الحركات الجديدة على هالشخص + دفعات القديم اللي ما انتقلت للحركات أبداً. المحذوف بالجديد ما بيرجع. */
 export function SSPAYS(r){const who=whoOf(r),cur=curOf(r),L=[],O=oldP(r);
-  const have=new Set();if(O.length)for(const t of [...data.list('tx'),...data.deleted('tx')])if(t.oid)have.add(t.oid);
+  const have=new Set();if(O.length)for(const t of [...data.list('tx'),...data.deleted('tx').filter(t=>!t.wiped)])if(t.oid)have.add(t.oid);
   if(who)for(const t of data.list('tx'))if(t.type==='ppl'&&t.dir==='give'&&t.person===who&&t.amount){const c=t.amount.c;let n=t.amount.n/dec(c),fx='';
     if(c!==cur){const v=convert(t.amount.n,c,cur,t.date);if(v===null||!isFinite(v)){L.push({id:t.id,nw:1,date:t.date,desc:(t.memo||'')+' ⚠ '+n+' '+c+' بلا سعر صرف: مش محسوبة',note:'',fn:t.from?titleOf('acct',data.get('acct',t.from)):'',to:{kind:'party',id:r.pid,amt:0,cur}});continue}fx=' ('+n+' '+c+' تقريباً)';n=Math.round(v)/dec(cur)}
     L.push({id:t.id,nw:1,date:t.date,desc:(t.memo||'')+fx,note:'',fn:t.from?titleOf('acct',data.get('acct',t.from)):'',to:{kind:'party',id:r.pid,amt:n,cur}})}

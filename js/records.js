@@ -98,7 +98,7 @@ export function reminders(){
 }
 /* ---- المحذوفات وسجل التعديلات ---- */
 export function trashPage(){
-  const M=30*864e5,shown=Object.keys(KINDS).filter(k=>KINDS[k].sections),D=shown.flatMap(k=>data.deleted(k).map(r=>({k,r}))).filter(x=>Date.now()-x.r._t<M).sort((a,b)=>b.r._t-a.r._t);
+  const M=30*864e5,shown=Object.keys(KINDS).filter(k=>KINDS[k].sections),D=shown.flatMap(k=>data.deleted(k).filter(r=>!r.wiped).map(r=>({k,r}))).filter(x=>Date.now()-x.r._t<M).sort((a,b)=>b.r._t-a.r._t);
   const E=data.recent(40).filter(o=>shown.includes(o.k.split('/')[0]));
   return `<section class="panel"><h2>🗑 ${t('trashTitle')}</h2><p class="mut">${t('trashText')}</p>${D.length?`<ul class="devs">${D.map(({k,r})=>`<li>${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a><small class="mut">${t('daysLeft',{n:Math.max(1,Math.ceil((M-Date.now()+r._t)/864e5))})}</small><button class="btn" data-act="rBack" data-v="${k}/${esc(r.id)}">↩ ${t('restoreIt')}</button></li>`).join('')}</ul>`:`<p class="none">${t('trashNone')}</p>`}</section>
    <section class="panel"><h2>🕘 ${t('logTitle')}</h2>${E.length?`<ul class="hist">${E.map(o=>{const [k,id]=cut(o.k),r=data.get(k,id);return `<li><small>${when(o.t)} · ${esc(data.deviceName(o.d))}</small><div>${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(id)}">${esc(titleOf(k,r))}</a>: ${Object.keys(o.f).map(f=>esc(fieldName(k,f))).join(t('comma'))}</div></li>`}).join('')}</ul>`:`<p class="none">${t('logNone')}</p>`}</section>`;
