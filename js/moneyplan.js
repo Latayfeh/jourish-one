@@ -37,14 +37,14 @@ export function planMoney(S,{line,say,put,pid,rowOid}){
   for(const pass of ['life','home'])for(const r of T.filter(r=>r.v.oid.startsWith(pass))){
     const v={...r.v},o=line(r,'');o.opts=['new','skip'];
     const lk=opt2({lease:RM.get(v.lease),car:RM.get(v.car),trip:RM.get(v.trip)});
-    if(txOid.has(v.oid)){o.title=v.memo||v.date;const e=ET.find(x=>x.oid===v.oid),miss=Object.fromEntries(Object.entries(lk).filter(([k])=>!e[k]));if(v.via&&!e.via&&e.type==='ppl'){const q=pid(v.via);if(q.id&&q.id!==e.person)miss.via=q.id}if(Object.keys(miss).length&&S.ch[o.key]!=='skip'){o.st='upd';o.opts=['upd','skip'];put('tx',e.id,miss)}else{o.st='same';o.opts=['skip']}continue}
+    if(txOid.has(v.oid)){o.title=v.memo||v.date;const e=ET.find(x=>x.oid===v.oid),miss=Object.fromEntries(Object.entries(lk).filter(([k])=>!e[k]));if(v.via&&!e.via&&e.type==='ppl'){const q=pid(v.via);if(q.id&&q.id!==e.person)miss.via=q.id}if(v.fund&&!e.fund&&e.type==='ppl')miss.fund=v.fund;if(Object.keys(miss).length&&S.ch[o.key]!=='skip'){o.st='upd';o.opts=['upd','skip'];put('tx',e.id,miss)}else{o.st='same';o.opts=['skip']}continue}
     const amt=minor(v.amt,v.cur),rec={type:v.type,date:v.date,amount:amt===null?null:{n:amt,c:v.cur},oid:v.oid};
     const fail=(k,p)=>{o.bad=true;o.st='bad';say(o,k,p)};
     if(!/^\d{4}-\d\d-\d\d$/.test(v.date||''))fail('iUnread',{f:'date',x:v.date||'—'});
     if(!amt)fail('aNoAmt');
     for(const f of ['from','to'])if(v[f]){const id=A.get(v[f]);if(id)rec[f]=id;else fail('aNoAcct')}
     if(v.got!=null){const g=minor(v.got,v.gotCur);if(g)rec.got={n:g,c:v.gotCur}}
-    if(v.type==='ppl'){const p=pid(v.person);if(p.id){rec.person=p.id;rec.dir=v.dir;if(v.moved)rec.moved=true;if(v.via){const q=pid(v.via);if(q.id&&q.id!==p.id)rec.via=q.id}}else fail(p.why,{x:v.person})}
+    if(v.type==='ppl'){const p=pid(v.person);if(p.id){rec.person=p.id;rec.dir=v.dir;if(v.moved)rec.moved=true;if(v.fund)rec.fund=v.fund;if(v.via){const q=pid(v.via);if(q.id&&q.id!==p.id)rec.via=q.id}}else fail(p.why,{x:v.person})}
     if(v.who){const p=pid(v.who,true);if(p.id)rec.who=p.id;else v.memo=[v.memo,v.who].filter(Boolean).join(' · ')}
     if(v.item){const i=itemOf(v.item);if(i)rec.item=i;else v.memo=[v.memo,v.item].filter(Boolean).join(' · ')}
     if(v.project)rec.project='project-'+v.project;Object.assign(rec,lk);if(v.memo)rec.memo=v.memo;

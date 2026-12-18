@@ -1,5 +1,7 @@
 /* قوائم جاهزة: بتظهر لحالها، وبتنحفظ أول ما تتعدّل. الرقم ثابت فما بتتكرر بين جهازين. */
 const seed=(list,L)=>L.map(([k,ar,en])=>({id:list+'-'+k,list,ar,en,seed:true})),codes=(list,p,L)=>L.map(c=>({id:p+'-'+c,list,code:c,seed:true}));
+/* «أمانة عندي»: بيعبّيها amana.js */
+export const AM={is:()=>false};
 export const SEEDS=[
   ...seed('rel',[['self','أنا','Me'],['father','أب','Father'],['mother','أم','Mother'],['wife','زوجة','Wife'],['husband','زوج','Husband'],['son','ابن','Son'],['daughter','ابنة','Daughter'],['brother','أخ','Brother'],['sister','أخت','Sister'],['gfather','جد','Grandfather'],['gmother','جدة','Grandmother'],['gson','حفيد','Grandson'],['gdaughter','حفيدة','Granddaughter'],['uncle','عم','Paternal uncle'],['aunt','عمة','Paternal aunt'],['muncle','خال','Maternal uncle'],['maunt','خالة','Maternal aunt'],['cousin','ابن أو بنت عم/خال','Cousin'],['inlaw','نسيب','In-law']]),
   ...seed('trade',[['elec','كهرباء','Electrical'],['plumb','مواسير','Plumbing'],['tile','بلاط','Tiling'],['plaster','قصارة','Plastering'],['alum','ألمنيوم','Aluminium'],['steel','حديد','Steel'],['dig','حفر','Excavation'],['build','بناء','Masonry'],['ac','تكييف','Air conditioning'],['marble','شايش','Marble'],['supply','مواد بناء','Building materials'],['paint','دهان','Painting'],['wood','نجارة','Carpentry']]),
@@ -35,12 +37,15 @@ export const KINDS={
       nick:{t:'text',n:['الاسم الشائع أو الكنية','Known as'],ar:1},
       en:{t:'text',n:['الاسم بالإنجليزي','Name in English'],en:1},
       g:{t:'select',n:['الجنس','Gender'],req:1,o:[['m',['ذكر','Male']],['f',['أنثى','Female']]]},
-      roles:{t:'flags',n:['شو هالشخص؟','Who is this?'],wide:1,o:[['fam',['👪 عائلة','👪 Family']],['friend',['🙂 صديق','🙂 Friend']],['party',['📇 جهة تعامل','📇 Contact']],['worker',['👷 معلم','👷 Contractor']],['sup',['📦 مورّد','📦 Supplier']],['ten',['🔑 مستأجر','🔑 Tenant']],['cus',['💼 معه عهدة','💼 Holds custody']],['dead',['🕊 متوفى','🕊 Deceased']]]},
+      roles:{t:'flags',n:['شو هالشخص؟','Who is this?'],wide:1,o:[['fam',['👪 عائلة','👪 Family']],['friend',['🙂 صديق','🙂 Friend']],['party',['📇 جهة تعامل','📇 Contact']],['worker',['👷 معلم','👷 Contractor']],['sup',['📦 مورّد','📦 Supplier']],['ten',['🔑 مستأجر','🔑 Tenant']],['cus',['💼 معه عهدة','💼 Holds custody']],['am',['🔐 أمانة عندي (مش شخص)','🔐 Trust with me (not a person)']],['dead',['🕊 متوفى','🕊 Deceased']]]},
       rel:{t:'pick',n:['صلة القرابة','Relationship'],list:'rel',when:v=>v.roles?.includes('fam')},
-      trade:{t:'pick',n:['الشغل أو المهنة','Trade'],list:'trade',when:v=>v.roles?.some(x=>x==='worker'||x==='sup'||x==='party')}}},
+      trade:{t:'pick',n:['الشغل أو المهنة','Trade'],list:'trade',when:v=>v.roles?.some(x=>x==='worker'||x==='sup'||x==='party')},
+      job:{t:'text',n:['المهنة','Occupation'],ar:1,when:v=>!v.trade},
+      nat:{t:'text',n:['الجنسية','Nationality'],ar:1}}},
     {icon:'👪',n:['العائلة والميلاد','Family & birth'],f:{
       fa:{t:'person',g:'m',n:['الأب','Father']},
       mo:{t:'person',g:'f',n:['الأم','Mother']},
+      moN:{t:'text',n:['اسم الأم (إذا مش مسجّلة كشخص)','Mother’s name (if not recorded)'],ar:1,when:v=>!v.mo},
       ord:{t:'int',n:['ترتيبه بين إخوته','Birth order']},
       dob:{t:'date',n:['تاريخ الميلاد','Date of birth']},
       doby:{t:'year',n:['سنة الميلاد إذا مش متذكر التاريخ','Birth year, if the date is unknown'],when:v=>!v.dob},
@@ -91,7 +96,8 @@ export const KINDS={
       type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['out',['💸 صرفت','💸 Spent']],['in',['💰 قبضت','💰 Received']],['move',['🔁 حوّلت بين حساباتي','🔁 Moved between my accounts']],['ppl',['🤝 مع شخص','🤝 With a person']]]},
       person:{t:'person',n:['مع مين؟','With whom?'],req:1,when:v=>v.type==='ppl'},
       dir:{t:'select',n:['مين صار إله عند مين؟','Who owes whom?'],def:()=>'give',wide:1,when:v=>v.type==='ppl',o:[['give',['🟢 أنا إلي عنده (أعطيته أو صرفت عنه)','🟢 They owe me (I gave or paid for them)']],['take',['🔴 هو إله عندي (أعطاني أو دفع عني)','🔴 I owe them (they gave or paid for me)']]]},
-      via:{t:'person',n:['استلمها أو سلّمها بالنيابة (للعلم، ما بتأثر على رصيده)','Handled on behalf by (for info, no balance effect)'],when:v=>v.type==='ppl'},
+      via:{t:'person',n:['مين دفعها أو استلمها فعلياً؟ (للعلم، ما بتأثر على رصيده)','Handled on behalf by (for info, no balance effect)'],when:v=>v.type==='ppl'},
+      fund:{t:'text',n:['الحصة (اختياري: لمين هالمبلغ من حصص الأمانة)','Share (optional)'],ar:1,when:v=>v.type==='ppl'&&!!v.person&&AM.is(v.person)},
       moved:{t:'yes',n:['تحرّكت مصاري من حساباتي هلأ؟','Did money move in my accounts now?'],when:v=>v.type==='ppl'},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},

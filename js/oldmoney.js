@@ -14,7 +14,7 @@ export function moneyRows(S,site,add){
       const bank=s(a.bank),name=s(a.name),cash=bank.includes(OLD.cash)||a.kind==='cash',type=a.kind==='card'?'card':cash?'cash':'bank';
       add('accts',{oid:'life:'+a.id,name:bank&&!cash&&!name.includes(bank)?bank+' – '+name:name||bank,type,cc:CC[a.country]||(/^[A-Z]{2}$/.test(a.country)?a.country:''),coin:s(a.cur),bank:cash?'':bank,no:s(a.last4),open:n(a.open),memo:s(a.note),oldBal:r2(b),src:'life'})}
     for(const t of S.tx||[]){
-      const f=t.frm||null,to=t.to||null,base={date:s(t.date).slice(0,10),memo:[s(t.desc),s(t.note)].filter(Boolean).join(' · '),item:s(t.cat),project:t.hb?'build':'',...(t.lease?{lease:'life:'+t.lease}:{}),...(t.car?{car:'life:'+t.car}:{}),...(t.trip?{trip:'life:'+t.trip}:{})},oid='life:'+t.id;
+      const f=t.frm||null,to=t.to||null,base={date:s(t.date).slice(0,10),memo:[s(t.desc),s(t.note)].filter(Boolean).join(' · '),item:s(t.cat),project:t.hb?'build':'',...(s(t.fund)?{fund:s(t.fund)}:{}),...(t.lease?{lease:'life:'+t.lease}:{}),...(t.car?{car:'life:'+t.car}:{}),...(t.trip?{trip:'life:'+t.trip}:{})},oid='life:'+t.id;
       const acc=x=>x&&x.kind==='acct'?'life:'+x.id:'',pp=x=>x&&x.kind==='party'?pn(x.id)||'?':'';
       const fa=acc(f),ta=acc(to),fp=pp(f),tp=pp(to),vv=(to?.kind==='party'&&to.via?pn(to.via):'')||(f?.kind==='party'&&f.via?pn(f.via):'');if(vv)base.via=vv;
       if(fa&&n(t.fee))add('txs',{...base,oid:oid+':fee',type:'out',amt:n(t.fee),cur:s(f.cur),from:fa,item:'',memo:OLD.fee+(base.memo?' · '+base.memo:'')});
@@ -51,7 +51,7 @@ export function moneyRows(S,site,add){
      /* الإرث والوصية زي ما هم (للشاشة المنقولة حرفياً من القديم) + نسخة قراءة من اللي بيحتاجوه */
      /* أقسام القديم زي ما هي (الإرث، الوصية، الوفيات، الوثائق، السيارات، الأشخاص ومرفقاتهم) للشاشات المنقولة حرفياً؛ كل مفتاح بسجل */
      {const cut=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>300000?'':v);
-      for(const k of ['shop','her','will','people','tree','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','pseq','ss'])if(S[k]!==undefined&&S[k]!==null)add('lgcy',{oid:'life:lg:'+k,name:k,json:cut(S[k])});
+      for(const k of ['shop','her','will','people','tree','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','pseq','ss','custx'])if(S[k]!==undefined&&S[k]!==null)add('lgcy',{oid:'life:lg:'+k,name:k,json:cut(S[k])});
       add('lgcy',{oid:'life:lg:settings',name:'settings',json:cut(S.settings||{})});}
      /* المفكرة القديمة ← المفكرة */
      for(const m of S.memo||[])if(m&&m.id&&(s(m.title)||s(m.text)))add('memo',{oid:'life:mm:'+m.id,date:s(m.date).slice(0,10),title:s(m.title)||s(m.text).split('\n')[0].slice(0,80),body:[s(m.text),s(m.place)].filter(Boolean).join('\n')});

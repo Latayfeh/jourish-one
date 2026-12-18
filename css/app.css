@@ -709,3 +709,7 @@ dialog.memo{width:min(640px,96vw)}.memo form{padding-top:12px!important}.memo te
 #main[data-g] tbody tr:hover td{background:color-mix(in srgb,var(--pri) 7%,var(--card))}
 .shq .btn,.shtabs button{min-height:40px;padding:6px 13px;font-size:.92rem}.shed{margin:0 0 8px}
 #shcmp summary{cursor:pointer;color:var(--mut)}
+/* العُهد والأمانات */
+.amh{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.amh h3,.amh h2{margin:0}.aml{text-align:end;line-height:1.7}
+.amx h3 a{text-decoration:none;color:inherit}.amv{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0}.amt{margin:22px 4px 4px}.amc0{margin:14px 6px 6px}.amk>div>b{display:block}
+.pm>summary{cursor:pointer;padding:4px 0}

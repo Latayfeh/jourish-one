@@ -82,14 +82,14 @@ export function plan(S){
     const use=(f,k,fn)=>{const s=c(k);if(!s)return;try{const y=fn(s);if(y===undefined||y===''||y===null)throw 0;v[f]=y}catch{say(o,'iUnread',{f,x:s})}};
     const date=(f,k)=>{if(x[k]===undefined)return;const d=toDate(x[k],r.p1904);if(d.y&&f==='dob'){v.doby=d.y;say(o,'iYearOnly',{x:d.y});return}if(!d.d)return say(o,'iUnread',{f,x:c(k)});if(d.d>now)return say(o,'iFuture',{f,x:d.d});v[f]=d.d};
     if(!c('full')){o.bad=true;say(o,'iNoName')}else v.name=c('full');
-    if(!c('g')&&r.askG){const ch=S.ch[r.key+'g'];o.pk=r.key+'g';if(ch==='m'||ch==='f')x.g=ch==='m'?OLD.male:OLD.female;else{o.gq=true;o.opts=['m','f','skip'];o.act=ch==='skip'||!ch&&r.notPerson?'skip':'';o.auto=r.notPerson?'skip':'';say(o,r.notPerson?'iNotPerson':'iAskG')}}
-    if(o.gq){}else if(!c('g')){o.bad=true;say(o,'iNoG')}else{use('g','g',s=>/^[mf]$/i.test(s)?s.toLowerCase():option(PF.g,s));if(!v.g)o.bad=true}
-    for(const [f,k] of [['nick','nick'],['en','en'],['pob','pob'],['burial','burial'],['dplace','dplace'],['dcause','dcause'],['obit','obit'],['email','email']])use(f,k,s=>s);
+    if(!c('g')&&r.askG&&!r.notPerson&&!S.ch[r.key+'g']){o.nog=true;say(o,'iNoGyet')}else if(!c('g')&&r.askG){const ch=S.ch[r.key+'g'];o.pk=r.key+'g';if(ch==='m'||ch==='f')x.g=ch==='m'?OLD.male:OLD.female;else{o.gq=true;o.opts=['m','f','skip'];o.act=ch==='skip'||!ch&&r.notPerson?'skip':'';o.auto=r.notPerson?'skip':'';say(o,r.notPerson?'iNotPerson':'iAskG')}}
+    if(o.gq||o.nog){}else if(!c('g')){o.bad=true;say(o,'iNoG')}else{use('g','g',s=>/^[mf]$/i.test(s)?s.toLowerCase():option(PF.g,s));if(!v.g)o.bad=true}
+    for(const [f,k] of [['nick','nick'],['en','en'],['pob','pob'],['burial','burial'],['dplace','dplace'],['dcause','dcause'],['obit','obit'],['email','email'],['job','job'],['nat','nat'],['addr','addr'],['moN','moN']])use(f,k,s=>s);
     if(x.note!==undefined)v.memo=west(x.note).trim();
     const roles=new Set();for(const w of c('role').split(/[\u060C,;+]/).map(s=>s.trim()).filter(Boolean)){const y=Object.entries(ROLES).find(([a])=>norm(a)===norm(w));y?y[1]&&roles.add(y[1]):say(o,'iUnread',{f:'roles',x:w})}
     use('ord','ord',s=>TYPES.int.value(s));use('doby','doby',s=>TYPES.year.value(s));date('dob','dob');if(v.dob){if(v.doby&&v.doby!==year({dob:v.dob}))say(o,'iYearDiff');delete v.doby}
-    use('mar','mar',s=>option(PF.mar,s));use('rel','rel',s=>{const w=bare(s),y=items('rel').find(i=>[i.ar,i.en].some(a=>a&&(bare(a)===w||bare(a)===w.replace(/^\u0627\u0644/,''))));return y?.id});
-    if(c('trade')){const w=norm(c('trade')),y=items('trade').find(i=>[i.ar,i.en].some(a=>a&&norm(a)===w));if(y)v.trade=y.id;else{v.trade=S.extra['tr:'+w]||=newId();o.newTrade=[v.trade,c('trade')]}}use('country','cty',country);use('phone','tel',s=>TYPES.phone.value(s));
+    use('mar','mar',s=>/^[smdw]$/.test(s)?s:option(PF.mar,s));use('rel','rel',s=>{const w=bare(s),y=items('rel').find(i=>[i.ar,i.en].some(a=>a&&(bare(a)===w||bare(a)===w.replace(/^\u0627\u0644/,''))));return y?.id});
+    if(c('trade')){const w=norm(c('trade')),y=items('trade').find(i=>[i.ar,i.en].some(a=>a&&norm(a)===w));if(y)v.trade=y.id;else{v.trade=S.extra['tr:'+w]||=newId();o.newTrade=[v.trade,c('trade')]}}use('country','cty',country);use('phone','tel',s=>TYPES.phone.value(s));use('phone2','tel2',s=>TYPES.phone.value(s));
     date('dod','dod');const al=c('alive').toLowerCase();let dead=roles.has('dead')||!!v.dod;
     if(NO.some(w=>norm(w)===norm(al)))dead=true;else if(YES.some(w=>norm(w)===norm(al))){if(dead){o.bad=true;say(o,'iAliveDead')}}else if(al)say(o,'iUnread',{f:'dod',x:al});
     if(v.dod&&year(v)&&(v.dob?v.dod<v.dob:+v.dod.slice(0,4)<v.doby)){o.bad=true;say(o,'iDodBefore')}
@@ -98,13 +98,13 @@ export function plan(S){
   }
   const open=new Set(),seen=new Map(),clash=(a,b)=>(a.g&&b.g&&a.g!==b.g)||(year(a)&&year(b)&&year(a)!==year(b))||(a.dob&&b.dob&&a.dob!==b.dob);
   /* الشخص اللي انسحب قبل: برقمه القديم، وإذا قديم بلا رقم، بنفس الاسم والجنس والميلاد والأب */
-  const claimed=new Set(),fan=r=>norm(byId.get(r.fa)?.name||''),mine=o=>{if(!o.oid)return null;let e=EX.find(r=>r.oid===o.oid);
+  const claimed=new Set(),fan=r=>norm(byId.get(r.fa)?.name||''),mine=o=>{if(!o.oid)return null;let e=EX.find(r=>r.oid===o.oid||r.oids?.includes(o.oid));
     if(!e)e=EX.find(r=>!r.oid&&!claimed.has(r.id)&&(norm(r.name)===norm(o.v.name)||o.was&&norm(r.name)===norm(o.was))&&(!r.g||!o.v.g||r.g===o.v.g)&&(r.dob||'')===(o.v.dob||'')&&String(r.doby||'')===String(o.v.doby||'')&&fan(r)===norm(o.fa||''));if(e)claimed.add(e.id);return e};
   for(const o of P){
     if(o.gq){const e=o.oid&&(EX.find(r=>r.oid===o.oid)||mine(o));if(!e){o.to=null;continue}o._e=e;o.gq=false;o.v.g=e.g;o.msgs=o.msgs.filter(m=>m[0]!=='iAskG'&&m[0]!=='iNotPerson')}
     if(!o.bad){const e=o._e||mine(o);if(e){o.opts=['upd','skip'];const ch=S.ch[o.key];o.act=ch==='skip'?'skip':'upd';o.auto='upd';o.to=o.act==='upd'?e.id:null;o.ex=o.act==='upd'?e:null;o.mine=true;if(o.to){reg(o.v.name,o.to,o.v.g);seen.set(norm(o.v.name)+o.v.g,o)}continue}}
     if(o.bad){if(o.v.name)for(const g of o.v.g?[o.v.g]:['m','f'])open.add(norm(o.v.name)+g);continue}
-    const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
+    const v=o.v,k=norm(v.name),pk=k+v.g,prev=seen.get(pk)||(v.g?seen.get(k+'undefined'):seen.get(k+'m')||seen.get(k+'f')),exact=EX.filter(r=>norm(r.name)===k&&(!r.g||!v.g||r.g===v.g)),near=exact.length||prev?[]:EX.filter(r=>(!r.g||!v.g||r.g===v.g)&&(alike(r.name,v.name)||(v.phone&&r.phone===v.phone&&norm(r.name).split(' ')[0]===k.split(' ')[0])));
     let def,to=null;
     if(prev){o.opts=['skip','new'];const same=JSON.stringify([prev.v,prev.fa,prev.mo])===JSON.stringify([v,o.fa,o.mo]);def=o.tree&&prev.tree?'new':same?'skip':'';say(o,o.tree&&prev.tree?'iTwin':same?'iTwice':'iTwiceDiff',{n:prev.n})}
     else if(exact.length===1){to=exact[0];o.opts=['upd','new','skip'];def=clash(to,v)?'':'upd';if(!def)say(o,'iClash',{id:to.id})}
@@ -139,7 +139,7 @@ export function plan(S){
       else if(isEmpty(a))o.set[f]=b;else if(f==='name'?norm(a)!==norm(b):String(a)!==String(b))keep.push(f);
     }
     if(o.set.dob&&o.ex.doby)o.set.doby='';
-    if(o.oid&&o.ex.oid!==o.oid)o.set.oid=o.oid;
+    if(o.oid&&o.ex.oid!==o.oid&&!o.ex.oids?.includes(o.oid))o.set.oid=o.oid;
     if(o.mine&&o.was&&norm(o.ex.name)!==norm(o.v.name))o.set.name=o.v.name;
     if(keep.length&&!o.mine)say(o,'iKeep',{fs:keep});
   }

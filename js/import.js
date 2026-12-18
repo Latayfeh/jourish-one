@@ -62,7 +62,7 @@ export function importBody(){
     <div class="ibar"><span aria-live="polite">${t('iWill',{a:c.new+(S.add?p.missing.length:0),b:c.upd})}${c.ask+c.bad?' · '+t('iLeft',{n:c.ask+c.bad}):''}</span><button class="btn" data-act="iCancel">${t('cancel')}</button><button class="btn p" data-act="iSave" ${n?'':'disabled'}>💾 ${t('iSave',{n})}</button></div>`);
 }
 /* صور الموقع القديم: بتنحط للشخص اللي ما إله صورة بس */
-export async function pics(P){let n=0;const O=new Map();for(const r of data.list('person'))if(r.oid&&!r._del)O.set(r.oid,r);
+export async function pics(P){let n=0;const O=new Map();for(const r of data.list('person'))if(!r._del)for(const o of [r.oid,...(r.oids||[])])if(o)O.set(o,r);
   for(const [oids,u] of P){const r=oids.map(o=>O.get(o)).find(Boolean);if(!r||r.photo?.length)continue;
     try{const [h,d]=u.split(','),ty=h.slice(5).split(';')[0],bin=atob(d),A=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)A[i]=bin.charCodeAt(i);const b=new Blob([A],{type:ty}),it=await data.addFile('person',new File([b],'photo.'+(b.type.split('/')[1]||'jpg'),{type:b.type}));await data.files().keep([it.i]);await data.save('person',r.id,{photo:[it]});r.photo=[it];n++}catch(e){console.warn('pic:',e)}}
   return n}

@@ -13,8 +13,8 @@ const dec=c=>{try{return 10**decimals(c)}catch{return 100}},curOf=r=>r.cur||'JOD
 /* دفعات القديم على هالاشتراك */
 const oldP=r=>r.pid?S.tx.filter(t=>t?.to?.kind==='party'&&t.to.id===r.pid):[];
 /* شخص الاشتراك بالموقع الجديد: المربوط، أو اللي راحت عليه دفعاته القديمة بالاستيراد (ممكن انعمل بلا رقم قديم)، أو بالرقم القديم، أو بنفس الاسم */
-function whoOf(r){const ok=id=>{const p=id&&data.get('person',id);return !!p&&!p._del};if(ok(r.who))return r.who;if(!r.pid)return '';
-  const O=new Set(oldP(r).flatMap(t=>['life:'+t.id,'life:'+t.id+':2']));if(O.size){const t=data.list('tx').find(t=>t.oid&&O.has(t.oid)&&t.type==='ppl'&&ok(t.person));if(t)return t.person}
+export function whoOf(r){const ok=id=>{const p=id&&data.get('person',id);return !!p&&!p._del};if(ok(r.who))return r.who;if(!r.pid)return '';
+  const O=new Set(S.tx.flatMap(t=>[t?.to?.kind==='party'&&t.to.id===r.pid&&'life:'+t.id+(t.frm?.kind==='party'?':2':''),t?.frm?.kind==='party'&&t.frm.id===r.pid&&'life:'+t.id]).filter(Boolean));if(O.size){const t=data.list('tx').find(t=>t.oid&&O.has(t.oid)&&t.type==='ppl'&&ok(t.person));if(t)return t.person}
   const L=data.list('person'),e=L.find(p=>p.oid==='life:p:'+r.pid);if(e)return e.id;
   const N=[r.name,(S.people||[]).find(p=>p.id===r.pid)?.name].filter(Boolean).map(norm),M=L.filter(p=>N.includes(norm(p.name||'')));return M.length===1?M[0].id:''}
 SAVING.ids=()=>{if(!lgHas('ss'))return new Set();try{loadS();return new Set(S.ss.map(whoOf).filter(Boolean))}catch{return new Set()}};
@@ -29,7 +29,7 @@ export function SSPAYS(r){const who=whoOf(r),cur=curOf(r),L=[],O=oldP(r);
 /* بالقديم كانت بتعمل «جهة» جديدة. هون الشخص بينعمل أول ما تكبس دفعة. */
 export function SSPARTY(r){if(!r.pid)r.pid='ss'+Date.now().toString(36);return (S.people||[]).find(p=>p.id===r.pid)||{}}
 export async function SSPAY(r,save){SSPARTY(r);let who=whoOf(r);
-  if(!who){who='ss-'+r.pid;await data.save('person',who,{name:r.name,roles:['party'],oid:'life:p:'+r.pid,_del:false});toast('انضافت جهة «'+r.name+'» بالأشخاص عشان تنربط الدفعات فيها')}
+  if(!who){who='ss-'+r.pid;await data.save('person',who,{name:r.name,roles:['party'],org:true,oid:'life:p:'+r.pid,_del:false});toast('انضافت جهة «'+r.name+'» بالأشخاص عشان تنربط الدفعات فيها')}
   if(r.who!==who){r.who=who;save()}
   const cc=/^[A-Z]{2}$/.test(r.country||'')?r.country:{Jordan:'JO',UAE:'AE',Palestine:'PS'}[r.country];
   prefill('tx',{type:'ppl',person:who,dir:'give',moved:true,memo:'دفعة '+r.name},cc,'#/accounts/ss')}

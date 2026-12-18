@@ -37,7 +37,7 @@ export function save(){clearTimeout(T);T=setTimeout(async()=>{const at=new Date(
   if(!L.length)return;try{await data.saveAll(L);loaded=sig()}catch(e){console.warn('lg save',e?.message)}},300)}
 export function setPage(p){CUR=p}
 export function render(){const pg=document.getElementById('lgpage');if(!pg||!R[CUR])return;const y=scrollY;pg.innerHTML=R[CUR]();applyStyles(pg);scrollTo(0,y)}
-const GO={heritage:'#/property/inherit',will:'#/docs/will',mort:'#/people/deaths',docs:'#/docs/papers',cars:'#/property/cars',people:'#/people/all/old',ss:'#/accounts/ss'};
+const GO={heritage:'#/property/inherit',will:'#/docs/will',mort:'#/people/deaths',docs:'#/docs/papers',cars:'#/property/cars',people:'#/people/all/old',ss:'#/accounts/ss',cx:'#/daily/custody/ext'};
 export const go=p=>{if(GO[p]){if(location.hash===GO[p])render();else location.hash=GO[p]}};
 /* المرفقات: نفس مسارات Dropbox القديمة، بس الملف نفسه بنظام ملفات الموقع الجديد */
 export async function dbxPutBin(path,bytes){const nm=String(path).split('/').pop(),r=await data.addFile('lgcy',new File([bytes],nm));S.lgf[path]=r;save();return {path_display:path}}

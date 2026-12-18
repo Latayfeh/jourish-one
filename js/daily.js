@@ -14,11 +14,6 @@ export function transfersBody(){
   const L=live('tx').filter(x=>x.type==='move'&&x.amount).sort((a,b)=>b.date.localeCompare(a.date));
   return `<section class="panel"><p class="mut">${t('dyMoveNote')}</p><p>${add}</p>${tbl([t('rpDate'),t('dyFrom'),t('dyTo'),t('rpAmt'),t('dyGot'),t('rpMemo')],L.map(x=>`<tr><td><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a></td><td>${esc(an(x.from))}</td><td>${esc(an(x.to))}</td><td class="num" dir="ltr">${esc(m(x.amount))}</td><td class="num" dir="ltr">${x.got?esc(m(x.got)):''}</td><td><small>${esc(x.memo||'')}</small></td></tr>`))}</section>`;
 }
-export function custodyBody(){
-  const B=balances(),A=live('acct').filter(a=>a.type==='cus');
-  return `<section class="panel"><p class="mut">${t('dyCusNote')}</p><p><a class="btn p" href="${KINDS.acct.home}/new">＋ ${t('dyCusAdd')}</a></p>${tbl([t('dyCus'),t('dyHolder'),t('rpBal'),t('dyLast')],A.map(a=>{const n=B.get(a.id)||0,last=live('tx').filter(x=>effect(x).some(e=>e[0]===a.id)).sort((p,q)=>q.date.localeCompare(p.date))[0];
-    return `<tr><td><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(an(a.id))}</a></td><td>${a.holder?`<a href="${KINDS.person.home}/${esc(a.holder)}">${esc(titleOf('person',data.get('person',a.holder)))}</a>`:''}</td><td class="num ${n<0?'late':''}" dir="ltr">${esc(m({n,c:a.coin}))}</td><td>${last?esc(dateText(last.date)):''}</td></tr>`}))}</section>`;
-}
 /* المتكررة: كل شهر بيوم معيّن، من شهر لشهر. المستحق وما انسجّل بيطلع بالرئيسية وبالقائمة */
 const ym=d=>d.slice(0,7),months=(a,b)=>{const o=[];let [y,mo]=a.split('-').map(Number);const [Y,M]=b.split('-').map(Number);while(y<Y||(y===Y&&mo<=M)){o.push(`${y}-${String(mo).padStart(2,'0')}`);if(++mo>12){mo=1;y++}}return o};
 export function dueOf(r,now=today()){if(!r.start||!r.amount)return [];const end=r.end&&r.end<now?r.end:now,done=new Set(live('tx').filter(x=>x.recur===r.id).map(x=>ym(x.date))),day=String(Math.min(+r.day||1,28)).padStart(2,'0');

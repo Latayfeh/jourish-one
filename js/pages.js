@@ -18,12 +18,14 @@ import {cleanBody} from './clean.js';
 import {reportsBody} from './reports.js';
 import {hint} from './hints.js';
 import {lgBody,lgHas,lgTab,LEG} from './lg.js';
+import {amanaBody,amanaOne} from './amana.js';
+import {matchBody} from './pmatch.js';
 import {ssAlert} from './lgss.js';
 import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
 import {shopMain} from './shop.js';
 import {safeBody,safeIsOpen} from './safe.js';
-import {transfersBody,custodyBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
+import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
 const ready=data.ready;
 const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
@@ -58,7 +60,7 @@ export function page([gid,sid,extra,act,more]){
   if(!gid)return home();
   const g=groupOf(gid);
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
-  const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind)&&!more&&s0;
+  const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody')&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
   {const L=LEG[gid+'/'+sid];if(L?.[5]&&!ready())return {group:gid,title:pick(s0.name),live:true,html:`<p class="none">${t('wait')}</p>`};
@@ -77,7 +79,11 @@ export function page([gid,sid,extra,act,more]){
   if(!s)return {title:t('notFound'),html:`<section class="panel empty"><h1>${t('notFound')}</h1><p>${t('notFoundText')}</p><a class="btn p" href="#/">${t('home')}</a></section>`};
   const title=pick(s.name);
   if(gid==='accounts'&&sid==='rates'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+fxPage()}}
-  if(gid==='daily'&&(sid==='transfers'||sid==='custody')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='transfers'?transfersBody():custodyBody())}}
+  if(gid==='daily'&&sid==='custody'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};
+    if(extra==='ext')return {group:gid,title,html:head(g,title,s.icon)+'<p class="np"><a class="btn sm" href="#/daily/custody">↩ '+esc(title)+'</a></p>'+lgBody('cx')};
+    const one=extra&&amanaOne(extra);return {group:gid,title,live:true,html:head(g,title,s.icon)+(one||amanaBody())}}
+  if(gid==='daily'&&sid==='transfers'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+transfersBody()}}
+  if(gid==='people'&&sid==='match'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+matchBody()}}
   if(gid==='people'&&sid==='tree'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+treeBody()}}
   if(gid==='accounts'&&sid==='safe'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+safeBody()}}
   if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};if(lgHas('her')){lgTab(null);return {group:gid,title,html:head(g,title,s.icon)+lgBody('heritage')}}return {group:gid,title,live:true,html:head(g,title,s.icon)+`<p class="info">${t('lgNeed')}</p>`+inheritBody()}}

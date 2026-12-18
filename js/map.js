@@ -2,7 +2,7 @@
 const s=(id,icon,ar,en,stage,kind)=>({id,icon,name:[ar,en],stage,kind});
 export const GROUPS=[
  {id:'daily',icon:'💸',name:['اليومية','Daily'],items:[
-  s('moves','📥','الحركات','Transactions',2,'tx'),s('journal','📒','اليومية المؤقتة (ترحيل)','Draft journal',2,'jd'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد','Custody funds',2),s('recurring','🔁','المتكررة','Recurring',2,'recur'),s('trips','✈️','السفرات','Trips',4,'trip'),s('notes','📝','المفكرة','Notebook',1,'note')]},
+  s('moves','📥','الحركات','Transactions',2,'tx'),s('journal','📒','اليومية المؤقتة (ترحيل)','Draft journal',2,'jd'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد والأمانات','Custody & trusts',2),s('recurring','🔁','المتكررة','Recurring',2,'recur'),s('trips','✈️','السفرات','Trips',4,'trip'),s('notes','📝','المفكرة','Notebook',1,'note')]},
  {id:'accounts',icon:'🏦',name:['الحسابات','Accounts'],items:[
   s('banks','🏦','الحسابات والبنوك','Accounts & banks',2,'acct'),s('rates','💱','أسعار الصرف','Exchange rates',2),s('remits','📨','الحوالات','Remittances',2,'remit'),s('zakat','🌙','الزكاة','Zakat',3,'zakat'),s('ss','🏛','الضمان والتقاعد','Social security',2),s('deposits','📈','الودائع','Deposits',2,'dep'),s('stocks','📊','الأسهم','Stocks',2,'stock'),s('wallets','👛','المحافظ والعملات','Wallets & currencies',2,'crypto'),s('safe','🔐','الخزنة','Safe',2),s('safemoves','🔐','حركات الخزنة','Safe moves',2,'smove'),s('safepages','🔐','صفحات الخزنة','Safe pages',2,'spage')]},
  {id:'property',icon:'🏘️',name:['الأملاك','Property'],items:[
@@ -12,7 +12,7 @@ export const GROUPS=[
  {id:'building',icon:'🏗️',name:['البناء','Building'],items:[
   s('stages','🧱','المراحل','Stages',4,'stage'),s('costs','🧾','مصاريف البناء','Building costs',4,'cost'),s('workers','👷','المعلمين والموردين','Contractors & suppliers',4,'vbill'),s('deals','🤝','الاتفاقيات','Agreements',4,'deal'),s('materials','📦','كشوف المواد','Materials statements',4,'mat'),s('estimates','📐','البنود التقديرية','Estimate lines',4,'est')]},
  {id:'people',icon:'👥',name:['الأشخاص والعائلة','People & family'],short:['الأشخاص','People'],items:[
-  s('all','👤','كل الأشخاص','All people',1,'person'),s('marriages','💍','الزواج','Marriages',1,'marriage'),s('tree','🌲','شجرة العائلة','Family tree',4),s('edu','🎓','التعليم','Education',4,'edu'),s('diwan','🏛️','ديوان العائلة','Family diwan',4,'diwan'),s('parties','📇','كشوف الجهات','Statements',4),s('events','🎉','المناسبات','Occasions',4,'event'),s('trips','✈️','السفرات','Trips',4),s('deaths','🕊️','سجل الوفيات','Memorial record',4)]},
+  s('all','👤','كل الأشخاص','All people',1,'person'),s('match','🔄','مطابقة مع القديم','Match with old site',1),s('marriages','💍','الزواج','Marriages',1,'marriage'),s('tree','🌲','شجرة العائلة','Family tree',4),s('edu','🎓','التعليم','Education',4,'edu'),s('diwan','🏛️','ديوان العائلة','Family diwan',4,'diwan'),s('parties','📇','كشوف الجهات','Statements',4),s('events','🎉','المناسبات','Occasions',4,'event'),s('trips','✈️','السفرات','Trips',4),s('deaths','🕊️','سجل الوفيات','Memorial record',4)]},
  {id:'docs',icon:'📄',name:['الوثائق','Documents'],items:[
   s('papers','🪪','الوثائق الشخصية','Personal papers',4,'doc'),s('archive','🗄️','الأرشيف','Archive',4),s('will','🖋️','الوصية والطوارئ','Will & emergency',4,'will')]},
  {id:'reports',icon:'📊',name:['التقارير','Reports'],items:[

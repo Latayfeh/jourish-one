@@ -18,6 +18,11 @@ export function later(S){const L=[];for(const [k,n] of OLD.later){const v=S[k];c
 export function oldPics(S){const u=x=>typeof x?.photo==='string'&&/^data:image\//.test(x.photo)?x.photo:'',L=[],TP=(S.tree||{}).p||[],TN=new Map(TP.filter(x=>x.pid).map(x=>[x.pid,x.id]));
   for(const p of S.people||[])if(u(p))L.push([['life:p:'+p.id,...(TN.get(p.id)?['life:t:'+TN.get(p.id)]:[])],u(p)]);
   for(const x of TP)if(u(x))L.push([['life:t:'+x.id,...(x.pid?['life:p:'+x.pid]:[])],u(x)]);
+  /* صور السجل والوفيات وإرث العيلة: نفس ربط الأسطر تحت */
+  const MT=new Map(TP.filter(x=>x.mId).map(x=>[x.mId,x.id])),mo=id=>MT.get(id)?['life:t:'+MT.get(id),'life:m:'+id]:['life:m:'+id],po=id=>['life:p:'+id,...(TN.get(id)?['life:t:'+TN.get(id)]:[])],FR=new Map();
+  for(const c of S.reg||[]){if(!c)continue;const o=c.trId?['life:t:'+c.trId]:c.mId?mo(c.mId):c.pid?po(c.pid):['life:r:'+c.id];if(c.famId)FR.set(c.famId,o);if(u(c))L.push([o,u(c)])}
+  for(const x of S.mort||[])if(u(x))L.push([mo(x.id),u(x)]);
+  for(const f of S.her?.fam||[]){const o=f?.pid?po(f.pid):FR.get(f?.id);if(u(f)&&o)L.push([o,u(f)])}
   for(const x of S.vendors||[])if(u(x))L.push([['home:vd:'+x.id],u(x)]);
   return L}
 export function oldRows(S,site){
@@ -33,11 +38,11 @@ export function oldRows(S,site){
   for(const c of (S.reg||[]).filter(x=>x&&typeof x==='object')){const name=s(c.full)||s(c.name);if(!name)continue;
     const oid=c.trId?'life:t:'+c.trId:c.mId?mOid(c.mId):c.pid?pOid(c.pid):'life:r:'+c.id,v={full:name};const g=gOf(c.g);if(g)v.g=g;born(v,c.dob,c.dobA);
     if(s(c.dod)){v.dod=s(c.dod).slice(0,10);v.alive=OLD.no}for(const [a,b] of [['en','nameEn'],['tel','phone'],['email','email'],['nick','nick'],['pob','pob']])if(s(c[b]))v[a]=s(c[b]);
-    if(s(c.country)&&c.country!=='Other')v.cty=s(c.country);if(s(c.rel))v.rel=s(c.rel);const memo=[s(c.job),s(c.city),s(c.note)].filter(Boolean).join('\n');if(memo)v.note=memo;
+    if(s(c.country)&&c.country!=='Other')v.cty=s(c.country);for(const [a,b] of [['rel','rel'],['tel2','phone2'],['job','job'],['nat','nat'],['addr','city'],['moN','mom'],['burial','burial']])if(s(c[b]))v[a]=s(c[b]);if(OLD.mar[s(c.marital)])v.mar=OLD.mar[s(c.marital)];const memo=[s(c.roles),s(c.note)].filter(Boolean).join('\n');if(memo)v.note=memo;
     if(oid.startsWith('life:r:'))own.push([v,oid,!g]);else more(oid,v);const who={oids:[oid],name};paper('life:r:'+c.id,who,'id',c.idNo);paper('life:r:'+c.id,who,'passport',c.pass)}
   for(const m of (S.mort||[]).filter(x=>x&&typeof x==='object')){if(!s(m.name))continue;const oid=mOid(m.id),v={full:s(m.name),alive:OLD.no};const g=gOf(m.g);if(g)v.g=g;born(v,m.dob,m.dobA,m.yob);
-    if(s(m.dod))v.dod=s(m.dod).slice(0,10);for(const [a,b] of [['pob','pob'],['dplace','pod'],['dcause','cause'],['burial','burial'],['obit','link'],['nick','nick']])if(s(m[b]))v[a]=s(m[b]);
-    const memo=[s(m.kin),s(m.job),s(m.spouse),s(m.note)].filter(Boolean).join('\n');if(memo)v.note=memo;
+    if(s(m.dod))v.dod=s(m.dod).slice(0,10);for(const [a,b] of [['pob','pob'],['dplace','pod'],['dcause','cause'],['burial','burial'],['obit','link'],['nick','nick'],['job','job'],['moN','mom'],['ord','fno']])if(s(m[b]))v[a]=s(m[b]);
+    const memo=[s(m.kin),s(m.spouse),s(m.note)].filter(Boolean).join('\n');if(memo)v.note=memo;
     if(oid.startsWith('life:m:')){const x=XT.get(oid)||{};own.push([{...x,...v,note:[v.note,x.note].filter(Boolean).join('\n')||undefined},oid,!g&&!x.g])}else more(oid,v);paper('life:m:'+m.id,{oids:[oid],name:v.full},'id',m.idNo)}
   const withX=(oid,v)=>{const x=XT.get(oid);if(!x)return v;const out={...x,...v};if(x.note&&v.note&&x.note!==v.note)out.note=v.note+'\n'+x.note;delete out.full;out.full=v.full;return out};
   /* الشجرة: كل فرد بسطر، والروابط برقمه */
@@ -50,7 +55,7 @@ export function oldRows(S,site){
     const v={full:full(x),g:x.g==='f'?OLD.female:OLD.male,role:OLD.fam},memo=[s(x.note),s(p?.note)];
     if(x.dob)x.dobA?v.doby=s(x.dob).slice(0,4):v.dob=s(x.dob);
     if(x.dod){v.alive=OLD.no;if(x.dodA)memo.push(OLD.dodAbout+s(x.dod).slice(0,4));else v.dod=s(x.dod)}else if(x.mId)v.alive=OLD.no;
-    for(const k of ['pob','burial'])if(s(x[k]))v[k]=s(x[k]);
+    for(const [a,b] of [['pob','pob'],['burial','burial'],['en','nameEn'],['nick','nick'],['job','job'],['ord','ord'],['cty','country']])if(s(x[b])&&s(x[b])!=='Other')v[a]=s(x[b]);
     if(p){if(s(p.phone))v.tel=s(p.phone);if(s(p.country)&&p.country!=='Other')v.cty=s(p.country);if(s(p.rel))v.rel=s(p.rel)}
     if(tid.get(x.fa))v.fa=full(tid.get(x.fa));if(tid.get(x.mo))v.mo=full(tid.get(x.mo));const m=[...new Set(memo.filter(Boolean))].join('\n');if(m)v.note=m;
     add('people',withX('life:t:'+x.id,v),{fa:ids.get(x.fa),mo:ids.get(x.mo)},{id:ids.get(x.id),tree:true,oid:'life:t:'+x.id,...(s(x.full)&&nz(s(x.full))!==nz(v.full)?{was:s(x.full)}:{})});

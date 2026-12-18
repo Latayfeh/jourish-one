@@ -24,6 +24,7 @@ export async function merge(keep,gone){
     for(const r of data.list(k)){if(r._del)continue;const p={};for(const f of F)if(r[f]===gone)p[f]=keep;if(Object.keys(p).length)W.push([k,r.id,p])}}
   const fill={};for(const f in fieldsOf('person'))if((A[f]===undefined||A[f]===''||(Array.isArray(A[f])&&!A[f].length))&&B[f]!==undefined&&B[f]!=='')fill[f]=B[f];
   if(B.memo&&A.memo&&B.memo!==A.memo)fill.memo=A.memo+'\n'+B.memo;if(B.roles?.length)fill.roles=[...new Set([...(A.roles||[]),...B.roles])];
+  if(B.oid){if(!A.oid)fill.oid=B.oid;fill.oids=[...new Set([...(A.oids||[]),...(B.oids||[]),B.oid])]}
   W.push(['person',keep,fill],['person',gone,{_del:true,mergedInto:keep}]);await data.saveAll(W);
 }
 const accts=()=>data.list('acct').filter(r=>!r._del&&!r._arc);
