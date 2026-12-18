@@ -28,7 +28,7 @@ import {closeRep} from './repwin.js';
 import {dress} from './letter.js';
 import './prices.js';
 import './faces.js';
-import './lgsel.js';
+import './lgsel.js';import './clr.js';
 import './cashbox.js';
 import './trips.js';
 import './myland.js';

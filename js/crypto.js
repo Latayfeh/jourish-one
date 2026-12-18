@@ -5,8 +5,9 @@
 const S=crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
 export const ITER=600000;
 export const rand=n=>crypto.getRandomValues(new Uint8Array(n));
-export const b64=b=>{let s='';for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s)};
-export const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+/* المتصفحات الجديدة فيها تحويل سريع جاهز. القديمة: بقطع كبيرة بدل حرف حرف */
+export const b64=b=>{const u=new Uint8Array(b);if(u.toBase64)return u.toBase64();const L=[];for(let i=0;i<u.length;i+=32768)L.push(String.fromCharCode.apply(null,u.subarray(i,i+32768)));return btoa(L.join(''))};
+export const un64=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u};
 export const newId=()=>b64(rand(9)).replace(/\+/g,'-').replace(/\//g,'_');
 export const aesKey=raw=>S.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 /* كل تشفير مربوط بمكانه (aad)، فما بينفع حدا ينقل قطعة مشفّرة لمكان ثاني */

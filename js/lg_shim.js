@@ -27,7 +27,7 @@ export function loadS(){const g=sig();if(g===loaded)return;loaded=g;for(const k 
   for(const [k,r] of M)if(k!=='ctx'&&k!=='files'&&!/^[oh]:/.test(k)){const v=J(r);if(v!==null)S[k]=v}
   S.lgf=J(M.get('files'))||{};
   for(const k of ['people','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','links','ss','edu','custx','vals','wed','memo','snaps','deposits','stocks'])if(!Array.isArray(S[k]))S[k]=S[k]&&typeof S[k]==='object'&&k==='rates'?S[k]:[];
-  S.tree=S.tree||{p:[]};S.tree.p=S.tree.p||[];S.her=S.her||{};S.will=S.will||{};S.settings=S.settings||{};const ST0=S.settings;ST0.countries=ST0.countries||{};for(const k of ['currencies','docTypes','tags','cats','occTypes','occRoles'])ST0[k]=ST0[k]||[];S.pseq=S.pseq||0;
+  S.tree=S.tree||{p:[]};S.tree.p=S.tree.p||[];S.her=S.her||{};S.will=S.will||{};S.settings=S.settings||{};const ST0=S.settings;ST0.countries=ST0.countries||{};for(const k of ['currencies','docTypes','tags','cats','occTypes','occRoles','rels'])ST0[k]=ST0[k]||[];S.pseq=S.pseq||0;
   if(S.shop&&typeof S.shop==='object')for(const k of ['acc','pt','emp','cont','cars','tx','bank'])if(!Array.isArray(S.shop[k]))S.shop[k]=[];
   for(const k of Object.keys(S))SNAP[k]=JSON.stringify(S[k])}
 const SKIP=new Set(['lgf']);let T=0;
@@ -54,7 +54,7 @@ let LGT=null;export const setTable=t=>{LGT=t};
 const EVS=['toggle','mouseenter','mouseleave','click','change','input','keydown','keyup','blur','focus','submit','mousedown','pointerdown','dragover','dragleave','drop','load','error','paste','dblclick','contextmenu'];
 let on=false;export function install(){if(on)return;on=true;
   for(const ev of EVS)document.addEventListener(ev,e=>{if(!LGT)return;const el=e.target?.closest?.(`[data-lg-${ev}]`);if(!el||['load','error','toggle','mouseenter','mouseleave'].includes(ev)&&el!==e.target)return;try{const r=LGT[el.getAttribute('data-lg-'+ev)]?.(e,el);if(r===false)e.preventDefault()}catch(err){console.warn('lg',ev,err)}},true);
-  document.addEventListener('click',e=>{const b=e.target.closest?.('.lgx [data-a]');if(!b)return;const {a,t,v}=b.dataset;if(a==='tab'){ST[t]=v;render()}else if(a==='sort'){const k=b.dataset.k,i=+b.dataset.i,o=ST.sort[k];ST.sort[k]=o&&o.i===i?(o.d===1?{i,d:-1}:null):{i,d:1};if(!ST.sort[k])delete ST.sort[k];render()}});
+  document.addEventListener('click',e=>{const b=e.target.closest?.('.lgx [data-a]');if(!b){const tr=e.target.closest?.('#lgpage tr[data-row]'),r=tr?.dataset.row;if(tr&&['docs','people'].includes(r)&&!e.target.closest('button,a,input,select,[data-lg-click]'))try{A.dact?.(r==='people'?'person':'edit',r,tr.dataset.id,tr)}catch(x){console.warn('lg row',x)}return}const {a,t,v}=b.dataset;if(a==='tab'){ST[t]=v;render()}else if(a==='sort'){const k=b.dataset.k,i=+b.dataset.i,o=ST.sort[k];ST.sort[k]=o&&o.i===i?(o.d===1?{i,d:-1}:null):{i,d:1};if(!ST.sort[k])delete ST.sort[k];render()}else if(['add','edit','del','person'].includes(a)){e.preventDefault();try{A.dact?.(a,t,b.dataset.id,b)}catch(x){console.warn('lg act',x)}}});
   new MutationObserver(M=>{for(const m of M)for(const n of m.addedNodes)if(n.nodeType===1){if(n.dataset?.lgs!=null){n.style.cssText=n.dataset.lgs;n.removeAttribute('data-lgs')}applyStyles(n)}}).observe(document.body,{childList:true,subtree:true})}
 /* أزرار القديم اللي كودها مكتوب كنص (ما في eval): A.fn('a','b') أو ST.k=ST.k==='v'?'':'v' */
 export function LGRUN(code){code=String(code||'').trim();let m=code.match(/^A\.([\w$]+)\((.*)\)$/s);
