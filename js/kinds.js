@@ -28,6 +28,7 @@ export const KINDS={
       remind:{t:'yes',n:['ذكّرني','Remind me']},
       due:{t:'date',n:['يوم التذكير','Remind on'],req:1,def:today,when:v=>v.remind},
       time:{t:'time',n:['الساعة','Time'],when:v=>v.remind},
+      bef:{t:'number',n:['نبّهني قبل كم يوم','Alert how many days before'],when:v=>v.remind},
       repeat:{t:'select',n:['التكرار','Repeat'],when:v=>v.remind,o:[['',['مرة وحدة','Once']],['d',['كل يوم','Daily']],['w',['كل أسبوع','Weekly']],['m',['كل شهر','Monthly']]]},
       done:{t:'yes',n:['تم','Done'],when:v=>v.remind}}},
     {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},

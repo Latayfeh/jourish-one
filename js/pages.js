@@ -27,12 +27,16 @@ import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
 import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';
+import {buildBody} from './buildmain.js';
+import {notebookBody} from './notebook.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
 const ready=data.ready;
 const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
-const tiles=g=>`<ul class="tiles">${g.items.map(s=>tile(g,s)).join('')}</ul>`;
+/* الأملاك: الإيجارات والعقارات بصف، وتوزيع الورثة بصف لحاله */
+const INH=['inherit','hlands','hdeeds','heirs','hextra'],parts=(g,L)=>g.id!=='property'?[['',L]]:[['🏘️ '+t('gpOwn'),L.filter(s=>!INH.includes(s.id))],['🌳 '+t('gpInh'),L.filter(s=>INH.includes(s.id))]];
+const tiles=g=>parts(g,g.items).map(([h,L])=>(h?`<h2 class="gph">${h}</h2>`:'')+`<ul class="tiles">${L.map(s=>tile(g,s)).join('')}</ul>`).join('');
 const dateNow=()=>new Intl.DateTimeFormat(prefs.lang==='ar'?'ar-JO-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 function arrangeCard(g,i,n){
   const x=pick(g.name),hid=prefs.hidden.includes(g.id);
@@ -57,7 +61,7 @@ const look=()=>`<section class="panel">
   <div class="set"><b id="l_size">${t('size')}</b>${choice('size',[['s',t('sizeS')],['m',t('sizeM')],['l',t('sizeL')]])}</div><p class="mut">${t('lookNote')}</p></section>
   <section class="panel"><h2>${t('about')}</h2><div class="set"><b>${t('version')}</b><span dir="ltr">${VERSION}</span></div><p class="mut" id="off">${navigator.serviceWorker?.controller?t('offlineOk'):t('offlineNo')}</p><button class="btn" data-act="checkUpdate">${t('checkUpdate')}</button></section>`;
 const head=(g,title,icon,sub='',solo)=>`<div class="crumb"><a href="#/">${t('home')}</a>${sub?'':`<span aria-hidden="true">/</span><a href="#/${g.id}">${esc(pick(g.name))}</a>`}</div><div class="banner c-${g.id}"><i class="ic">${icon}</i><div><h1>${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div>${sub||g.id==='settings'?'':`<button class="btn bpr np" data-act="pgPrint">🖨 <span>${t('print')}</span></button>`}</div>${sub?'':(solo?'':gtabs(g))+hint()}`;
-const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${g.items.filter(it=>!/^safe(moves|pages)$/.test(it.id)).map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}</a>`}).join('')}</div>`};
+const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,g.items.filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([h,L])=>(h?`<b class="gtl">${h}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}</a>`}).join('')).join('')}</div>`};
 export function page([gid,sid,extra,act,more]){
   if(!isOpen())return gatePage();
   if(!gid)return home();
@@ -74,6 +78,10 @@ export function page([gid,sid,extra,act,more]){
     const an=/^(docs|cars|people|heritage)$/.test(pg)?attNote():'';
     if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+an+lgBody(pg)}}
     if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+tabs+an+listPage(s0.kind)}}}
+  if(gid==='building'&&sid==='main'&&!extra){const nm=pick(s0.name);if(!ready())return {group:gid,title:nm,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title:nm,live:true,html:head(g,nm,s0.icon)+buildBody()}}
+  if(gid==='daily'&&sid==='notes'&&ready()&&(!extra||extra==='day'||extra==='list')){const nm=pick(s0.name);
+    if(extra==='list')return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+`<p class="lgsw seg np"><a href="#/daily/notes">📒 ${nm}</a><a href="#/daily/notes/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('note')};
+    return {group:gid,title:nm,html:head(g,nm,s0.icon)+notebookBody(act)}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(!extra)return {group:gid,title:pick(s.name),key:'list',live:true,html:head(g,pick(s.name),s.icon)+(s.kind?listPage(s.kind):trashPage())};

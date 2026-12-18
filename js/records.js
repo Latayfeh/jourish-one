@@ -91,9 +91,9 @@ actions.rDone=safe(async id=>{const r=data.get('note',id),was={done:!!r.done,due
 
 /* ---- الرئيسية ---- */
 export function reminders(){
-  const R=data.list('note').filter(r=>r.remind&&!r.done&&!r._arc&&r.due&&r.due<=today()).sort((a,b)=>(a.due+(a.time||'')).localeCompare(b.due+(b.time||'')));
+  const R=data.list('note').filter(r=>r.remind&&!r.done&&!r._arc&&r.due&&(r.due<=today()||(+r.bef&&Date.parse(r.due)-r.bef*864e5<=Date.parse(today())))).sort((a,b)=>(a.due+(a.time||'')).localeCompare(b.due+(b.time||'')));
   const c=data.conflicts().length;
-  return (c?`<p class="info warnbox">⚠ ${t('homeConf',{n:c})} <a href="#/settings/sync">${t('homeConfGo')}</a></p>`:'')+(R.length?`<section class="panel remind"><h2>🔔 ${t('remToday')} <span class="num">${R.length}</span></h2><ul>${R.slice(0,8).map(r=>`<li><a href="#/daily/notes/${esc(r.id)}"><b>${esc(r.title)}</b><small class="${r.due<today()?'late':''}">${r.due<today()?t('lateSince',{x:dateText(r.due)}):t('today')}${r.time?' · '+esc(r.time):''}</small></a><button class="btn" data-act="rDone" data-v="${esc(r.id)}">✓ ${t('done')}</button></li>`).join('')}</ul></section>`:'');
+  return (c?`<p class="info warnbox">⚠ ${t('homeConf',{n:c})} <a href="#/settings/sync">${t('homeConfGo')}</a></p>`:'')+(R.length?`<section class="panel remind"><h2>🔔 ${t('remToday')} <span class="num">${R.length}</span></h2><ul>${R.slice(0,8).map(r=>`<li><a href="#/daily/notes/${esc(r.id)}"><b>${esc(r.title)}</b><small class="${r.due<today()?'late':''}">${r.due<today()?t('lateSince',{x:dateText(r.due)}):r.due===today()?t('today'):'📅 '+dateText(r.due)}${r.time?' · '+esc(r.time):''}</small></a><button class="btn" data-act="rDone" data-v="${esc(r.id)}">✓ ${t('done')}</button></li>`).join('')}</ul></section>`:'');
 }
 /* ---- المحذوفات وسجل التعديلات ---- */
 export function trashPage(){
