@@ -8,7 +8,7 @@ import {readBackup} from './sync.js';
 import {t} from './i18n.js';
 import {$,esc,toast,ask,actions,forms,changes} from './ui.js';
 export const IDLE=5*60000;
-let seen=false,note='',mode='in',draft=null,quiz=null,uid=null,bio=false,redraw=()=>{},last=Date.now();
+let note='',mode='in',draft=null,quiz=null,uid=null,bio=false,redraw=()=>{},last=Date.now();
 const FP='<svg class="fp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.6A9.2 9.2 0 0 1 12 3c2.5 0 4.800 1 6.500 2.600"/><path d="M3.200 10.500C4.700 7.300 8 5.700 12 5.700s7.300 1.600 8.800 4.800"/><path d="M5.200 17.500c.600-1.500.700-2.900.700-4.500A6.100 6.100 0 0 1 12 8.400a6.100 6.100 0 0 1 6.100 6.100c0 1-.050 2-.200 3"/><path d="M8 20c.700-1.900 1-3.900 1-6a3 3 0 0 1 6 0c0 2.500-.300 4.800-1 7"/><path d="M12 14c0 2.600-.400 5-1.200 7.200"/></svg><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.600 4.600L19 7.700"/></svg>';
 const G=c=>c.split('-');
 export const field=(id,label,type='password',auto='current-password',hint='')=>`<div class="f"><label for="${id}">${t(label)}</label><div class="in"><input id="${id}" type="${type}" autocomplete="${auto}" required ${type==='password'?'dir="auto"':''} ${hint?`aria-describedby="${id}_h"`:''}>${type==='password'?`<button type="button" class="ib" data-act="peek" data-v="${id}" aria-pressed="false">${t('peek')}</button>`:''}</div>${hint?`<p class="mut" id="${id}_h">${t(hint)}</p>`:''}</div>`;
@@ -37,10 +37,10 @@ export function gatePage(){
   const U=V.users();if(!U.some(u=>u.id===uid))uid=U[0].id;
   if(mode==='forgot')return {key:'forgot',title:t('forgot'),html:gate('🗝️',t('forgot'),t('forgotText'),form('recover',codeField('rk')+newPw(),'next')+`<button class="lk" data-act="gateMode" data-v="in">${t('backToLogin')}</button>
     <details><summary>${t('lostBoth')}</summary><p>${t('lostBothText')}</p>${form('wipe',`<div class="f"><label for="wp">${t('wipeLabel',{w:t('wipeWord')})}</label><input id="wp" autocomplete="off" required></div>`,'wipeBtn')}</details>`)};
-  const me=U.find(u=>u.id===uid),fast=V.bioFor(uid),nm=nameOf(me),hid='•'.repeat(Math.min(10,[...nm].length+3));
-  const pw=form('login',`<div class="lrow"><label for="gu">${t('gUser')}</label><input id="gu" class="ro" readonly tabindex="-1" autocomplete="off" value="${seen?esc(nm):hid}"></div><div class="lrow">${field('pw','password','password','off')}</div><label class="ck rem"><input type="checkbox" id="rem" ${V.kept(uid)?'checked':''}> ${t('remMe')}</label>`,'login')+`<div class="lfor"><button class="btn" data-act="seeUser" aria-pressed="${seen}">${t('gNoUser')}</button><button class="btn" data-act="gateMode" data-v="forgot">${t('forgot')}</button></div>`;
+  const me=U.find(u=>u.id===uid),fast=V.bioFor(uid);
+  const pw=form('login',`${U.length>1?`<div class="lrow"><label for="gu">${t('gUser')}</label><select id="gu" data-change="pickUser">${U.map(u=>`<option value="${esc(u.id)}" ${u.id===uid?'selected':''}>${esc(nameOf(u))}</option>`).join('')}</select></div>`:''}<div class="lrow">${field('pw','password','password','off')}</div><label class="ck rem"><input type="checkbox" id="rem" ${V.kept(uid)?'checked':''}> ${t('remMe')}</label>`,'login')+`<div class="lfor"><button class="btn" data-act="gateMode" data-v="forgot">${t('forgot')}</button></div>`;
   return {key:'in',title:t('login'),html:`<section class="panel gate glog"><div class="gtop">${avatar(me,'xl')}<div class="gmid">${fast?`<button class="bio" id="bioBtn" data-act="bioIn" aria-label="${esc(t('gBio'))}" aria-describedby="bioSay"><span class="ring">${FP}</span></button><p class="biosay" id="bioSay" role="status">${t('gBio')}</p>`:''}<h1>Jourish One</h1></div>${logoOf(me,'xl')||'<em class="j1">J1</em>'}</div>
-    ${V.offered()?`<p class="mut">${t('offered')}</p>`:''}${U.length>1?`<div class="seg">${U.map(u=>`<button data-act="pickUser" data-v="${u.id}" aria-pressed="${u.id===uid}">${esc(u.name)}</button>`).join('')}</div>`:''}
+    ${V.offered()?`<p class="mut">${t('offered')}</p>`:''}
     ${V.kept(uid)?`<button class="btn p wide keptin" data-act="keptIn">▶ ${t('keptIn')}</button><button class="lk" data-act="forgetMe">${t('forgetMe')}</button>`:''}${pw}${V.offered()?`<button class="lk" data-act="notMine">${t('notMine')}</button>`:''}</section>`};
 }
 /* الإعدادات ← المستخدمين والأمان */
@@ -92,7 +92,7 @@ const run={
 };
 for(const k in run)forms[k]=submit;
 export const define=(k,f)=>{run[k]=f;forms[k]=submit};
-function opened(){seen=false;mode='in';note='';last=Date.now();redraw(true);data.start().catch(e=>{console.error(e);toast(t('failed'))})}
+function opened(){mode='in';note='';last=Date.now();redraw(true);data.start().catch(e=>{console.error(e);toast(t('failed'))})}
 /* جهاز جديد: جيب الحساب من Dropbox */
 async function fetchAccount(){try{V.offer((await V.peek()).h);note='';mode='in'}catch(e){mode='link';note=reasons(e)}}
 actions.tryAgain=async(_,b)=>{b.disabled=true;await fetchAccount();redraw(true)};
@@ -116,8 +116,7 @@ actions.rkPrint=()=>print();
 actions.rkNext=()=>{const a=Math.floor(Math.random()*6),b=(a+1+Math.floor(Math.random()*5))%6;quiz=[a,b].sort();redraw(true)};
 actions.rkBack=()=>{quiz=null;redraw(true)};
 actions.gateMode=m=>{mode=m;note='';redraw(true)};
-actions.pickUser=v=>{uid=v;redraw()};
-actions.seeUser=()=>{seen=!seen;redraw()};
+changes.pickUser=i=>{uid=i.value;redraw()};
 actions.lock=()=>V.lock();
 actions.keptIn=async()=>{try{await V.unlockKept(uid);opened()}catch(e){console.warn('keep:',e?.name);await V.forget();redraw();toast(t('keptGone'))}};
 actions.forgetMe=async()=>{await V.forget();redraw();toast(t('forgot1'))};

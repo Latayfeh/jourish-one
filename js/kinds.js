@@ -90,6 +90,8 @@ export const KINDS={
       logo:{t:'files',n:['شعار البنك (بيطلع لكل حسابات نفس البنك)','Bank logo (used for all accounts of this bank)'],max:1,when:v=>(v.type==='bank'||v.type==='card')&&(!!v.logo?.length||!KINDS.acct.known?.(v))},
       holder:{t:'person',n:['مع مين؟','Held by'],req:1,when:v=>v.type==='cus'},
       open:{t:'money',n:['الرصيد الافتتاحي','Opening balance']},
+      openD:{t:'date',n:['تاريخ الرصيد الافتتاحي','Opening balance date'],when:v=>v.type==='cash'},
+      openAed:{t:'money',n:['كان يساوي بالدرهم','Was worth (AED)'],when:v=>v.type==='cash'},
       owner:{t:'person',n:['أمانة لـ (مصاري غيرك عندك: ما بتنحسب بمجموعك، وبتطلع بكشفه الشامل)','Held for (someone else\'s money: not in your totals, shows in their full statement)']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   tx:{g:'main',home:'#/daily/moves',icon:'💸',one:['حركة','Transaction'],title:'amount',sort:'date',filter:'type',dates:'date',find:['memo'],sections:[

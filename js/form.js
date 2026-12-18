@@ -123,6 +123,7 @@ async function save(again){
 }
 actions.fSave=()=>save(false);
 actions.fSaveNew=()=>save(true);
+actions.fDropTo=h=>{if(!S)return go(h);hop=true;return drop(S).then(()=>go(h))};
 actions.fBack=()=>{const k=S.tok,R=ret.get(k);if(R){hop=true;return drop(S).then(()=>{ret.delete(k);pre.delete(k);go(R.hash)})}go(S.home?KINDS.person.home+'/'+S.home:KINDS[S.kind].home+(S.id?'/'+S.id:''))};
 actions.fSec=i=>$('#sec'+i).scrollIntoView({block:'start',behavior:'smooth'});
 async function drop(s){s.done=true;await queue;await data.putDraft(s.key,null,s.enc);if(S===s)S=null}

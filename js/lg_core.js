@@ -3249,4 +3249,9 @@ const LGT={
 498:(event,el)=>{A.bulkDel()},
 499:(event,el)=>{A.cxNew()},
 500:(event,el)=>{A.cxImport()}};
-export {LGT};
+/* حصص شخص من القسمة، بيانات بس (myland.js) */
+const herNames=()=>herOrder();
+const herMine=n=>{const L=HER().lands.slice().sort((a,b)=>(a.no||0)-(b.no||0));
+  const T_=herTblRows(n,true),O=herPRows(n,L,true).own;
+  return T_.map(r=>{const o=r.ex?null:O.find(x=>x.l===r.land);return {id:r.ex?'x-'+r.ex.id:r.land.id,no:r.no||'',loc:r.ex?r.loc:r.land.loc||'',fr:o?herFrW(o.k,o.N):'',k:o?o.k:1,N:o?o.N:1,area:r.area||0,olive:r.olive||0,tot:o?+r.land.area||0:0,buy:o?o.from.filter(y=>y.st==='bought').reduce((a,y)=>a+(y.f??1),0):0,oth:r.oth.filter(Boolean),notes:o?[...o.from.map(y=>({swap:'🔄 تبديل مع ',bought:'🛒 شراء من ',ceded:'🤝 تنازل من '}[y.st]||'')+(y.n||'')),...(o.mort?['🔒 مرهونة']:[]),...o.use.map(y=>'🌿 انتفاع لـ '+(y.to||'؟'))]:[]}})};
+export {LGT,herMine,herNames};

@@ -29,6 +29,8 @@ import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';
 import {buildBody} from './buildmain.js';
 import {notebookBody} from './notebook.js';
+import {boxBody} from './cashbox.js';
+import {myLandBody} from './myland.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
@@ -91,6 +93,8 @@ export function page([gid,sid,extra,act,more]){
   }
   if(!s)return {title:t('notFound'),html:`<section class="panel empty"><h1>${t('notFound')}</h1><p>${t('notFoundText')}</p><a class="btn p" href="#/">${t('home')}</a></section>`};
   const title=pick(s.name);
+  if(gid==='property'&&sid==='mine'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,key:'mine',live:true,html:head(g,title,s.icon)+myLandBody()}}
+  if(gid==='accounts'&&sid==='box'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,key:'box',live:true,html:head(g,title,s.icon)+boxBody()}}
   if(gid==='accounts'&&sid==='rates'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+fxPage()}}
   if(gid==='daily'&&sid==='custody'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};
     if(extra==='ext')return {group:gid,title,html:head(g,title,s.icon)+'<p class="np"><a class="btn sm" href="#/daily/custody">↩ '+esc(title)+'</a></p>'+lgBody('cx')};

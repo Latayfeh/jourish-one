@@ -27,6 +27,8 @@ import {paintThumbs,closeViewer,startViewer} from './viewer.js';
 import {closeRep} from './repwin.js';
 import {dress} from './letter.js';
 import './prices.js';
+import './cashbox.js';
+import './myland.js';
 import {addCode,mayClose} from './lists.js';
 import {reset as closeImport} from './import.js';
 import {startForm,hopping,mounted,check,close as closeForm,dirty,flush} from './form.js';
@@ -39,7 +41,7 @@ function chrome(group,isHome){
   $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button><button class="ib tl" data-act="memo" aria-label="${esc(t('tlMemo'))}" title="${esc(t('tlMemo'))}">📝</button><button class="ib tl" data-act="calc" aria-label="${esc(t('tlCalc'))}" title="${esc(t('tlCalc'))} (F2)">🧮</button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(nameOf(me()))}">${brand(me())}<span class="dot" data-dot></span><span class="nm">${esc(nameOf(me()))}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
   const g=$('#groups');g.setAttribute('role','navigation');g.setAttribute('aria-label',t('mainMenu'));
-  g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.name))).join('');
+  g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.short||k.name))).join('');
   g.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   const b=$('#bottom');b.setAttribute('role','navigation');b.setAttribute('aria-label',t('quickMenu'));
   b.innerHTML=link('#/','',isHome,'🏠',t('home'))+GROUPS.filter(k=>QUICK.includes(k.id)).map(k=>link('#/'+k.id,'',group===k.id,k.icon,pick(k.short||k.name))).join('')+`<button data-act="more" ${group&&!QUICK.includes(group)?'class="cur"':''}><i>☰</i><span>${t('more')}</span></button>`;

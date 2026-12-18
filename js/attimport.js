@@ -27,7 +27,16 @@ const finder=O=>(site,m)=>{const id=String(m.rid||''),P=PRE[site]?.[m.t]||[site+
     for(const p of P){const x=O.get(p+id);if(x)return x}if(site==='home')for(const p of P)for(const [o,x] of O)if(o.startsWith(p+id+':'))return x;return null};
 const has=(to,it)=>(data.get(to[0],to[1])?.[to[2]]||[]).some(x=>x.i===it.i);
 /* بعد بداية نظيفة: الملفات محفوظة أصلاً، فبترجع تنربط بسجلاتها الجديدة بلا ملف المرفقات */
-export async function relinkAtts(){loadS();const find=finder(index()),M=new Map();let n=0;
+/* وثائق قديمة محفوظة جوّا ملف البيانات نفسه (مش على Dropbox): بتنقل بلا ملف مرفقات */
+export const legIn=()=>{loadS();return (S.docs||[]).flatMap(d=>(d?.att||[]).map((x,i)=>({d,x,path:'leg/'+d.id+'/'+i}))).filter(o=>o.x&&!S.lgf?.[o.path])};
+let legBusy=false;
+export async function pullLeg(){if(legBusy)return 0;legBusy=true;try{const L=legIn().filter(o=>/^data:/.test(o.x.data||''));if(!L.length)return 0;const find=finder(index()),lgf={...S.lgf},atts=[...S.atts],M=new Map(),at=new Date().toISOString();let n=0;
+  for(const {d,x,path} of L)try{const [h,b]=x.data.split(','),to=find('life',{t:'docs',rid:d.id}),nm=x.name||'file',it=await data.addFile(to?.[0]||'lgcy',new File([un(b)],nm,{type:x.type||h.slice(5).split(';')[0]}));if(!it.n)it.n=nm.replace(/\.[^.]+$/,'').slice(0,120);
+    lgf[path]=it;atts.push({id:'leg-'+d.id+'-'+path.split('/').pop(),t:'docs',rid:d.id,name:nm,type:x.type||'',path});if(to){const q=to[0]+'/'+to[1];(M.get(q)||M.set(q,[...to,[]]).get(q))[3].push(it)}n++}catch(e){console.warn('leg',e?.message)}
+  if(n){const rid=(k,d)=>data.list('lgcy').filter(r=>!r._del&&r.name===k).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0]?.id||d;
+    await data.saveAll([['lgcy',rid('files','lg-files'),{name:'files',json:JSON.stringify(lgf),at,_del:false}],['lgcy',rid('atts','lg-atts'),{name:'atts',json:JSON.stringify(atts),at,_del:false}],...[...M.values()].map(([k,id,f,N])=>[k,id,{[f]:[...(data.get(k,id)?.[f]||[]),...N]}])]);loadS()}
+  return n}finally{legBusy=false}}
+export async function relinkAtts(){await pullLeg();loadS();const find=finder(index()),M=new Map();let n=0;
   for(const a of S.atts||[]){const it=S.lgf?.[a.path],to=it&&find('life',a);if(!to||has(to,it))continue;const q=to[0]+'/'+to[1],x=M.get(q)||M.set(q,[...to,[]]).get(q);if(x[3].some(y=>y.i===it.i))continue;x[3].push(it);n++}
   if(M.size)await data.saveAll([...M.values()].map(([k,id,f,N])=>[k,id,{[f]:[...(data.get(k,id)?.[f]||[]),...N]}]));return n}
 export async function importAtts(files,pw,onStep=()=>{}){
