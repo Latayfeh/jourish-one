@@ -838,3 +838,5 @@ dialog.memo{width:min(640px,96vw)}.memo form{padding-top:12px!important}.memo te
 .rcq{margin-top:12px}.lh .lhg b{white-space:nowrap;max-width:none}.lh .lht b{white-space:nowrap}@media screen and (max-width:600px){.lh .lhg b{max-width:none}.lh .lht b{font-size:14px}}
 .vbar a.ib{display:grid;place-items:center;text-decoration:none}.vbar a.ib[hidden]{display:none}#stage video{max-width:100%;max-height:100%}#stage audio{width:min(90%,520px)}.lgx .attchip.attsee{margin-inline-start:4px}
 h2.inl{display:inline}
+.lh.shop{grid-template-columns:auto 1fr auto;direction:rtl}.lh.shop .lhs img{background:#fff;border-radius:10px;padding:5px}.lh.shop .lhg{min-width:0}.lh.shop .lhg b,.lh.shop .lht b{white-space:normal;overflow-wrap:anywhere;max-width:190px}.lh.shop .lht b{max-width:none}.lh.shop~.hd .shplogo{display:none!important}
+@media screen and (max-width:600px){.lh.shop{gap:8px}.lh.shop img{max-width:84px}.lh.shop .lhg b{max-width:90px;font-size:10.5px}.lh.shop .lht{padding:8px 4px}}
