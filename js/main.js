@@ -47,7 +47,7 @@ function render(moved){
   /* تبديل اللغة أو اللون بنص التعبئة ما بيمسح المكتوب */
   const at=P.join('/')+'|'+p.key,keep=p.key&&at===shown&&!moved?[...document.querySelectorAll('#main input[id]')].filter(i=>i.type!=='file'&&i.value!==i.defaultValue).map(i=>[i.id,i.value]):[],opened=keep.length||!moved?[...document.querySelectorAll('#main details[open][id]')].map(d=>d.id):[];shown=at;live=p.live;if(!p.form)closeForm();document.body.classList.toggle('forming',!!p.form);forming=!!p.form;
   const fid=!moved&&a?.id&&a.matches('#main input')?a.id:'',sel=fid&&a.type!=='file'?[a.selectionStart,a.selectionEnd]:null;
-  chrome(p.group,!P.length);$('#main').dataset.g=p.group||'home';$('#main').innerHTML=p.html;document.title=p.title+' · Jourish One';
+  chrome(p.group,!P.length);if(p.group)$('#main').dataset.g=p.group;else delete $('#main').dataset.g;$('#main').innerHTML=p.html;document.title=p.title+' · Jourish One';
   for(const [i,v] of keep){const e=document.getElementById(i);if(e)e.value=v}
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
   if(isOpen())paint();
