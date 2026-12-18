@@ -393,7 +393,7 @@ export const KINDS={
       ids:{t:'long',n:['أرقام أسطر الكشف','Statement line ids'],wide:1}}}]},
   est:{g:'main',home:'#/building/estimates',icon:'📐',one:['بند تقديري','Estimate line'],title:'item',sort:'stage',find:['item','memo'],sections:[
     {icon:'📐',n:['البند','Line'],f:{
-      stage:{t:'rec',of:'stage',n:['المرحلة','Stage'],req:1},
+      stage:{t:'rec',of:'stage',n:['المرحلة','Stage']},
       item:{t:'text',n:['البند','Item'],req:1,ar:1},
       amount:{t:'money',n:['المقدّر','Estimate'],req:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
