@@ -31,10 +31,6 @@ const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const L=logoOf('bank',r.bank)
 export function pic(k,r){if(k==='person'){if(r.photo?.[0])return face(r);const L=logoOf('org',r.name||r.full);return L?img(L,'lgo'):r.org?`<span class="ic">🏢</span>`:face(r)}
   if(k==='acct'){const l=bankLogo(r);if(l)return img(l,'lgo');const b=(r.bank||'').trim();return b&&(r.type==='bank'||r.type==='card')?`<span class="ic bnk h${[...b].reduce((h,c)=>h+c.charCodeAt(0),0)%8}">${esc([...b.replace(new RegExp('^('+t('bankW')+')\\s*','i'),'').replace(new RegExp('^'+t('alW'),'i'),'')][0]||'🏦')}</span>`:`<span class="ic">${TY[r.type]||KINDS[k].icon}</span>`}
   const f=Object.entries(fieldsOf(k)).find(([n,x])=>x.t==='files'&&/photo|logo|pic/.test(n)&&r[n]?.[0]);return f?img(r[f[0]][0]):`<span class="ic">${KINDS[k].icon}</span>`}
-/* تكبير الصورة لما تمرّ عليها بالماوس */
-{let Z=null;document.addEventListener('mouseover',e=>{const i=e.target.closest?.('.av img[src],.pv img[src],.thumbs img[src]');if(!i){if(Z)Z.hidden=true;return}
-  if(!Z){Z=document.createElement('img');Z.id='zoom';Z.alt='';document.body.append(Z)}Z.src=i.src;Z.className=i.className;const b=i.getBoundingClientRect(),W=260,x=Math.min(innerWidth-W-8,Math.max(8,b.left+b.width/2-W/2)),y=b.bottom+8+W>innerHeight?b.top-W-8:b.bottom+8;Z.style.left=x+'px';Z.style.top=Math.max(8,y)+'px';Z.hidden=false});
- addEventListener('scroll',()=>{if(Z)Z.hidden=true},{passive:true})}
 const rowBtns=(k,r)=>{const K=KINDS[k];return `<a class="ib" href="${K.home}/${esc(r.id)}/edit" aria-label="${esc(t('edit'))}" title="${esc(t('edit'))}">✏️</a><button class="ib" data-act="rArchive" data-v="${k}/${esc(r.id)}" aria-label="${esc(t(r._arc?'unarchive':'archive'))}" title="${esc(t(r._arc?'unarchive':'archive'))}">${r._arc?'↩':'🗄️'}</button><button class="ib" data-act="rDelL" data-v="${k}/${esc(r.id)}" aria-label="${esc(t('del'))}" title="${esc(t('del'))}">🗑</button>`};
 const count=s=>[s.q,s.tag,s.from,s.to].filter(Boolean).length;
 function body(k){

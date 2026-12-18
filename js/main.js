@@ -5,6 +5,7 @@ import {$,esc,toast,actions,changes,listen} from './ui.js';
 import {page,view} from './pages.js';
 import {openSearch} from './search.js';
 import {startUpdates} from './update.js';
+import './hover.js';
 import {VERSION} from './version.js';
 import './money.js';
 import './fx.js';

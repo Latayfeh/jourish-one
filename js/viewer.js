@@ -6,7 +6,7 @@ import {prefs} from './prefs.js';
 import {$,esc,toast,actions} from './ui.js';
 export const sizeText=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
 const name=x=>x.n||t(x.t==='image'?'photo':'file1'),icon=x=>x.t==='pdf'?'📕':'📄';
-const pic=x=>x.t==='image'?`<img alt="" data-th="${esc(x.i)}" data-g="${esc(x.g)}" class="r${x.r||0}" ${data.files()?.urls.get(x.i+'.t')?.now?`src="${data.files().urls.get(x.i+'.t').now}"`:''}>`:`<span class="fi">${icon(x)}<small>${esc(x.e.toUpperCase())}</small></span>`;
+const pic=x=>x.t==='image'?`<img alt="" data-th="${esc(x.i)}" data-g="${esc(x.g)}" class="r${x.r||0}" ${data.files()?.urls.get(x.i+'.t')?.now?`src="${data.files().urls.get(x.i+'.t').now}"`:''}>`:`<span class="fi" data-pv="${esc([x.i,x.g,x.t,x.e].join('|'))}">${icon(x)}<small>${esc(x.e.toUpperCase())}</small></span>`;
 /* للعرض: v = نوع/رقم/حقل */
 export const gallery=(L,v)=>`<ul class="gal">${L.map((x,i)=>`<li><button class="pic" data-act="fileView" data-v="${v}/${i}" aria-label="${esc(t('openX',{x:name(x)}))}">${pic(x)}</button>${x.n?`<span class="cap" dir="auto">${esc(x.n)}</span>`:''}</li>`).join('')}</ul>`;
 /* للإدخال */

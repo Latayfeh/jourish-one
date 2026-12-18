@@ -1858,3 +1858,4 @@ body.hid .lgx #paper *{filter:none!important}
 }
 /* الجداول هون جوّا إطار بيتمرّر: راس ثابت بيغطي أول سطر */
 .lgx th{position:static!important}
+.lgx #lgdlg .attrw{flex-wrap:wrap}.lgx #lgdlg .attrw .attrow{flex:1 1 100%;min-width:0;max-width:100%}.lgx #lgdlg .mod{overflow-x:hidden}
