@@ -65,7 +65,8 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
   /* العقارات والعقود والسيارات: كل واحد برقمه القديم */
   const FIX=new Set(['shop','sbox','scar','semp','spart','spage','smove','mat','lgcy']),RM=new Map(),ex=k=>new Map(data.list(k).filter(r=>r.oid).map(r=>[r.oid,r]));
   const one=(k,kind,title,make)=>{const E=ex(kind);for(const r of S.rows.filter(r=>r.k===k)){const v=r.v,o=line(r,title(v));o.opts=['new','skip'];
-    const e=E.get(v.oid);if(e&&FIX.has(kind)){RM.set(v.oid,e.id);const rec=make(v,o);if(kind==='sbox'&&e.open&&!rec.open)rec.open=null;const ch=!o.bad&&Object.keys(rec).filter(f=>JSON.stringify(rec[f]??null)!==JSON.stringify(e[f]??null));if(ch&&ch.length){put(kind,e.id,rec);o.st='new';o.title=title(v);o.rec=rec;continue}o.bad=false}
+    const e=E.get(v.oid);if(e&&FIX.has(kind)){RM.set(v.oid,e.id);const rec=make(v,o);if(kind==='sbox'&&e.open&&!rec.open)rec.open=null;
+      if(kind==='lgcy'&&e.at&&e.json!==rec.json){RM.set(v.oid,e.id);o.title=title(v);o.opts=['skip','old'];o.auto='skip';o.act=S.ch[o.key]||'skip';say(o,'aLgEd');if(o.act==='old'){o.st='upd';o.rec=rec;put(kind,e.id,rec)}else o.st='skip';continue}const ch=!o.bad&&Object.keys(rec).filter(f=>JSON.stringify(rec[f]??null)!==JSON.stringify(e[f]??null));if(ch&&ch.length){put(kind,e.id,rec);o.st='new';o.title=title(v);o.rec=rec;continue}o.bad=false}
     if(e){RM.set(v.oid,e.id);o.st='same';o.opts=['skip'];o.title=title(v);o.total=v.total;o.soid=v.oid;o.top=v.top;o.amt=v.amt;continue}
     o.auto='new';o.act=S.ch[o.key]||'new';if(o.act==='skip'){o.st='skip';continue}const rec=make(v,o);if(o.bad){o.st='bad';continue}o.st='new';RM.set(v.oid,o.id);put(kind,o.id,{...rec,oid:v.oid});o.rec=rec;if(o.wantTx)(S.want||=[]).push([kind,o.id,{...rec,oid:v.oid},o.wantTx])}};
   const mon=(x,c)=>{const m=minor(x,c);return m?{n:m,c}:null},opt=(o)=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==null&&v!==''&&v!==undefined&&v!==0));

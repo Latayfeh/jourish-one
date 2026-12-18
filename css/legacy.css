@@ -1856,3 +1856,5 @@ body.hid .lgx #paper *{filter:none!important}
  body:has(#lgmodal .paper) #lgmodal,body:has(#lgmodal .paper) #lgmodal *{visibility:visible!important}
  body:has(#lgmodal .paper) #lgmodal{position:absolute!important;inset:0 0 auto 0!important}
 }
+/* الجداول هون جوّا إطار بيتمرّر: راس ثابت بيغطي أول سطر */
+.lgx th{position:static!important}

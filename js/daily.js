@@ -4,7 +4,7 @@ import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc,actions,toast,ask} from './ui.js';
-import {effect,balances,totals,personBal} from './money.js';
+import {effect,balances,totals,personBal,SAVING} from './money.js';
 import {newId} from './crypto.js';
 import {me} from './vault.js';
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),m=v=>moneyText(v)+' '+v.c,an=id=>{const a=data.get('acct',id);return a?(KINDS.acct.name?.(a)||a.name):'—'};
@@ -41,7 +41,7 @@ if(KINDS.recur){KINDS.recur.badge=r=>{const n=dueOf(r).length;return n?'⏰ '+n:
 /* الرئيسية: ملخص سريع (مجموع كل دولة، هالشهر، الديون) وآخر الحركات */
 export function homeSum(){
   const T=totals(),ym=today().slice(0,7),M={};for(const x of live('tx'))if((x.type==='in'||x.type==='out')&&x.amount&&x.date?.startsWith(ym)){const y=M[x.amount.c]||(M[x.amount.c]={in:0,out:0});y[x.type]+=x.amount.n}
-  const D={};for(const p of live('person'))for(const [c,n] of personBal(p.id)){const y=D[c]||(D[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
+  const D={},sv=SAVING.ids();for(const p of live('person'))if(!sv.has(p.id))for(const [c,n] of personBal(p.id)){const y=D[c]||(D[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
   const fl=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'',L=live('tx').sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
   if(!T.length&&!L.length)return '';
   return `<section class="panel hsum"><div class="k kpis">${T.map(x=>`<a href="${KINDS.acct.home}"><small>${fl(x.cc)}${esc(new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc||'ZZ'))}</small><b dir="ltr">${esc(m({n:x.n,c:x.cur}))}</b></a>`).join('')}

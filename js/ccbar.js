@@ -11,6 +11,7 @@ const CFG={tx:{bar:'ccAsk',date:'date',acc:['from','to'],money:['amount']},jd:{b
   dep:{src:r=>r.country,acc:['from','intAcc'],money:['amount']},lease:{src:r=>r.prop&&data.get('prop',r.prop)?.country,acc:['acct'],money:['rent','deposit']}};
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),ccOf=id=>(id&&data.get('acct',id)?.country)||'';
 let carry=null; /* «حفظ وجديد» بيضل على الدولة اللي اخترتها */
+export const want=(kind,cc)=>{carry=cc?{kind,cc}:null};
 export const keep=S=>{carry=S.cc&&!S.ccAuto?{kind:S.kind,cc:S.cc}:null};
 export function countries(){const M=new Map();for(const a of live('acct'))if(a.country)M.set(a.country,(M.get(a.country)||0)+1);return [...M].sort((a,b)=>(b[0]===DEF)-(a[0]===DEF)||b[1]-a[1]).map(x=>x[0])}
 /* السفرة اللي تاريخها فيها. سفرة بلا تاريخ رجوع بتنحسب لشهر، حتى ما تضل مفتوحة للأبد */

@@ -5,7 +5,7 @@ import {S,R,ST,install,setTable,loadS,setPage} from './lg_shim.js';
 let LGT=null,loading=null,bad=false;
 const need=()=>{if(!loading)loading=import('./lg_core.js').then(m=>{LGT=m.LGT;data.redraw()}).catch(e=>{bad=true;console.warn('lg load',e);data.redraw()});};
 export const LEG={'docs/will':['will','will'],'people/deaths':['mort','mort'],'docs/papers':['docs','docs'],'property/cars':['cars','cars'],
-  'property/hlands':['heritage','her','lands'],'property/hdeeds':['heritage','her','deeds'],'property/heirs':['heritage','her','fam'],'people/all':['people','people',null,1],'shop/cars':['shop','shop','cars',0,'shTab']};
+  'property/hlands':['heritage','her','lands'],'property/hdeeds':['heritage','her','deeds'],'property/heirs':['heritage','her','fam'],'people/all':['people','people',null,1],'shop/cars':['shop','shop','cars',0,'shTab'],'accounts/ss':['ss','ss',null,0,0,1]};
 export const lgTab=(v,k='herTab')=>{if(v)ST[k]=v};
 /* قسم فاضي من القديم = كأنه مش موجود، فبتطلع القائمة الجديدة بدل شاشة فاضية */
 export const lgHas=k=>data.list('lgcy').some(r=>!r._del&&r.name===k&&!/^(null|\[\]|\{\}|)$/.test(r.json||''));

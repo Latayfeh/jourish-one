@@ -15,7 +15,7 @@ export const reset=()=>{S=D=W=null;busy=false;run++};
 const nameOf=id=>{const r=data.get('person',id),x=peopleSub(r||{});return titleOf('person',r)+(x?' ('+x+')':'')};
 const label=(o,f)=>f==='type'?t('itemType'):f==='roles'?t('iRole'):(fieldOf(o.k,f)?pick(fieldOf(o.k,f).n):f);
 const msg=(o,[k,v={}])=>t(k,{...v,...(v.f?{f:label(o,v.f)}:{}),...(v.fs?{f:v.fs.map(f=>label(o,f)).join(t('comma'))}:{}),...(v.id?{x:nameOf(v.id)}:{})});
-const OPT={new:['iOptNew','iOptOther'],upd:['iOptUpd','iOptSame'],skip:['iOptSkip','iOptSkip'],m:['iOptM','iOptM'],f:['iOptF','iOptF'],join:['aOptJoin','aOptJoin'],sep:['aOptSep','aOptSep']};
+const OPT={new:['iOptNew','iOptOther'],upd:['iOptUpd','iOptSame'],skip:['iOptSkip','iOptSkip'],m:['iOptM','iOptM'],f:['iOptF','iOptF'],join:['aOptJoin','aOptJoin'],sep:['aOptSep','aOptSep'],old:['aOptOld','aOptOld']};
 function line(o){
   const unsure=o.opts.length>2||o.auto===''||o.opts.includes('new')&&o.auto==='skip',sub=brief(o);
   return `<li class="im i-${o.st}"><span class="tx"><b><bdi>${esc(o.title)}</bdi></b><small>${t('iRow',{n:o.n})}${sub?' · '+esc(sub):''}</small>${o.msgs.map(m=>`<small class="im-m">${esc(msg(o,m))}</small>`).join('')}</span><span class="badge b-${o.st}">${ST.find(s=>s[0]===o.st)[1]} ${t('iS_'+o.st)}</span>${o.opts.length>1?`<span class="seg" role="group" aria-label="${esc(o.title)}">${o.opts.map(k=>`<button data-act="iPick" data-v="${o.pk||o.key}:${k}" aria-pressed="${o.act===k}">${t(OPT[k][unsure?1:0])}</button>`).join('')}</span>`:''}</li>`;

@@ -17,6 +17,8 @@ let S=null,timer,queue=Promise.resolve();
 /* ret: شاشة بتستنى شخص جديد · pre: قيم أولية · give: الشخص اللي انضاف */
 const ret=new Map(),pre=new Map(),give=new Map();
 let hop=false;
+/* نموذج جديد معبّى مسبقاً، وبعد الحفظ أو الرجوع بيرجع لـ back */
+export function prefill(kind,f,country,back){const tok='n:'+newId();ret.set(tok,{hash:back,key:'',f:''});cc.want(kind,country);pre.set(tok,f);location.hash=KINDS[kind].home+'/new/'+tok}
 /* انتقال لإضافة شخص مش خروج من الشاشة */
 export const hopping=()=>{const h=hop;hop=false;return h};
 const J=JSON.stringify,fid=f=>'f_'+f,go=h=>{location.hash=h};

@@ -11,6 +11,7 @@ const H={
  'accounts/rates':['أسعار الصرف اللي بتستعملها لتحويل المجاميع لعملة وحدة.','Exchange rates.'],
  'accounts/remits':['الحوالات: من وين لوين، والرسوم، ووصلت ولا لأ.','Remittances.'],
  'accounts/zakat':['حساب الزكاة من أرصدتك بتاريخ الحول.','Zakat.'],
+ 'accounts/ss':['اشتراكاتك بالضمان وصناديق التقاعد: الرصيد، الاقتطاع الشهري، لإيمتى بيكفي، والمتوقع دفعه. الدفعات بتنقرا من الحركات.','Social security and pension funds.'],
  'accounts/deposits':['الودائع: المبلغ والفايدة وتاريخ الاستحقاق، وبيذكّرك قبل ما تخلص.','Deposits.'],
  'accounts/stocks':['الأسهم والمحافظ.','Stocks.'],
  'accounts/wallets':['المحافظ والعملات الرقمية.','Wallets.'],

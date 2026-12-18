@@ -18,6 +18,7 @@ import {cleanBody} from './clean.js';
 import {reportsBody} from './reports.js';
 import {hint} from './hints.js';
 import {lgBody,lgHas,lgTab,LEG} from './lg.js';
+import {ssAlert} from './lgss.js';
 import {checksBody,deathsBody,statsBody} from './checks.js';
 import {treeBody} from './tree.js';
 import {shopMain} from './shop.js';
@@ -42,7 +43,7 @@ function card(g){
 function home(){
   const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id));
   return {title:t('home'),live:true,html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
-    ${ready()?reminders()+dueBox():''}${ready()?homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
+    ${ready()?reminders()+ssAlert()+dueBox():''}${ready()?homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
 }
 const choice=(k,opts)=>`<div class="seg" role="group" aria-labelledby="l_${k}">${opts.map(([v,l])=>`<button data-act="pref" data-v="${k}:${v}" aria-pressed="${prefs[k]===v}">${esc(l)}</button>`).join('')}</div>`;
 const look=()=>`<section class="panel">
@@ -60,7 +61,8 @@ export function page([gid,sid,extra,act,more]){
   const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind)&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
-  {const L=LEG[gid+'/'+sid];if(L&&s0&&ready()&&lgHas(L[1])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
+  {const L=LEG[gid+'/'+sid];if(L?.[5]&&!ready())return {group:gid,title:pick(s0.name),live:true,html:`<p class="none">${t('wait')}</p>`};
+    if(L&&s0&&ready()&&(lgHas(L[1])||L[5])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
     const old=rev?extra==='old':!extra,lst=rev?!extra:extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
     const tabs=s0.kind?`<p class="lgsw seg np">${[[rev?base+'/old':base,t('lgScr'),old],[rev?base:base+'/list',t('lgLst')+' ('+n+')',lst]].sort((a,b)=>rev?1:0).map(([u,l,on])=>`<a href="${u}" ${on?'aria-current="page"':''}>${l}</a>`).join('')}</p>`:'';
     if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+lgBody(pg)}}

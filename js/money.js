@@ -21,6 +21,8 @@ export function balances(skip){
   return M;
 }
 export const balText=(id,n)=>{const a=A(id);return a?moneyText({n,c:a.coin})+' '+a.coin:''};
+/* جهات الضمان والتقاعد: مدّخرات، مش «إلك عند الناس» (بيعبّيها lgss.js) */
+export const SAVING={ids:()=>new Set()};
 /* رصيد الشخص: موجب = إلي عنده، سالب = إله عندي. لكل عملة لحالها */
 export function personBal(pid){
   const M=new Map();for(const r of data.list('tx'))if(r.person===pid&&r.type==='ppl'&&r.amount){const c=r.amount.c;M.set(c,(M.get(c)||0)+(r.dir==='give'?1:-1)*r.amount.n)}

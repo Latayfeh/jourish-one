@@ -5,7 +5,7 @@ import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,changes,pDate} from './ui.js';
-import {effect,balances,personBal,totals} from './money.js';
+import {effect,balances,personBal,totals,SAVING} from './money.js';
 import {fullRows} from './stmt.js';
 import {me} from './vault.js';
 import {matLedger} from './matui.js';
@@ -48,7 +48,7 @@ function banks(){
   return totals().map(x=>`<h2>${esc(ccName(x.cc))} · ${esc(m(x.n,x.cur))}${x.miss?' *':''}</h2>`+tbl([t('rpBank'),t('rpAcctN'),t('rpCoin'),t('rpBal')],x.L.flatMap(b=>b.A.map(({a,b:n},i)=>`<tr><td>${i?'':`<b>${esc(b.bank)}</b>`}</td><td>${esc(a.name||'')}</td><td>${esc(a.coin||'')}</td><td class="n ${n<0?'neg':''}">${esc(m(n,a.coin))}</td></tr>`).concat(b.A.length>1?[`<tr><td></td><td colspan="2"><i>${t('rpTot')} ${esc(b.bank)}</i></td><td class="n"><b>${esc((b.trust?'(':'')+m(b.n,x.cur)+(b.trust?')':''))}</b></td></tr>`]:[])),`<tr><td colspan="3">${t('rpTot')} ${esc(ccName(x.cc))}</td><td class="n">${esc(m(x.n,x.cur))}</td></tr>`)).join('')||`<p>${t('rpNone')}</p>`;
 }
 function people(){
-  const rows=live('person').map(p=>({p,b:personBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))),T={};
+  const sv=SAVING.ids(),rows=live('person').filter(p=>!sv.has(p.id)).map(p=>({p,b:personBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))),T={};
   for(const {b} of rows)for(const [c,n] of b){const y=T[c]||(T[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
   return K(Object.entries(T).flatMap(([c,y])=>[[t('rpOwesMe')+' · '+c,m(y.me,c),'pos'],[t('rpIOwe')+' · '+c,m(y.them,c),'neg']]))+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],rows.map(({p,b})=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`));
 }

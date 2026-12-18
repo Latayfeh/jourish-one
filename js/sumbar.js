@@ -3,7 +3,7 @@
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {decimals,titleOf} from './fields.js';
-import {balances,totals,flag,here} from './money.js';
+import {balances,totals,flag,here,SAVING} from './money.js';
 import {costsOf,kids} from './build.js';
 import {dueAll} from './daily.js';
 import {prefs} from './prefs.js';
@@ -37,7 +37,7 @@ export const SUM={
       warn:[neg&&[t('smNeg',{n:neg})],T.some(y=>y.miss)&&[t('totNoRate'),'#/accounts/rates']],note:t('totNote'),sign:1};
   },
   person(R){
-    const I=new Set(R.map(r=>r.id)),M=new Map();
+    const sv=SAVING.ids(),I=new Set(R.map(r=>r.id).filter(i=>!sv.has(i))),M=new Map();
     for(const x of live('tx'))if(x.type==='ppl'&&x.amount?.n&&I.has(x.person)){const c=x.amount.c;add(M.get(c)||M.set(c,new Map()).get(c),x.person,(x.dir==='give'?1:-1)*x.amount.n)}
     const open=[...M].map(([c,P])=>[c,[...P].filter(y=>y[1])]).filter(y=>y[1].length).sort((a,b)=>b[1].length-a[1].length);if(!open.length)return null;
     const C=open.map(y=>y[0]),c=pickC('person',C),P=open.find(y=>y[0]===c)[1],s=g=>P.filter(y=>g*y[1]>0).reduce((n,y)=>n+Math.abs(y[1]),0);

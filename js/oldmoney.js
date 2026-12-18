@@ -51,7 +51,7 @@ export function moneyRows(S,site,add){
      /* الإرث والوصية زي ما هم (للشاشة المنقولة حرفياً من القديم) + نسخة قراءة من اللي بيحتاجوه */
      /* أقسام القديم زي ما هي (الإرث، الوصية، الوفيات، الوثائق، السيارات، الأشخاص ومرفقاتهم) للشاشات المنقولة حرفياً؛ كل مفتاح بسجل */
      {const cut=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&v.length>300000?'':v);
-      for(const k of ['shop','her','will','people','tree','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','pseq'])if(S[k]!==undefined&&S[k]!==null)add('lgcy',{oid:'life:lg:'+k,name:k,json:cut(S[k])});
+      for(const k of ['shop','her','will','people','tree','atts','reg','mort','docs','props','accounts','leases','tx','cars','trips','occ','recur','rates','pseq','ss'])if(S[k]!==undefined&&S[k]!==null)add('lgcy',{oid:'life:lg:'+k,name:k,json:cut(S[k])});
       add('lgcy',{oid:'life:lg:settings',name:'settings',json:cut(S.settings||{})});}
      /* المفكرة القديمة ← المفكرة */
      for(const m of S.memo||[])if(m&&m.id&&(s(m.title)||s(m.text)))add('memo',{oid:'life:mm:'+m.id,date:s(m.date).slice(0,10),title:s(m.title)||s(m.text).split('\n')[0].slice(0,80),body:[s(m.text),s(m.place)].filter(Boolean).join('\n')});

@@ -1,0 +1,49 @@
+/* الضمان والتقاعد: دفعات الاشتراك من حركات الموقع الجديد (دفتر واحد)، وتنبيه الرصيد بالرئيسية.
+   شاشة القديم (lg_core.js) بتنادي SSPAYS/SSPAY/SSPARTY/SSPTAB من هون. */
+import * as data from './data.js';
+import {S,loadS} from './lg_shim.js';
+import {lgHas} from './lg.js';
+import {decimals,dateText,titleOf} from './fields.js';
+import {convert} from './fx.js';
+import {SAVING} from './money.js';
+import {prefill} from './form.js';
+import {esc,toast,norm} from './ui.js';
+import {today} from './kinds.js';
+const dec=c=>{try{return 10**decimals(c)}catch{return 100}},curOf=r=>r.cur||'JOD';
+/* دفعات القديم على هالاشتراك */
+const oldP=r=>r.pid?S.tx.filter(t=>t?.to?.kind==='party'&&t.to.id===r.pid):[];
+/* شخص الاشتراك بالموقع الجديد: المربوط، أو اللي راحت عليه دفعاته القديمة بالاستيراد (ممكن انعمل بلا رقم قديم)، أو بالرقم القديم، أو بنفس الاسم */
+function whoOf(r){const ok=id=>{const p=id&&data.get('person',id);return !!p&&!p._del};if(ok(r.who))return r.who;if(!r.pid)return '';
+  const O=new Set(oldP(r).flatMap(t=>['life:'+t.id,'life:'+t.id+':2']));if(O.size){const t=data.list('tx').find(t=>t.oid&&O.has(t.oid)&&t.type==='ppl'&&ok(t.person));if(t)return t.person}
+  const L=data.list('person'),e=L.find(p=>p.oid==='life:p:'+r.pid);if(e)return e.id;
+  const N=[r.name,(S.people||[]).find(p=>p.id===r.pid)?.name].filter(Boolean).map(norm),M=L.filter(p=>N.includes(norm(p.name||'')));return M.length===1?M[0].id:''}
+SAVING.ids=()=>{if(!lgHas('ss'))return new Set();try{loadS();return new Set(S.ss.map(whoOf).filter(Boolean))}catch{return new Set()}};
+/* الدفعات = الحركات الجديدة على هالشخص + دفعات القديم اللي ما انتقلت للحركات أبداً. المحذوف بالجديد ما بيرجع. */
+export function SSPAYS(r){const who=whoOf(r),cur=curOf(r),L=[],O=oldP(r);
+  const have=new Set();if(O.length)for(const t of [...data.list('tx'),...data.deleted('tx')])if(t.oid)have.add(t.oid);
+  if(who)for(const t of data.list('tx'))if(t.type==='ppl'&&t.dir==='give'&&t.person===who&&t.amount){const c=t.amount.c;let n=t.amount.n/dec(c),fx='';
+    if(c!==cur){const v=convert(t.amount.n,c,cur,t.date);if(v===null||!isFinite(v)){L.push({id:t.id,nw:1,date:t.date,desc:(t.memo||'')+' ⚠ '+n+' '+c+' بلا سعر صرف: مش محسوبة',note:'',fn:t.from?titleOf('acct',data.get('acct',t.from)):'',to:{kind:'party',id:r.pid,amt:0,cur}});continue}fx=' ('+n+' '+c+' تقريباً)';n=Math.round(v)/dec(cur)}
+    L.push({id:t.id,nw:1,date:t.date,desc:(t.memo||'')+fx,note:'',fn:t.from?titleOf('acct',data.get('acct',t.from)):'',to:{kind:'party',id:r.pid,amt:n,cur}})}
+  for(const t of O)if(!have.has('life:'+t.id)&&!have.has('life:'+t.id+':2'))L.push({...t,fn:'من القديم'});
+  return L.sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+/* بالقديم كانت بتعمل «جهة» جديدة. هون الشخص بينعمل أول ما تكبس دفعة. */
+export function SSPARTY(r){if(!r.pid)r.pid='ss'+Date.now().toString(36);return (S.people||[]).find(p=>p.id===r.pid)||{}}
+export async function SSPAY(r,save){SSPARTY(r);let who=whoOf(r);
+  if(!who){who='ss-'+r.pid;await data.save('person',who,{name:r.name,roles:['party'],oid:'life:p:'+r.pid,_del:false});toast('انضافت جهة «'+r.name+'» بالأشخاص عشان تنربط الدفعات فيها')}
+  if(r.who!==who){r.who=who;save()}
+  const cc=/^[A-Z]{2}$/.test(r.country||'')?r.country:{Jordan:'JO',UAE:'AE',Palestine:'PS'}[r.country];
+  prefill('tx',{type:'ppl',person:who,dir:'give',moved:true,memo:'دفعة '+r.name},cc,'#/accounts/ss')}
+export const SSPTAB=P=>P.length?`<div class="tw"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>من</th><th class="num">المبلغ</th><th></th></tr></thead><tbody>${P.map(t=>`<tr><td>${esc(dateText(t.date||'--'))}</td><td>${esc(t.desc||'')}</td><td>${esc(t.fn||'')}</td><td class="num">${t.to.amt.toLocaleString('en',{maximumFractionDigits:3})}</td><td>${t.nw?`<a href="#/daily/moves/${esc(t.id)}">افتح</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">ما في دفعات مسجّلة.</p>';
+/* نفس حسبة القديم (ssLedger/ssMoDed) مختصرة للتنبيه، لأن كود الشاشة بيتحمّل بس لما تفتحها. الفحص بيقارنهم ببعض. */
+const p2=n=>String(n).padStart(2,'0'),eom=(y,m)=>{const d=new Date(y,m+1,0);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+function ded(r,y){const inc=1+(r.inc==null||r.inc===''?10:+r.inc)/100,W=r.wages||{},ya=Object.keys(W).map(Number).sort((a,b)=>a-b),ys=ya.filter(x=>x<=y);
+  if(!ys.length&&+r.ded>0)return +r.ded*inc**Math.max(0,y-+(r.balAt||today()).slice(0,4));
+  const w=ys.length?+W[ys.at(-1)]*inc**(y-ys.at(-1)):+r.wage0>0||!ya.length?+r.wage0||0:+W[ya[0]]/inc**(ya[0]-y);return w*(+r.rate||0)/100}
+export function ssState(r){const est=!r.balAt,base=r.balAt||r.start;if(!base)return null;const t=today();let b=est?0:+r.bal0||0;
+  for(const p of SSPAYS(r))if(est?p.date>=base:p.date>base)b+=p.to.amt;
+  for(let y=+base.slice(0,4),m=+base.slice(5,7)-(est?1:0),i=0;i<1200;i++,m++){const e=eom(y,m);if(e>t)break;b-=ded(r,+e.slice(0,4))}
+  const e=eom(+t.slice(0,4),+t.slice(5,7)-1);return {bal:b,end:e===t?b:b-ded(r,+t.slice(0,4)),mo:ded(r,+t.slice(0,4))}}
+/* الرئيسية: بس لما الرصيد خلص أو ما بيكفي آخر الشهر */
+export function ssAlert(){if(!lgHas('ss'))return '';try{loadS();const f=n=>n.toLocaleString('en',{maximumFractionDigits:2});
+  return S.ss.map(r=>{const s=ssState(r);if(!s||!(s.mo>0)||s.end>=-0.005)return '';
+    return `<p class="info warnbox">🏛 ${s.bal<=0.005?`رصيد «${esc(r.name)}» خلص (${f(s.bal)} ${esc(curOf(r))})`:`رصيد «${esc(r.name)}» ما بيكفي تسوية آخر هالشهر: ناقص ${f(-s.end)} ${esc(curOf(r))}`} <a href="#/accounts/ss">افتح الضمان</a></p>`}).join('')}catch(e){console.warn('ss',e);return ''}}
