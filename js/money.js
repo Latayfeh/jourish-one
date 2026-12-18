@@ -70,6 +70,7 @@ export function totals(ty){
 }
 const mt=(n,c)=>moneyText({n,c})+' '+c,ccName=cc=>cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(cc):'—';
 const TS={cc:localStorage.getItem('j1.totcc')||'',ty:localStorage.getItem('j1.totty')||''};
+export const here=()=>TS.cc;
 KINDS.acct.head=()=>{const all=totals('');if(!all.length)return '';
   if(!all.some(x=>x.cc===TS.cc))TS.cc=all[0].cc;
   const here=data.list('acct').filter(a=>!a._arc&&!a._del&&(a.country||'')===TS.cc),tys=TY.filter(y=>here.some(a=>tyOf(a)===y[0]));if(TS.ty&&!tys.some(y=>y[0]===TS.ty))TS.ty='';

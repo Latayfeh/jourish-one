@@ -9,6 +9,7 @@ import {conflictBox} from './syncui.js';
 import {OLD} from './templates.js';
 import {gallery} from './viewer.js';
 import {t,pick} from './i18n.js';
+import {sumBox} from './sumbar.js';
 import {$,esc,norm,toast,ask,actions,changes,chime,pDate} from './ui.js';
 const L={},st=k=>L[k]||={q:'',tag:'',from:'',to:'',arc:false,n:60};
 const has=r=>k=>Array.isArray(r[k])?r[k]:r[k]?[r[k]]:[];
@@ -44,14 +45,14 @@ function body(k){
    :`<p class="none">${t(n?'noneFilter':s.arc?'noneArc':'noneYet')}</p>`);
 }
 export function listPage(k){
-  const K=KINDS[k],s=st(k),ff=K.filter&&fieldsOf(k)[K.filter],tags=!ff?[]:ff.o?ff.o.map(([id,n])=>({id,n:pick(n)})):items(ff.list).map(x=>({id:x.id,n:itemName(x)})),D=data.drafts4(k);
+  const K=KINDS[k],s=st(k),ff=K.filter&&fieldsOf(k)[K.filter],tags=!ff?[]:ff.o?ff.o.map(([id,n])=>({id,n:pick(n)})):items(ff.list).map(x=>({id:x.id,n:itemName(x)})),D=data.drafts4(k),hd=K.head?K.head():'';
   return `<div class="tools"><a class="btn p" href="${K.home}/new">＋ ${t('newX',{x:pick(K.one)})}</a><input type="search" id="rq" data-k="${k}" value="${esc(s.q)}" placeholder="${esc(t('filterHint'))}" aria-label="${esc(t('filterHint'))}"><button class="btn" data-act="rArc" data-v="${k}" aria-pressed="${s.arc}">🗄️ ${t('archived')}</button><button class="btn" data-act="rPrint" data-v="${k}">🖨 ${t('print')}</button></div>
    ${D.map(d=>`<p class="info np">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/new${d.tok?'/'+esc(d.tok):''}">${t('draftGo')}</a></p>`).join('')}
    ${tags.length&&!K.noTags?`<div class="seg chipsf">${tags.map(x=>`<button data-act="rTag" data-v="${k}:${esc(x.id)}" aria-pressed="${s.tag===x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
    ${K.dates?`<div class="range"><label>${t('from')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" id="rfrom" data-change="rDate" data-k="${k}" value="${s.from?dateText(s.from):''}"></label><label>${t('to')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" id="rto" data-change="rDate" data-k="${k}" value="${s.to?dateText(s.to):''}"></label></div>`:''}
-   ${K.head?K.head():''}<div id="rl">${body(k)}</div>`;
+   ${sumBox(k,rows(k),!!count(s),s.arc)}${hd}<div id="rl">${body(k)}</div>`;
 }
-const redo=k=>{const e=$('#rl');if(e)e.innerHTML=body(k)};
+const redo=k=>{const e=$('#rl');if(e)e.innerHTML=body(k);const m=$('#sm');if(m)m.outerHTML=sumBox(k,rows(k),!!count(st(k)),st(k).arc)};
 document.addEventListener('input',e=>{if(e.target.id==='rq'){const k=e.target.dataset.k;st(k).q=e.target.value;st(k).n=60;redo(k)}});
 changes.rDate=i=>{const v=pDate(i.value);if(v===null){i.classList.add('bad');return}st(i.dataset.k)[i.id==='rfrom'?'from':'to']=v;redo(i.dataset.k)};
 actions.rView=v=>{const i=v.indexOf(':');localStorage.setItem('j1.view.'+v.slice(0,i),v.slice(i+1));data.redraw()};

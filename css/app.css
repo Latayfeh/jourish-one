@@ -613,3 +613,14 @@ input[type=date]{direction:ltr;text-align:right}
 .ccs button{border:2px solid var(--line);background:var(--field);border-radius:999px;min-height:44px;padding:4px 14px}
 .ccs [aria-pressed=true]{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 9%,var(--card));font-weight:700}
 [role=listbox] .ogrp{font-size:12px;color:var(--mut);font-weight:700;padding:8px 12px 2px;min-height:0;cursor:default;background:none}
+
+.smb{--s1:#257de0;--s2:#f47230;padding:0;overflow:hidden}[data-theme=dark] .smb{--s1:#338ced;--s2:#e76624}.smb[hidden]{display:none}
+.smh{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;width:100%;min-height:52px;padding:10px 18px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;position:relative;padding-inline-end:44px}
+.smh .chev{position:absolute;inset-inline-end:20px;top:20px}.smh[aria-expanded=true] .chev{transform:rotate(-135deg);top:24px}
+.smt{font-weight:700}.smf{display:flex;flex-wrap:wrap;gap:2px 16px}.smb small{color:var(--mut);font-weight:400}
+.smb2{padding:0 18px 14px}.smb2 h3{margin:14px 0 8px;font-size:.95rem}.smc{margin-bottom:10px}
+.smk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.smk>div{background:var(--field);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column}.smk b{font-size:1.1rem;text-align:start}.smk b[dir=ltr]{align-self:flex-start}
+.smb .s1{fill:var(--s1)}.smb .s2{fill:var(--s2)}.smb line{stroke:var(--line)}.smb i.k1,.smb i.k2{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;background:var(--s1)}.smb i.k2{background:var(--s2)}
+.smbars{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-width:760px}.smbars li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.smbars svg{grid-column:1/-1;display:block}.smbars .sml{min-width:0;overflow-wrap:anywhere}
+.smcols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:560px}.smcols button{border:0;background:none;color:inherit;font:inherit;font-size:.82rem;padding:4px 0;border-radius:10px;cursor:pointer;min-width:0}.smcols button[aria-pressed=true]{background:var(--field);font-weight:700}.smcols svg{display:block}
+.smsel{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0}
