@@ -1,5 +1,9 @@
 /* خريطة الموقع: المجموعات والأقسام. stage = بأي مرحلة بينفتح. القسم الجديد بينضاف هون وبس. */
 const s=(id,icon,ar,en,stage,kind)=>({id,icon,name:[ar,en],stage,kind});
+/* قسم بالإعدادات: p مجموعته، d سطر شرح تحت اسمه. hid: ما بيطلع بالقوائم، بينفتح من رابط أو بحث */
+const d=(id,icon,ar,en,stage,p,da,de,kind)=>({...s(id,icon,ar,en,stage,kind),p,d:[da,de]});
+export const SETG=[['look','🎨',['الشكل والقوائم','Look & lists']],['sec','🔒',['الأمان والخصوصية','Security & privacy']],['data','☁️',['النسخ والاستيراد','Backup & import']],['fix','🧰',['الصيانة','Maintenance']]];
+export const shownOf=g=>g.items.filter(x=>!x.hid);
 export const GROUPS=[
  {id:'daily',icon:'💸',name:['اليومية','Daily'],items:[
   s('moves','📥','الحركات','Transactions',2,'tx'),s('journal','📒','اليومية المؤقتة (ترحيل)','Draft journal',2,'jd'),s('transfers','🔀','التحويلات','Transfers',2),s('custody','💼','العُهد والأمانات','Custody & trusts',2),s('recurring','🔁','المتكررة','Recurring',2,'recur'),s('trips','✈️','السفرات','Trips',4,'trip'),s('notes','📝','المفكرة','Notebook',1,'note')]},
@@ -18,7 +22,18 @@ export const GROUPS=[
  {id:'reports',icon:'📊',name:['التقارير','Reports'],items:[
   s('center','🖨','مركز التقارير','Report centre',5),s('income','📉','كشف الدخل','Income statement',5),s('balance','⚖️','صافي الثروة','Net worth',5),s('month','🗓','روتين الشهر والميزانية','Month routine & budget',5),s('stats','📊','الإحصائيات','Statistics',5),s('checks','🔎','النواقص والتكرار','Gaps & duplicates',5)]},
  {id:'settings',icon:'⚙️',name:['الإعدادات','Settings'],items:[
-  s('look','🎨','الشكل واللغة','Look & language',0),s('privacy','🙈','إخفاء الأرقام وأقفال الأقسام','Hide numbers & section locks',1),s('letter','🖨','راس التقارير والتوقيع','Report header & signature',1),s('lists','🗂️','الدول والعملات والبنود','Countries, currencies & items',1),s('sync','☁️','الربط والنسخ الاحتياطية','Sync & backups',1),s('users','🔑','المستخدمين والأمان','Users & security',1),s('import','⬇️','استيراد من إكسل','Import from Excel',1),s('logos','🖼️','الشعارات والأعلام','Logos & flags',1,'logo'),s('fresh','✨','بداية نظيفة','Fresh start',1),s('clean','🧹','تنظيف البيانات','Data clean-up',1),s('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1),s('try','🧪','تجربة شاشة الإدخال','Try the entry screen',1,'test')]}
+  d('look','🎨','الشكل واللغة','Look & language',0,'look','اللغة، الوضع الليلي، حجم الخط، والنسخة','Language, dark mode, text size, version'),
+  d('letter','🖨','راس التقارير والتوقيع','Report header & signature',1,'look','الاسم والتواصل والتوقيع على كل تقرير','Name, contact and signature on reports'),
+  d('lists','🗂️','الدول والعملات والبنود','Countries, currencies & items',1,'look','اللي بيطلع بقوائم الاختيار','What shows in the pick lists'),
+  d('logos','🖼️','الشعارات والأعلام','Logos & flags',1,'look','شعارات البنوك والمحل والجهات','Logos of banks, shop and parties','logo'),
+  d('users','🔑','الحساب وكلمة السر','Account & password',1,'sec','اسمك وصورتك، البصمة، كلمة السر، مفتاح الاسترجاع','Name, photo, biometrics, password, recovery key'),
+  d('privacy','🙈','إخفاء الأرقام وأقفال الأقسام','Hide numbers & section locks',1,'sec','تغطية المبالغ، ورقم سري لأي قسم','Cover amounts, PIN for any section'),
+  d('sync','☁️','ربط الأجهزة والنسخ الاحتياطية','Sync & backups',1,'data','Dropbox، ونسخة احتياطية على جهازك','Dropbox and backup files'),
+  d('import','⬇️','استيراد البيانات','Import data',1,'data','من إكسل أو من المواقع القديمة','From Excel or the old sites'),
+  d('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1,'data','رجّع اللي انحذف، وشوف شو تعدّل','Restore deleted items, see changes'),
+  d('clean','🧹','تنظيف البيانات','Data clean-up',1,'fix','دمج الأشخاص والحسابات المكررة','Merge duplicate people and accounts'),
+  d('fresh','✨','بداية نظيفة','Fresh start',1,'fix','بتفضّي الموقع كله. بس إذا بدك تبلّش من جديد','Empties the whole site. Only to start over'),
+  {...s('try','🧪','تجربة شاشة الإدخال','Try the entry screen',1,'test'),hid:1}]}
 ];
 export const groupOf=id=>GROUPS.find(g=>g.id===id);
 export const sectionOf=(g,id)=>groupOf(g)?.items.find(x=>x.id===id);

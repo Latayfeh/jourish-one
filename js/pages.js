@@ -1,4 +1,4 @@
-import {groupOf,sectionOf,ordered} from './map.js';
+import {groupOf,sectionOf,ordered,SETG,shownOf} from './map.js';
 import {t,pick} from './i18n.js';
 import {prefs} from './prefs.js';
 import {esc} from './ui.js';
@@ -40,10 +40,10 @@ import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,i
 export const view={arrange:false};
 const ready=data.ready;
 const lk=(g,s)=>held(g.id,s.id)?'<em class="lk1" aria-hidden="true">🔒</em>':'';
-const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}${lk(g,s)}</span><b class="go" aria-hidden="true"></b></a></li>`;
+const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}${lk(g,s)}${s.d?`<small class="tds">${esc(pick(s.d))}</small>`:''}</span><b class="go" aria-hidden="true"></b></a></li>`;
 /* الأملاك: الإيجارات والعقارات بصف، وتوزيع الورثة بصف لحاله */
-const INH=['inherit','hlands','hdeeds','heirs','hextra'],parts=(g,L)=>g.id!=='property'?[['',L]]:[['🏘️ '+t('gpOwn'),L.filter(s=>!INH.includes(s.id))],['🌳 '+t('gpInh'),L.filter(s=>INH.includes(s.id))]];
-const tiles=g=>parts(g,g.items).map(([h,L])=>(h?`<h2 class="gph">${h}</h2>`:'')+`<ul class="tiles">${L.map(s=>tile(g,s)).join('')}</ul>`).join('');
+const INH=['inherit','hlands','hdeeds','heirs','hextra'],parts=(g,L)=>g.id==='settings'?SETG.map(([p,i,n])=>[i+' '+pick(n),L.filter(s=>s.p===p)]):g.id!=='property'?[['',L]]:[['🏘️ '+t('gpOwn'),L.filter(s=>!INH.includes(s.id))],['🌳 '+t('gpInh'),L.filter(s=>INH.includes(s.id))]];
+const tiles=g=>parts(g,shownOf(g)).map(([h,L])=>(h?`<h2 class="gph">${h}</h2>`:'')+`<ul class="tiles">${L.map(s=>tile(g,s)).join('')}</ul>`).join('');
 const dateNow=()=>new Intl.DateTimeFormat(prefs.lang==='ar'?'ar-JO-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 function arrangeCard(g,i,n){
   const x=pick(g.name),hid=prefs.hidden.includes(g.id);
@@ -54,7 +54,7 @@ function arrangeCard(g,i,n){
 }
 function card(g){
   const open=prefs.open.includes(g.id);
-  return `<section class="card c-${g.id} ${open?'open':''}"><h2><button data-act="cardOpen" data-v="${g.id}" aria-expanded="${open}"><i class="ic">${g.icon}</i><span>${esc(pick(g.name))}<small>${t('sectionCount',{n:g.items.length})}</small></span><b class="chev" aria-hidden="true"></b></button></h2>${open?tiles(g):''}</section>`;
+  return `<section class="card c-${g.id} ${open?'open':''}"><h2><button data-act="cardOpen" data-v="${g.id}" aria-expanded="${open}"><i class="ic">${g.icon}</i><span>${esc(pick(g.name))}<small>${secN(g)}</small></span><b class="chev" aria-hidden="true"></b></button></h2>${open?tiles(g):''}</section>`;
 }
 function home(){
   const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id));
@@ -68,14 +68,18 @@ const look=()=>`<section class="panel">
   <div class="set"><b id="l_size">${t('size')}</b>${choice('size',[['s',t('sizeS')],['m',t('sizeM')],['l',t('sizeL')]])}</div><p class="mut">${t('lookNote')}</p></section>
   <section class="panel"><h2>${t('about')}</h2><div class="set"><b>${t('version')}</b><span dir="ltr">${VERSION}</span></div><p class="mut" id="off">${navigator.serviceWorker?.controller?t('offlineOk'):t('offlineNo')}</p><button class="btn" data-act="checkUpdate">${t('checkUpdate')}</button></section>`;
 const head=(g,title,icon,sub='',solo)=>`<div class="crumb"><a href="#/">${t('home')}</a>${sub?'':`<span aria-hidden="true">/</span><a href="#/${g.id}">${esc(pick(g.name))}</a>`}</div><div class="banner c-${g.id}"><i class="ic">${icon}</i><div><h1>${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div>${sub||g.id==='settings'?'':`<button class="btn bpr np" data-act="pgPrint">🖨 <span>${t('print')}</span></button>`}</div>${sub?'':(solo?'':gtabs(g))+hint()}`;
-const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,g.items.filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}${lk(g,it)}</a>`}).join('')).join('')}</div>`};
+/* الإعدادات: سطر المجموعات، وتحته أقسام المجموعة المفتوحة بس */
+const stabs=(g,h)=>{const L=shownOf(g),id=h.split('/')[2],at=L.find(x=>x.id===id)?.p,a=(u,i,n,on,p)=>`<a href="${u}" class="c-${g.id}${p?' stg':''}"${on?` aria-current="${p?'true':'page'}"`:''}><i aria-hidden="true">${i}</i>${esc(pick(n))}</a>`;
+  return `<div class="gtabs sset np" role="navigation" aria-label="${esc(pick(g.name))}">${SETG.map(([p,i,n])=>a('#/'+g.id+'/'+L.find(x=>x.p===p).id,i,n,p===at,1)).join('')}${at?`<b class="gtl" aria-hidden="true"></b>${L.filter(x=>x.p===at).map(x=>a('#/'+g.id+'/'+x.id,x.icon,x.name,x.id===id)).join('')}`:''}</div>`};
+const secN=g=>{const n=shownOf(g).length;return t(n>10?'sectionCountM':'sectionCount',{n})};
+const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');if(g.id==='settings')return stabs(g,h);return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,shownOf(g).filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}${lk(g,it)}</a>`}).join('')).join('')}</div>`};
 export function page([gid,sid,extra,act,more]){
   if(!isOpen())return gatePage();
   if(!gid)return home();
   const g=groupOf(gid);
   {const L=g&&lockGate(gid,g.items.some(x=>x.id===sid)?sid:'');if(L){const S0=sectionOf(gid,sid)||g;return {group:gid,title:pick(S0.name),key:'seclk',html:head(g,pick(S0.name),S0.icon)+L}}}
   if(gid==='settings'&&sid==='privacy'&&!extra){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),key:'privacy',live:true,html:ready()?head(g,pick(S0.name),S0.icon)+privacyBody():`<p class="none">${t('wait')}</p>`}}
-  if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
+  if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,secN(g))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes'&&sid!=='journal')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
   const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody')&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
