@@ -7,7 +7,7 @@ import {heldKind} from './seclock.js';
 import {$,esc,norm,actions} from './ui.js';
 export function find(q){
   const w=norm(q),all=GROUPS.flatMap(g=>[{href:'#/'+g.id,icon:g.icon,name:g.name,sub:null},...g.items.map(s=>({href:`#/${g.id}/${s.id}`,icon:s.icon,name:s.name,sub:g.name}))]);
-  const recs=w?Object.entries(KINDS).filter(([k,K])=>K.sections&&!K.locked?.()&&!heldKind(k)).flatMap(([k,K])=>data.list(k).filter(r=>norm((K.find||[]).map(f=>r[f]||'').join(' ')+' '+titleOf(k,r)).includes(w)).slice(0,15).map(r=>({href:K.home+'/'+r.id,icon:K.icon,name:[titleOf(k,r),titleOf(k,r)],sub:K.one}))):[];
+  const recs=w?Object.entries(KINDS).filter(([k,K])=>K.sections&&!K.locked?.()&&!heldKind(k)).flatMap(([k,K])=>data.list(k).filter(r=>!K.hid?.(r)&&norm((K.find||[]).map(f=>r[f]||'').join(' ')+' '+titleOf(k,r)).includes(w)).slice(0,15).map(r=>({href:K.home+'/'+r.id,icon:K.icon,name:[titleOf(k,r),titleOf(k,r)],sub:K.one}))):[];
   return w?[...all.filter(x=>norm(x.name.join(' ')).includes(w)),...recs]:all.filter(x=>!x.sub);
 }
 let cur=0;

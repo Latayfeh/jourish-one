@@ -11,6 +11,7 @@ import './money.js';
 import './fx.js';
 import './assets.js';
 import './papers.js';
+import './docview.js';
 import './build.js';
 import './stmt.js';
 import './lgperson.js';

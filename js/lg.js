@@ -9,8 +9,10 @@ function direct(){const o=A.attView;A.attView=id=>{const a=(S.atts||[]).find(x=>
   const ext=s=>(/\.([a-z0-9]{1,8})$/i.exec(s||'')||[])[1]?.toLowerCase(),L=S.atts.filter(x=>x.t===a.t&&x.rid===a.rid&&S.lgf[x.path]);
   openViewer(L.map(x=>{const f=S.lgf[x.path];return {...f,n:String(x.name||f.n||'').replace(/\.[a-z0-9]{1,8}$/i,''),e:f.t==='file'?(ext(x.name)||f.e):f.e}}),L.findIndex(x=>x.id===id))}}
 const need=()=>{if(!loading)loading=import('./lg_core.js').then(m=>{LGT=m.LGT;direct();data.redraw()}).catch(e=>{bad=true;console.warn('lg load',e);data.redraw()});};
-export const LEG={'docs/will':['will','will'],'people/deaths':['mort','mort'],'docs/papers':['docs','docs'],'property/cars':['cars','cars'],
+export const LEG={'docs/will':['will','will'],'people/deaths':['mort','mort'],'docs/papers':['docs','docs',null,1],'property/cars':['cars','cars'],
   'property/hlands':['heritage','her','lands'],'property/hdeeds':['heritage','her','deeds'],'property/heirs':['heritage','her','fam'],'people/all':['people','people',null,1],'shop/cars':['shop','shop','cars',0,'shTab'],'accounts/ss':['ss','ss',null,0,0,1]};
+/* أقسام ضلّت فيها نسخة وحدة: الثانية بلا زر، ورابطها (/list أو /old) بيضل شغّال */
+export const ONE=new Set(['property/hlands','property/hdeeds','property/heirs','docs/papers']);
 export const lgTab=(v,k='herTab')=>{if(v)ST[k]=v};
 /* قسم فاضي من القديم = كأنه مش موجود، فبتطلع القائمة الجديدة بدل شاشة فاضية */
 export const lgHas=k=>data.list('lgcy').some(r=>!r._del&&r.name===k&&!/^(null|\[\]|\{\}|)$/.test(r.json||''));

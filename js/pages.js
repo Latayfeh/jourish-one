@@ -19,7 +19,7 @@ import {reportsBody} from './repc.js';
 import {hint} from './hints.js';
 import {lockGate,held} from './seclock.js';
 import {privacyBody} from './hide.js';
-import {lgBody,lgHas,lgTab,LEG} from './lg.js';
+import {ONE,lgBody,lgHas,lgTab,LEG} from './lg.js';
 import {amanaBody,amanaOne} from './amana.js';
 import {matchBody} from './pmatch.js';
 import {freshBody} from './fresh.js';
@@ -87,8 +87,8 @@ export function page([gid,sid,extra,act,more]){
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
   {const L=LEG[gid+'/'+sid];if(L?.[5]&&!ready())return {group:gid,title:pick(s0.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(L&&s0&&ready()&&(lgHas(L[1])||L[5])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
-    const old=rev?extra==='old':!extra,lst=rev?!extra:extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
-    const tabs=s0.kind?`<p class="lgsw seg np">${[[rev?base+'/old':base,t('lgScr'),old],[rev?base:base+'/list',t('lgLst')+' ('+n+')',lst]].sort((a,b)=>rev?1:0).map(([u,l,on])=>`<a href="${u}" ${on?'aria-current="page"':''}>${l}</a>`).join('')}</p>`:'';
+    const old=rev?extra==='old':!extra,lst=rev?!extra||extra==='list':extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
+    const tabs=s0.kind&&!ONE.has(gid+'/'+sid)?`<p class="lgsw seg np">${[[rev?base+'/old':base,t('lgScr'),old],[rev?base:base+'/list',t(sid==='will'?'lgEm':'lgLst')+' ('+n+')',lst]].sort((a,b)=>rev?1:0).map(([u,l,on])=>`<a href="${u}" ${on?'aria-current="page"':''}>${l}</a>`).join('')}</p>`:'';
     const an=/^(docs|cars|people|heritage)$/.test(pg)?attNote():'';
     if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+an+lgBody(pg)}}
     if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+tabs+an+listPage(s0.kind)}}}
