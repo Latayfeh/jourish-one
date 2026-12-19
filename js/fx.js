@@ -17,7 +17,7 @@ export function convert(n,from,to,d){
   if(from===to)return n;const a=rate(from,d),b=rate(to,d);if(!a||!b)return null;
   return Math.round(n/10**decimals(from)/a*b*10**decimals(to));
 }
-export const used=()=>[...new Set(['USD','JOD','ILS',...data.list('acct').filter(a=>!a._arc).map(a=>a.coin),...data.list('list').filter(r=>r.list==='coin').map(r=>r.code)].filter(Boolean))];
+export const used=()=>[...new Set(['USD','JOD','ILS','AED',...data.list('acct').filter(a=>!a._arc).map(a=>a.coin),...data.list('list').filter(r=>r.list==='coin').map(r=>r.code)].filter(Boolean))];
 let busy=false;
 export async function fetchToday(force){
   if(busy||!data.ready())return;const d=today(),id='d-'+d,ex=data.get('fx',id);if(ex?.net&&!force&&used().every(c=>c==='USD'||+ex.r?.[c]))return;busy=true;
@@ -43,9 +43,13 @@ const inv=()=>new Set(JSON.parse(localStorage.getItem('j1.fxinv')||'[]'));
 actions.fxFlip=k=>{const S=inv();S.has(k)?S.delete(k):S.add(k);localStorage.setItem('j1.fxinv',JSON.stringify([...S]));data.redraw()};
 /* الذهب والفضة: سعر فوري كل ما تفتح الصفحة (ما بينحفظ بالبيانات) */
 let MET=JSON.parse(localStorage.getItem('j1.metals')||'null'),metBusy=false;
-async function metals(){if(metBusy||MET&&Date.now()-MET.t<5*60e3)return;metBusy=true;
+export async function metals(force){if(metBusy||!force&&MET&&Date.now()-MET.t<5*60e3)return !!MET;metBusy=true;let ok=false;
   try{const g=s=>fetch('https://api.gold-api.com/price/'+s,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json());const [a,b]=await Promise.all([g('XAU'),g('XAG')]);
-    if(+a.price&&+b.price){MET={t:Date.now(),au:+a.price,ag:+b.price};localStorage.setItem('j1.metals',JSON.stringify(MET));if(location.hash.includes('/rates'))data.redraw()}}catch{}metBusy=false}
+    if(+a.price&&+b.price){ok=true;MET={t:Date.now(),au:+a.price,ag:+b.price};localStorage.setItem('j1.metals',JSON.stringify(MET));if(location.hash.includes('/rates'))data.redraw()}}catch{}metBusy=false;return ok}
+export const metal=()=>MET;
+/* كل أسعار العملات العامة (للمحوّل): محفوظة على الجهاز، وبتتجدد كل 6 ساعات */
+let ALL=null;export const allRates={get(){if(!ALL)try{ALL=JSON.parse(localStorage.getItem('j1.allfx'))||{r:{}}}catch{ALL={r:{}}}return ALL.r},
+  async load(force){allRates.get();if(!force&&ALL.t&&Date.now()-ALL.t<6*36e5)return true;try{const j=await fetch(URL_,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json());if(j.result!=='success')return false;ALL={t:Date.now(),r:j.rates};localStorage.setItem('j1.allfx',JSON.stringify(ALL));if(force)await fetchToday(true);return true}catch{return false}}};
 const OZ=31.1035;
 function metBox(){metals();if(!MET)return `<section class="panel"><h2>🥇 ${t('mtTitle')}</h2><p class="mut">${t('wait')}</p></section>`;
   const r=(n,d=2)=>esc((+n).toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d})),gm=MET.au/OZ,MC=['AED','USD','ILS','JOD'];
@@ -56,7 +60,7 @@ function metBox(){metals();if(!MET)return `<section class="panel"><h2>🥇 ${t('
    </tbody></table></div></div><div class="row start"><button class="btn" type="button" data-act="mtNow">🔄 ${t('fxNow')}</button></div></section>`}
 actions.mtNow=()=>{MET=null;metals()};
 export const per=(a,b,d)=>{const x=rate(a,d),y=rate(b,d);return x&&y?y/x:0};
-const lastMine=(k,w)=>{const f=inv().has(k);for(const r of days())if(+r.ps?.[k]?.[w])return {v:f?1/+r.ps[k][w]:+r.ps[k][w],d:r.date};return null};
+export const lastMine=(k,w)=>{const f=inv().has(k);for(const r of days())if(+r.ps?.[k]?.[w])return {v:f?1/+r.ps[k][w]:+r.ps[k][w],d:r.date};return null};
 const n4=v=>esc(String(+(+v).toFixed(4)));
 export function psBox(){
   const d=today(),cell=(k,w,off)=>{const m=lastMine(k,w),diff=m&&off?(m.v/off-1)*100:null;return `<td><input id="ps_${k}_${w}" data-ps="${k}" data-w="${w}" inputmode="decimal" dir="ltr" autocomplete="off" value="${m&&m.d===d?n4(m.v):''}" placeholder="${m?n4(m.v):'—'}" aria-label="${t(w==='bank'?'psBank':'psEx')} ${k}">${m?`<small class="mut">${m.d===d?t('psToday'):esc(m.d)}${diff!=null?` · <span dir="ltr">${diff>=0?'+':''}${diff.toFixed(2)}%</span>`:''}</small>`:''}</td>`};

@@ -31,6 +31,8 @@ import './faces.js';
 import './lgsel.js';import './clr.js';import './sugg.js';
 import './cashbox.js';
 import './trips.js';
+import './rates.js';
+import {sync as syncHide,eyeBtn} from './hide.js';
 import './myland.js';
 import {addCode,mayClose} from './lists.js';
 import {reset as closeImport} from './import.js';
@@ -41,7 +43,7 @@ const QUICK=['daily','accounts','people'];
 function chrome(group,isHome){
   const open=isOpen();if(!open){closeForm();closeViewer();closeImport();closeRep()}document.body.classList.toggle('locked',!open);
   $('#skip').textContent=t('skip');
-  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button><button class="ib tl" data-act="memo" aria-label="${esc(t('tlMemo'))}" title="${esc(t('tlMemo'))}">📝</button><button class="ib tl" data-act="calc" aria-label="${esc(t('tlCalc'))}" title="${esc(t('tlCalc'))} (F2)">🧮</button>`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(nameOf(me()))}">${brand(me())}<span class="dot" data-dot></span><span class="nm">${esc(nameOf(me()))}</span></a>`:''}`;
+  $('#top').innerHTML=`<a class="logo" href="#/" aria-label="${esc(t('home'))}"><b>J1</b><span>Jourish One</span></a><a class="vchip" href="#/settings/look" dir="ltr" aria-label="${esc(t('version'))} ${VERSION}">v${VERSION}</a>${open?`<button class="ib srch" data-act="search" aria-label="${esc(t('search'))}">🔍 <span>${t('search')}</span><kbd>Ctrl K</kbd></button><button class="ib tl" data-act="memo" aria-label="${esc(t('tlMemo'))}" title="${esc(t('tlMemo'))}">📝</button><button class="ib tl" data-act="calc" aria-label="${esc(t('tlCalc'))}" title="${esc(t('tlCalc'))} (F2)">🧮</button><button class="ib tl" data-act="rates" aria-label="${esc(t('tlRates'))}" title="${esc(t('tlRates'))}">💱</button>${eyeBtn()}`:''}<span class="sp"></span>${open?`<a class="ib cloud" href="#/settings/sync" aria-label="${esc(t('syncPage'))}">☁️<span data-dot class="dot"></span></a>`:''}<button class="ib" data-act="lang" aria-label="${esc(t('otherLang'))}" lang="${prefs.lang==='ar'?'en':'ar'}">${t('otherLangShort')}</button><button class="ib" data-act="dark" aria-label="${esc(isDark()?t('toLight'):t('toDark'))}">${isDark()?'☀️':'🌙'}</button>${open?`<button class="ib" data-act="lock" aria-label="${esc(t('lockNow'))}">🔒</button><a class="mebox" href="#/settings/users" aria-label="${esc(nameOf(me()))}">${brand(me())}<span class="dot" data-dot></span><span class="nm">${esc(nameOf(me()))}</span></a>`:''}`;
   if(!open){$('#groups').innerHTML=$('#bottom').innerHTML='';return}
   const g=$('#groups');g.setAttribute('role','navigation');g.setAttribute('aria-label',t('mainMenu'));
   g.innerHTML=link('#/','pill c-home',isHome,'🏠',t('home'))+GROUPS.map(k=>link('#/'+k.id,'pill c-'+k.id,group===k.id,k.icon,pick(k.short||k.name))).join('');
@@ -58,7 +60,7 @@ function render(moved){
   chrome(p.group,!P.length);if(p.group)$('#main').dataset.g=p.group;else delete $('#main').dataset.g;$('#main').innerHTML=p.html;document.title=p.title+' · Jourish One';
   for(const [i,v] of keep){const e=document.getElementById(i);if(e)e.value=v}
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
-  if(isOpen())paint();
+  syncHide();if(isOpen())paint();
   if(forming)mounted();
   dress($('#main'));paintThumbs();fold();
   if(moved){scrollTo(0,moved===true?0:moved);if(!forming||!document.activeElement?.closest('#rec'))$('#main').focus({preventScroll:true})}
@@ -87,7 +89,7 @@ actions.cardUp=v=>move(v,-1);
 actions.cardDown=v=>move(v,1);
 actions.more=()=>{
   const d=$('#dlg');d.className='sheet';d.setAttribute('aria-label',t('allGroups'));
-  d.innerHTML=`<div class="dh"><b>${t('allGroups')}</b><button class="ib" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div><div class="row tls"><button class="btn" data-act="memo">📝 ${t('tlMemo')}</button><button class="btn" data-act="calc">🧮 ${t('tlCalc')}</button></div><div class="grid">${GROUPS.map(g=>`<a href="#/${g.id}" class="c-${g.id}" data-act="closeDlgGo" data-v="#/${g.id}"><i>${g.icon}</i><span>${esc(pick(g.name))}</span></a>`).join('')}</div>`;
+  d.innerHTML=`<div class="dh"><b>${t('allGroups')}</b><button class="ib" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div><div class="row tls"><button class="btn" data-act="memo">📝 ${t('tlMemo')}</button><button class="btn" data-act="calc">🧮 ${t('tlCalc')}</button><button class="btn" data-act="rates">💱 ${t('tlRates')}</button></div><div class="grid">${GROUPS.map(g=>`<a href="#/${g.id}" class="c-${g.id}" data-act="closeDlgGo" data-v="#/${g.id}"><i>${g.icon}</i><span>${esc(pick(g.name))}</span></a>`).join('')}</div>`;
   d.showModal();
 };
 new ResizeObserver(()=>document.documentElement.style.setProperty('--head',$('#head').offsetHeight+'px')).observe($('#head'));
@@ -102,5 +104,5 @@ addEventListener('hashchange',e=>{
   const y=old.startsWith(now+'/')&&pos[now]||true;view.arrange=false;closeViewer();if($('#dlg').open)$('#dlg').close();render(y)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();if(isOpen())openSearch()}});
 addEventListener('offline',()=>toast(t('offline')));
-data.listen(()=>{if(!isOpen())return;if(live)render();else{chrome(path()[0],!path().length);paint();if(forming)check()}},()=>{if(isOpen()){paint();if(live&&shown!==undefined&&location.hash.startsWith('#/settings/sync')&&errNow!==data.engine()?.err){errNow=data.engine()?.err;render()}}},render);startForm();startViewer();
+data.listen(()=>{if(!isOpen())return;if(live)render();else{chrome(path()[0],!path().length);syncHide();paint();if(forming)check()}},()=>{if(isOpen()){paint();if(live&&shown!==undefined&&location.hash.startsWith('#/settings/sync')&&errNow!==data.engine()?.err){errNow=data.engine()?.err;render()}}},render);startForm();startViewer();
 startAuth(render).catch(e=>{console.error(e);toast(t('noStorage'))}).then(()=>{render();startUpdates()});

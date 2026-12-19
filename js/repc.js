@@ -1,5 +1,6 @@
 /* مركز التقارير لكل الموقع: واجهة (بحث، مفضلة، آخر تقارير، أقسام)، وتقرير مفتوح بفلتر واحد و«شو يطلع» وورقة موحّدة.
    الحسابات نفسها بـ reports.js وwealth.js وdaily.js؛ هون بس الترتيب والعرض */
+import {held,heldKind,heldRep} from './seclock.js';
 import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead} from './reports.js';
 import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
@@ -33,7 +34,7 @@ const setQ=q=>{R.q=q;[R.from,R.to]=range(q)},curQ=()=>QS().map(x=>x[0]).find(q=>
 const perTxt=()=>R.from||R.to?`${R.from?dateText(R.from):'…'} – ${R.to?dateText(R.to):'…'}`:T('كل الفترة','All time');
 /* ---- تقارير جديدة ---- */
 const secs=(L,k)=>L.filter(s=>s[2]&&!(HIDE[k]||[]).includes('§'+s[0])).map(([,n,h],i)=>`<section class="${i&&k==='mfile'?'pbr':''}"><h2>${n}</h2>${h}</section>`).join('')||NONE();
-const heldLock=k=>!!KINDS[k].locked?.(),herLock=()=>lgHas('her')&&ST.herOpen!=='lg';
+const heldLock=k=>!!KINDS[k].locked?.()||!!heldKind(k),herLock=()=>lgHas('her')&&ST.herOpen!=='lg'||!!held('property','inherit');
 function herOf(pid){const h=live('heir').find(x=>x.person===pid);if(!h?.short)return '';if(herLock())return `<p class="mut">🔒 ${T('قسم الإرث مقفول. افتحه أول وبتطلع حصصه هون.','Inheritance is locked. Open it first.')}</p>`;
   const L=sharesOf(h.short);if(!L)return `<p class="mut">${T('لحظة، عم تتحمّل…','Loading…')}</p>`;const A=L.reduce((a,x)=>a+(+x.area||0),0),f=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:1});
   return L.length?tbl(['#',T('الموقع','Location'),T('الحصة','Share'),T('المساحة م²','Area m²'),T('ملاحظات','Notes')],L.map(x=>`<tr><td>${esc(x.no||'')}</td><td>${esc(x.loc||'')}</td><td class="n">${x.k}/${x.N}</td><td class="n">${f(x.area)}</td><td>${esc((x.notes||[]).join('، '))}</td></tr>`),`<tr><td></td><td>${T('المجموع','Total')} (${L.length})</td><td></td><td class="n">${f(A)}</td><td></td></tr>`):''}
@@ -170,7 +171,8 @@ function shape(b){const H=new Set(HIDE[R.k]||[]),cols=[];for(const tb of b.query
 function embed(html){const d=document.createElement('div');d.innerHTML=html;const ctl=[...d.children].filter(x=>x.matches('.panel.np,.seg.np')).map(x=>x.outerHTML).join(''),c=clean(d),p=c.querySelector('.paper');p?.querySelector('.hd')?.remove();return {ctl,html:`<div class="pgc">${p?p.innerHTML:c.innerHTML}</div>`}}
 function view(x){
   let html='',ctl='',S=[],grps=[];const o=x.o||'';
-  if(o.includes('p')&&!R.pid)html=x.k==='party'?BODY.party():`<p class="rcp">👆 ${T('اختار الشخص من فوق.','Pick a person above.')}</p>`;
+  const hk=heldRep(x);if(hk)html=`<p class="rcp">🔒 ${T('هالقسم مقفول برقم سري.','This section has a PIN.')} <a href="#/${hk}">${T('افتحه','Open it')}</a></p>`;
+  else if(o.includes('p')&&!R.pid)html=x.k==='party'?BODY.party():`<p class="rcp">👆 ${T('اختار الشخص من فوق.','Pick a person above.')}</p>`;
   else if(x.kind){const K=KINDS[x.kind];if(heldLock(x.kind))html=`<p class="rcp">🔒 ${T('هالقسم مقفول.','This section is locked.')} <a href="${K.home}">${T('افتحه','Open it')}</a></p>`;else{const dt=K.dates,L=live(x.kind).filter(r=>!r._arc&&(x.kind!=='person'||R.all||!isDead(r))&&(!K.only||K.only(r))&&(!dt||(!R.from&&!R.to)||(r[dt]&&inRange(r[dt])))).sort((a,b)=>dt?String(a[dt]||'').localeCompare(String(b[dt]||'')):titleOf(x.kind,a).localeCompare(titleOf(x.kind,b),'ar'));grps=groupsOf(x.kind,L);html=L.length?listHtml(x.kind,L,{grp:grps.some(g=>g[0]===R.grp)?R.grp:'',sum:R.sum},grps):NONE()}}
   else if(x.s){S=x.s();html=secs(S,x.k)}else if(x.e){const e=embed(x.e());html=e.html;ctl=e.ctl}else html=x.f0?x.f0():x.k==='cmp'?cmp():BODY[x.k]();
   const d=document.createElement('div');d.innerHTML=html;const cols=shape(d),H=o.includes('p')&&R.pid,per=o.includes('d')?perTxt():o.includes('y')?R.yr:dateText(today()),sub=[o.includes('c')&&R.cur,o.includes('s')&&[R.sup&&pn(R.sup),R.stg&&data.get('stage',R.stg)?.name].filter(Boolean).join(' · '),o.includes('a')&&an(R.acct),per].filter(Boolean).join(' · '),

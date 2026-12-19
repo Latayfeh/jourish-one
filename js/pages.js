@@ -17,6 +17,8 @@ import {fxPage} from './fx.js';
 import {cleanBody} from './clean.js';
 import {reportsBody} from './repc.js';
 import {hint} from './hints.js';
+import {lockGate,held} from './seclock.js';
+import {privacyBody} from './hide.js';
 import {lgBody,lgHas,lgTab,LEG} from './lg.js';
 import {amanaBody,amanaOne} from './amana.js';
 import {matchBody} from './pmatch.js';
@@ -37,7 +39,8 @@ import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
 const ready=data.ready;
-const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}</span><b class="go" aria-hidden="true"></b></a></li>`;
+const lk=(g,s)=>held(g.id,s.id)?'<em class="lk1" aria-hidden="true">🔒</em>':'';
+const tile=(g,s)=>`<li><a href="#/${g.id}/${s.id}"><i class="ic">${s.icon}</i><span>${esc(pick(s.name))}${lk(g,s)}</span><b class="go" aria-hidden="true"></b></a></li>`;
 /* الأملاك: الإيجارات والعقارات بصف، وتوزيع الورثة بصف لحاله */
 const INH=['inherit','hlands','hdeeds','heirs','hextra'],parts=(g,L)=>g.id!=='property'?[['',L]]:[['🏘️ '+t('gpOwn'),L.filter(s=>!INH.includes(s.id))],['🌳 '+t('gpInh'),L.filter(s=>INH.includes(s.id))]];
 const tiles=g=>parts(g,g.items).map(([h,L])=>(h?`<h2 class="gph">${h}</h2>`:'')+`<ul class="tiles">${L.map(s=>tile(g,s)).join('')}</ul>`).join('');
@@ -56,7 +59,7 @@ function card(g){
 function home(){
   const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id));
   return {title:t('home'),live:true,html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
-    ${ready()?reminders()+ssAlert()+jdAlert()+dueBox():''}${ready()?homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
+    ${ready()?(held('daily','notes')?'':reminders())+(held('accounts','ss')?'':ssAlert())+(held('daily','journal')?'':jdAlert())+(held('daily','recurring')?'':dueBox()):''}${ready()?held('accounts','banks')||held('daily','moves')?`<p class="info">🔒 ${t('hsHeld')}</p>`:homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
 }
 const choice=(k,opts)=>`<div class="seg" role="group" aria-labelledby="l_${k}">${opts.map(([v,l])=>`<button data-act="pref" data-v="${k}:${v}" aria-pressed="${prefs[k]===v}">${esc(l)}</button>`).join('')}</div>`;
 const look=()=>`<section class="panel">
@@ -65,11 +68,13 @@ const look=()=>`<section class="panel">
   <div class="set"><b id="l_size">${t('size')}</b>${choice('size',[['s',t('sizeS')],['m',t('sizeM')],['l',t('sizeL')]])}</div><p class="mut">${t('lookNote')}</p></section>
   <section class="panel"><h2>${t('about')}</h2><div class="set"><b>${t('version')}</b><span dir="ltr">${VERSION}</span></div><p class="mut" id="off">${navigator.serviceWorker?.controller?t('offlineOk'):t('offlineNo')}</p><button class="btn" data-act="checkUpdate">${t('checkUpdate')}</button></section>`;
 const head=(g,title,icon,sub='',solo)=>`<div class="crumb"><a href="#/">${t('home')}</a>${sub?'':`<span aria-hidden="true">/</span><a href="#/${g.id}">${esc(pick(g.name))}</a>`}</div><div class="banner c-${g.id}"><i class="ic">${icon}</i><div><h1>${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div>${sub||g.id==='settings'?'':`<button class="btn bpr np" data-act="pgPrint">🖨 <span>${t('print')}</span></button>`}</div>${sub?'':(solo?'':gtabs(g))+hint()}`;
-const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,g.items.filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}</a>`}).join('')).join('')}</div>`};
+const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,g.items.filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}${lk(g,it)}</a>`}).join('')).join('')}</div>`};
 export function page([gid,sid,extra,act,more]){
   if(!isOpen())return gatePage();
   if(!gid)return home();
   const g=groupOf(gid);
+  {const L=g&&lockGate(gid,g.items.some(x=>x.id===sid)?sid:'');if(L){const S0=sectionOf(gid,sid)||g;return {group:gid,title:pick(S0.name),key:'seclk',html:head(g,pick(S0.name),S0.icon)+L}}}
+  if(gid==='settings'&&sid==='privacy'&&!extra){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),key:'privacy',live:true,html:ready()?head(g,pick(S0.name),S0.icon)+privacyBody():`<p class="none">${t('wait')}</p>`}}
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,t('sectionCount',{n:g.items.length}))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes'&&sid!=='journal')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
   const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody')&&!more&&s0;

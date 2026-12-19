@@ -30,6 +30,7 @@ const H={
  'property/leases':['عقود الإيجار: المستأجر والمبلغ والدفعات، وشو متأخر.','Leases and rent.'],
  'property/guarantees':['كمبيالات وشيكات وكفالات وفواتير مهمة: شو معك، ولمين، ومتى بتستحق، ووين الورقة الأصلية. مقفولة بكلمة سر الموقع.','Promissory notes, cheques, guarantees and key invoices. Locked with your password.'],
  'property/pvals':['كم بيسوى كل عقار بتاريخ معيّن. آخر تقييم هو اللي بينحسب بصافي الثروة.','Value of each property by date; the latest one counts in net worth.'],
+ 'settings/privacy':['إخفاء المبالغ لما ينفتح الموقع، ورقم سري لأي قسم بدك إياه.','Cover amounts when the site opens, and put a PIN on any section.'],
  'settings/letter':['العنوان وسطر التواصل والتوقيع اللي بيطلعوا على كل تقرير.','Title, contact line and signature on every report.'],
  'property/inherit':['قسمة الإرث: الأراضي والحصص لكل شخص، ومطابقتها مع الورقة.','Inheritance division.'],
  'property/cars':['السيارات وأوراقها وتواريخ الترخيص والتأمين.','Cars.'],
