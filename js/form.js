@@ -104,7 +104,7 @@ async function save(again){
     err(f,e);if(e){first||=f;continue}
     if(s.id?changed(f):!isEmpty(v))vals[f]=v;
   }
-  const now={};if(!first){for(const f in s.F)if(visible(f))now[f]=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);const bad={...checkRec(s.kind,now,s.id),...checkTx(s.kind,now)};for(const f in bad){err(f,new Bad(bad[f]));first||=f}}
+  const now={};if(!first){for(const f in s.F)if(visible(f))now[f]=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);const bad={...checkRec(s.kind,now,s.id),...checkTx(s.kind,now,s.id)};for(const f in bad){err(f,new Bad(bad[f]));first||=f}}
   if(first){const i=$('#'+fid(first));(i.matches('input,textarea,button')?i:$('button',i)).focus({preventScroll:true});i.closest('.fld').scrollIntoView({block:'center'});return toast(t('fixFields'))}
   if(s.kind==='tx'){const q=confirmTx(now,s.id);if(q){s.busy=true;const ok=await ask(q,t('saveIt'),t('cancel'));s.busy=false;if(!ok||S!==s)return}}
   const id=s.id||newId(),home=KINDS[s.kind].home;let A={};s.busy=true;

@@ -5,7 +5,7 @@ import {moneyText,dateText,decimals} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,changes,toast,ask} from './ui.js';
 import {OLD} from './templates.js';
-import {effect,balances} from './money.js';
+import {effect,balances,isShut} from './money.js';
 import {read,serial} from './xlsx.js';
 import {newId} from './crypto.js';
 const S=new Map();
@@ -54,5 +54,5 @@ changes.rcFile=async i=>{const id=i.dataset.id,f=i.files[0];i.value='';if(!f)ret
     S.set(id,rows?.length?{name:f.name,rows,res:match(id,rows)}:{err:t('rcNoCols')})}catch(e){S.set(id,{err:e.key?t(e.key):t('rcNoCols')})}data.redraw()};
 const add=async(id,r)=>{const a=data.get('acct',id),k=10**decimals(a.coin),n=Math.round(Math.abs(r.amt)*k),tx=r.amt>0?{type:'in',to:id}:{type:'out',from:id};
   await data.save('tx',newId(),{...tx,date:r.date,amount:{n,c:a.coin},memo:r.desc+' · '+t('rcFrom')})};
-actions.rcAdd=async v=>{const [id,i]=v.split(':'),s=S.get(id),r=s?.res.miss[+i];if(!r)return;await add(id,r);s.res=match(id,s.rows);toast(t('rcAdded'));data.redraw()};
-actions.rcAddAll=async id=>{const s=S.get(id);if(!s||!await ask(t('rcAddAllAsk',{n:s.res.miss.length}),'＋ '+t('rcAddAll'),t('cancel')))return;for(const r of s.res.miss)await add(id,r);s.res=match(id,s.rows);toast(t('rcAdded'));data.redraw()};
+actions.rcAdd=async v=>{const [id,i]=v.split(':'),s=S.get(id),r=s?.res.miss[+i];if(!r)return;if(isShut(r.date))return toast(t('mLocked'));await add(id,r);s.res=match(id,s.rows);toast(t('rcAdded'));data.redraw()};
+actions.rcAddAll=async id=>{const s=S.get(id);if(!s||!await ask(t('rcAddAllAsk',{n:s.res.miss.length}),'＋ '+t('rcAddAll'),t('cancel')))return;const shut=s.res.miss.filter(r=>isShut(r.date)).length;for(const r of s.res.miss)if(!isShut(r.date))await add(id,r);s.res=match(id,s.rows);toast(t(shut?'mLocked':'rcAdded'));data.redraw()};

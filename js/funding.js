@@ -1,6 +1,7 @@
 /* تمويل البناء: المصاري اللي وصلت لحسابات الحبايل وعُهدها عشان البناء مش دخل، هي مصاري صاحب البناء انتقلت من جيب لجيب.
    كانت تطلع «دخل» بالتقارير لأن القديم بيسجّلها قبض. هون منميّزها، ومنقترح الصرف اللي طلعت منه بالموقع الثاني حتى يصيروا تحويل واحد. */
 import {KINDS} from './kinds.js';
+import {isShut} from './money.js';
 import * as data from './data.js';
 import {moneyText,dateText,titleOf} from './fields.js';
 import {convert} from './fx.js';
@@ -28,11 +29,11 @@ export function fundBox(L,total){
    ${TW.size?`<p class="info">${T(`في ${TW.size} منها لقينا إلها صرف بنفس الأيام ونفس القيمة تقريباً. إذا هي نفس المصاري، فهي محسوبة كمان مصروف بالغلط. اربطهم وبيصيروا تحويل واحد.`,`${TW.size} match an expense of about the same value and days. If they are the same money, link them as one transfer.`)} <button class="btn sm np" data-act="fdAll">🔗 ${T('اربطهم كلهم','Link all')} (${TW.size})</button></p>`:''}
    <div class="tw"><table class="stmt"><thead><tr><th>${t('shDt')}</th><th>${T('البيان','Details')}</th><th class="num">${t('shAmt')}</th><th class="np"></th></tr></thead><tbody>${S.slice(0,300).map(x=>{const o=TW.get(x.id);return `<tr><td><a href="${u(x)}">${esc(dateText(x.date))}</a></td><td>${esc([ac(x.to),x.memo].filter(Boolean).join(' · '))}${o?`<br><small>↔ <a href="${u(o)}">${esc([dateText(o.date),ac(o.from),mt(o.amount),o.memo].filter(Boolean).join(' · '))}</a></small>`:''}</td><td class="num" dir="ltr">${esc(mt(x.amount))}</td><td class="np">${o?`<button class="btn sm p" data-act="fdLink" data-v="${esc(x.id)}">🔗 ${T('نفس المصاري','Same money')}</button> `:''}<button class="btn sm" data-act="fdInc" data-v="${esc(x.id)}">💰 ${T('لأ، دخل فعلي','It is income')}</button></td></tr>`}).join('')}</tbody></table></div></section>`}
 /* صرف + قبض = تحويل واحد. الأرصدة ما بتتغيّر، ورقم القديم بيضل محفوظ حتى الاستيراد ما يرجّعه */
-async function link(P){const W=[],UN=[];
+async function link(P0){const P=P0.filter(p=>!p.some(x=>isShut(x.date))),W=[],UN=[];if(!P.length)return toast(t('mLocked'));
   for(const [x,o] of P){const f={type:'move',to:x.to,project:B,got:o.amount.c===x.amount.c&&o.amount.n===x.amount.n?null:x.amount,memo:[...new Set([o.memo,x.memo].filter(Boolean))].join(' · '),oids:[...(o.oids||[]),...(x.oid?[x.oid]:[]),...(x.oids||[])]};
     UN.push(['tx',x.id,{_del:false,mergedInto:''}],['tx',o.id,{type:'out',to:'',project:o.project||'',got:o.got||null,memo:o.memo||'',oids:o.oids||[]}]);W.push(['tx',o.id,f],['tx',x.id,{_del:true,mergedInto:o.id}]);
     for(const k of ['remit','rentp','cost','jd'])for(const r of data.list(k))if(r.tx===x.id){W.push([k,r.id,{tx:o.id}]);UN.push([k,r.id,{tx:x.id}])}}
   await data.saveAll(W);toast(T(`✓ ${P.length} صاروا تحويل، والأرصدة زي ما هي`,`✓ ${P.length} linked; balances unchanged`),{label:t('undo'),fn:async()=>{await data.saveAll(UN);data.redraw()}});data.redraw()}
 actions.fdLink=v=>{const x=data.get('tx',v),o=TW.get(v);if(x&&o)return link([[x,o]])};
 actions.fdAll=async()=>{const P=[...TW].map(([i,o])=>[data.get('tx',i),o]);if(P.length&&await ask(T(`رح ينربط ${P.length} قبض مع الصرف المقابل إله، وكل اثنين بيصيروا تحويل واحد. شوف الجدول قبل. أكمل؟`,`${P.length} pairs become transfers. Continue?`),T('اربطهم','Link'),t('cancel')))return link(P)};
-actions.fdInc=async v=>{await data.save('tx',v,{inc:true});toast(T('✓ انحسبت دخل','✓ Counted as income'),{label:t('undo'),fn:async()=>{await data.save('tx',v,{inc:false});data.redraw()}});data.redraw()};
+actions.fdInc=async v=>{if(isShut(data.get('tx',v)?.date))return toast(t('mLocked'));await data.save('tx',v,{inc:true});toast(T('✓ انحسبت دخل','✓ Counted as income'),{label:t('undo'),fn:async()=>{await data.save('tx',v,{inc:false});data.redraw()}});data.redraw()};
