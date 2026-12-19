@@ -58,6 +58,10 @@ actions.rwPrint=()=>{const p=document.querySelector('#rep .paper');if(p)printPap
 
 /* ---- أعمدة القائمة: بس الأعمدة اللي فيها معلومات ---- */
 const NOSUM=/^(price|pE|pA|rate|share)/;
+/* الزواج: الزوج، الزوجة، التاريخ، المدة، الحالة، الانتهاء. نفس الأعمدة بالشاشة وبالطباعة */
+const span=r=>{const e=r.st==='cur'?today():r.end;if(!r.date||!e||e<r.date)return '';let n=+e.slice(0,4)-r.date.slice(0,4);if(e.slice(5)<r.date.slice(5))n--;return n<1?T('أقل من سنة','Under a year'):T(n===1?'سنة':n===2?'سنتين':n<11?n+' سنين':n+' سنة',n===1?'1 year':n+' years')};
+KINDS.marriage.xcols=()=>{const F=fieldsOf('marriage'),l=f=>pick(F[f].n),nm=f=>r=>r[f]?titleOf('person',data.get('person',r[f])):'',sh=f=>r=>isEmpty(r[f])?'—':showField(F[f],r[f]);
+  return [{l:l('h'),v:nm('h'),p:'h'},{l:l('w'),v:nm('w'),p:'w'},{l:l('date'),v:sh('date'),d:1},{l:T('المدة','Length'),v:span},{l:l('st'),v:sh('st'),f:'st'},{l:l('end'),v:r=>r.st==='cur'?'—':sh('end')(r),d:1},{l:l('memo'),v:r=>r.memo||'',w:1,last:1}]};
 export function columns(k,R){
   const K=KINDS[k],F=fieldsOf(k),C=[],txt=(l,f,o={})=>C.push({l,v:f,...o}),mon=(l,f,o={})=>C.push({l,m:f,n:1,...o});
   const sh=f=>r=>isEmpty(r[f])||(F[f].when&&!F[f].when(r))?'':showField(F[f],r[f]);

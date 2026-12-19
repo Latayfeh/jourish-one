@@ -882,3 +882,4 @@ body.hid input[inputmode=decimal]:not(:focus):not([data-show]):not([data-c]):not
 .tds{display:block;font-weight:400;font-size:.82rem;color:var(--mut);line-height:1.45;margin-top:2px}
 .tiles li{display:grid}.gtabs a.stg{font-weight:700}.gtabs a.stg[aria-current]{background:color-mix(in srgb,var(--c) 14%,var(--card));color:inherit;border-color:var(--c)}.gtl:empty{padding:0;height:0}
 @media(max-width:700px){.gtabs.sset{flex-wrap:wrap;overflow:visible}.gtabs.sset .gtl{flex-basis:100%;border-top:1px solid var(--line)}.gtabs.sset a{font-size:.86rem;padding-inline:10px}}
+.ltab .lwho a{display:inline-flex;align-items:center;gap:8px}.ltab .lwho .av{width:40px;height:40px;flex:none}
