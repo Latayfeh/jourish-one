@@ -10,6 +10,7 @@ import {S as LS,loadS} from './lg_shim.js';
 import {lgHas} from './lg.js';
 import {TEXT,t,pick} from './i18n.js';
 import {prefs} from './prefs.js';
+import {okMap,okPut} from './cmp.js';
 import {esc,actions,ask,toast} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
 let R=null,key=null,CH={},EXTRA={},busy=false;
@@ -17,8 +18,11 @@ let R=null,key=null,CH={},EXTRA={},busy=false;
 function run(){loadS();const k=[LS.people,LS.tree,LS.reg,LS.mort];if(!key||k.some((x,i)=>x!==key[i])){key=k;CH={};EXTRA={};
     const rows=oldRows(LS,'life').filter(r=>r.k==='people'||r.k==='marriages').map((r,i)=>({...r,key:'m'+i}));R={rows,pics:oldPics(LS)}}
   const p=plan({rows:R.rows,later:[],notes:[],files:[],ch:CH,extra:EXTRA,add:false,f:'',more:{},types:[['out',TEXT.tOut],['in',TEXT.tIn],['both',TEXT.tBoth]]}),L=p.lines.filter(o=>o.k==='people'),byO=new Map(L.filter(o=>o.oid&&o.to).map(o=>[o.oid,o.to]));
+  /* زواج قلت «ما بدي إياه»: ما بيطلع وما بينكتب */
+  const OK=okMap(),off=p.lines.filter(o=>o.k==='marriages'&&o.to&&OK[mk(o)]);if(off.length){const X=new Set(off.filter(o=>o.st==='new').map(o=>o.to));p.writes=p.writes.filter(w=>!(w[0]==='marriage'&&X.has(w[1])));for(const o of off)if(o.st==='new')o.st='skip'}
   const noPic=R.pics.filter(([os])=>{const id=os.map(o=>byO.get(o)).find(Boolean);return id&&!data.get('person',id)?.photo?.length});
   return {p,L,M:p.lines.filter(o=>o.k==='marriages'),noPic,byO}}
+const mk=o=>'mar|'+o.v.h+'|'+o.v.w;
 const F=f=>f==='oid'?'':pick(fieldsOf('person')[f]?.n||[f,f]);
 let NM=new Map();
 const show=(f,v)=>(f==='fa'||f==='mo')&&!data.get('person',v)?esc(NM.get(v)||'?'):showField(fieldsOf('person')[f],v,'person',f);
@@ -38,10 +42,13 @@ export function matchBody(){
   ${box('➕',T('موجودين بالقديم ومش هون','In old, not here'),N.length,'',`<ul class="plain cl">${N.map(o=>`<li><span><b>${esc(o.title)}</b> <small class="mut">${esc(gap(o).filter(f=>f!=='name').map(F).join('، '))}</small></span></li>`).join('')}</ul>`,1)}
   ${box('✏️',T('ناقصهم تفاصيل','Missing details'),U.length,'',`<ul class="plain cl">${U.map(o=>`<li><span>${link(o.to,o.title)} <small class="mut">${gap(o).map(f=>`${esc(F(f))}: <bdi>${show(f,o.set[f])}</bdi>`).join(' · ')}</small></span></li>`).join('')}</ul>`)}
   ${box('↔',T('مختلفين بين الموقعين','Different'),D.length,T('المعتمد هو المكتوب هون. إذا القديم هو الصح، اكبس «خذ القديم».','The new value is kept unless you take the old one.'),`<div class="tw"><table class="stmt"><thead><tr><th>${T('الشخص','Person')}</th><th>${T('الخانة','Field')}</th><th>${T('هون','Here')}</th><th>${T('بالقديم','Old')}</th><th></th></tr></thead><tbody>${D.map(o=>diff(o).map(f=>`<tr><td>${link(o.ex.id,titleOf('person',o.ex))}</td><td>${esc(F(f))}</td><td>${show(f,o.ex[f])}</td><td>${show(f,o.v[f])}</td><td><button class="btn sm" data-act="pmOld" data-v="${esc(o.key)}:${f}">${T('خذ القديم','Take old')}</button></td></tr>`).join('')).join('')}</tbody></table></div>`)}
-  ${box('💍',T('زواجات ناقصة','Missing marriages'),MN.length,'',`<ul class="plain cl">${MN.map(o=>`<li>${esc(o.title)}</li>`).join('')}</ul>`)}
+  ${box('💍',T('زواجات ناقصة','Missing marriages'),MN.length,T('إذا صار طلاق والقديم لسا كاتبهم متزوجين، اكبس «انضاف كطلاق» أو «ما بدي إياه».','If they divorced and the old site still says married, add it as divorced or skip it.'),`<ul class="plain cl">${MN.map(o=>`<li><span><b>${esc(o.title)}</b> <small class="mut">${o.st==='upd'?T('موجود هون، بيتكمّل الفاضي','Already here, blanks filled')+': '+Object.keys(o.set).map(f=>esc(pick(fieldsOf('marriage')[f]?.n||[f,f]))).join('، '):T('بينضاف كـ','Added as')+' '+esc(showField(fieldsOf('marriage').st,o.v.st))}</small></span>${o.st==='new'?`<span class="row">${o.v.st!=='div'?`<button class="btn sm" data-act="pmDiv" data-v="${esc(mk(o))}">💔 ${T('انضاف كطلاق','Add as divorced')}</button>`:''}<button class="btn sm" data-act="pmNo" data-v="${esc(mk(o))}">🚫 ${T('ما بدي إياه','Not needed')}</button></span>`:''}</li>`).join('')}</ul>`,1)}
   ${box('⛔',T('ما بينجابوا بسبب خطأ','Cannot be read'),X.length,T('صلّحهم بالقديم أو ضيفهم بإيدك.','Fix them in the old site or add by hand.'),`<ul class="plain cl">${X.map(o=>`<li><span><b>${esc(o.title)}</b> <small class="mut">${o.msgs.map(([m,v={}])=>esc(t(m,{...v,...(v.f?{f:F(v.f)}:{})}))).join(' · ')}</small></span></li>`).join('')}</ul>`)}
   ${box('🏢',T('مش أشخاص (بنوك وجهات) أو تركتهم','Not people, or skipped'),SK.length,'',`<p>${SK.map(o=>esc(o.title)).join('، ')}</p>`)}`}
 actions.pmPick=v=>{const i=v.lastIndexOf(':');CH[v.slice(0,i)]=v.slice(i+1);data.redraw()};
+const marOf=v=>run().M.find(o=>o.st==='new'&&mk(o)===v);
+actions.pmNo=async v=>{if(busy||!marOf(v))return;await data.saveAll([okPut({[v]:1})]);toast(T('✓ تمام، ما رح ينضاف','✓ Done'));data.redraw()};
+actions.pmDiv=async v=>{const o=!busy&&marOf(v);if(!o)return;const {end,...x}=o.set;await data.save('marriage',o.to,{...x,...(o.v.st==='div'&&end?{end}:{}),st:'div'});toast(T('✓ انضاف كطلاق','✓ Added as divorced'));data.redraw()};
 actions.pmOld=async v=>{const [k,f]=v.split(':'),o=run().L.find(x=>x.key===k);if(!o?.ex)return;await data.save('person',o.ex.id,{[f]:o.v[f],...(f==='dob'?{doby:''}:{})});toast(T('✓ انحط القديم','✓ Done'));data.redraw()};
 actions.pmAll=async()=>{if(busy)return;const {p,L,noPic}=run(),a=L.filter(o=>o.st==='new').length,b=L.filter(o=>o.st==='upd'&&gap(o).length).length;
   if(!await ask(T(`بنضيف ${a} شخص، وبنعبّي ناقص ${b}، وبنجيب ${noPic.length} صورة. ما بينمسح شي. نكمّل؟`,`Add ${a}, complete ${b}, bring ${noPic.length} photos?`),'📥 '+T('جيبهم','Bring'),t('cancel'))||busy)return;

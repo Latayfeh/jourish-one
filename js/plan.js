@@ -175,13 +175,15 @@ export function plan(S){
     if(v.date&&v.end&&v.end<v.date){delete v.end;say(o,'iEndBefore')}
     if(x.note!==undefined)v.memo=west(x.note).trim();
     if(o.bad){o.st='bad';continue}
-    if(v.st==='cur'&&(isDead(v.h)||isDead(v.w))){v.st='dead';const d=[v.h,v.w].map(i=>isDead(i)&&now2.get(i).dod).filter(Boolean).sort()[0];if(d&&!(v.date&&d<v.date))v.end=d;say(o,'iEnded')}
-    const pk=v.h+v.w,prev=pairs.get(pk),ex=EM.filter(m=>m.h===v.h&&m.w===v.w),hit=ex.find(m=>m.st===v.st&&(!m.date||!v.date||m.date===v.date))||ex.find(m=>m.st==='cur'||m.date===v.date);
+    const was=v.st==='cur';if(v.st==='cur'&&(isDead(v.h)||isDead(v.w))){v.st='dead';const d=[v.h,v.w].map(i=>isDead(i)&&now2.get(i).dod).filter(Boolean).sort()[0];if(d&&!(v.date&&d<v.date))v.end=d;say(o,'iEnded')}
+    const pk=v.h+v.w,prev=pairs.get(pk),ex=EM.filter(m=>m.h===v.h&&m.w===v.w),hit=ex.find(m=>m.st===v.st&&(!m.date||!v.date||m.date===v.date))||ex.find(m=>m.st==='cur'||m.date===v.date)
+      /* القديم لسا كاتبه قائم وهون انتهى (طلاق): نفس الزواج، إلا إذا تاريخه بعد ما انتهى */
+      ||(was?ex.filter(m=>m.st!=='cur'&&(!v.date||!m.end||v.date<=m.end)).pop():null);
     if(prev&&(!v.date||!prev.v.date||v.date===prev.v.date||v.st==='cur'&&prev.v.st==='cur')){o.opts=['skip'];o.st='skip';say(o,'iTwice',{n:prev.n});continue}
     pairs.set(pk,o);o.opts=[hit?'upd':'new','skip'];o.auto=o.opts[0];o.act=S.ch[o.key]==='skip'?'skip':o.auto;
     if(o.act==='skip'){o.st='skip';continue}
     o.to=hit?hit.id:o.id;o.set=v;
-    if(hit){o.ex=hit;o.set={};const keep=[];for(const f in v)if(isEmpty(hit[f])){if(f!=='end'||hit.st!=='cur')o.set[f]=v[f]}else if(String(hit[f])!==String(v[f]))keep.push(f);if(keep.length)say(o,'iKeep',{fs:keep})}
+    if(hit){o.ex=hit;o.set={};const keep=[];for(const f in v)if(isEmpty(hit[f])){if(f!=='end'||hit.st!=='cur'&&hit.st===v.st)o.set[f]=v[f]}else if(String(hit[f])!==String(v[f]))keep.push(f);if(keep.length)say(o,'iKeep',{fs:keep})}
     o.st=!hit?'new':Object.keys(o.set).length?'upd':'same';if(o.st==='same')continue;
     put('marriage',o.to,o.set);M.set(o.to,{...hit,...o.set,id:o.to});touched.add(v.h);touched.add(v.w);
   }

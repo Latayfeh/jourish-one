@@ -22,8 +22,8 @@ let cur='doc',rows=null,key=null,busy=false;
 /* القرار «خلّي الجديد» بينحفظ ببصمة القيمة القديمة، فإذا تغيّرت القديمة بيرجع السؤال */
 const hash=v=>{let h=5381;for(const c of JSON.stringify(v))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 const okRec=()=>data.list('lgcy').filter(r=>r.name==='o:cmpOk').sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')))[0];
-const okMap=()=>{try{return JSON.parse(okRec()?.json||'{}')||{}}catch{return {}}};
-const okPut=(M)=>['lgcy',okRec()?.id||'lg-o_cmpOk',{name:'o:cmpOk',json:JSON.stringify({...okMap(),...M}),at:new Date().toISOString(),_del:false}];
+export const okMap=()=>{try{return JSON.parse(okRec()?.json||'{}')||{}}catch{return {}}};
+export const okPut=(M)=>['lgcy',okRec()?.id||'lg-o_cmpOk',{name:'o:cmpOk',json:JSON.stringify({...okMap(),...M}),at:new Date().toISOString(),_del:false}];
 const no=v=>v==null||v===''||(Array.isArray(v)&&!v.length);
 const flat=v=>typeof v==='object'?JSON.stringify([v.n,v.c]):norm(String(v));
 const same=(a,b)=>flat(a)===flat(b);
