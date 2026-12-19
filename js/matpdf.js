@@ -3,11 +3,20 @@ const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
 const mtAr=c=>/[؀-ۿ]/.test(c);
 let LIB=null;
 const loadPdf=()=>LIB||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{LIB=null;no(new Error('pdflib'))};document.head.append(s)});
+/* اسم الصنف من مكان كل حرف بالورقة: العربي من اليمين لليسار، والأرقام واللاتيني من اليسار. المسافة = فراغ حقيقي بين حرفين */
+const FLIP={'(':')',')':'(','[':']',']':'[','<':'>','>':'<'},flip=s=>[...s].reverse().map(c=>FLIP[c]||c).join('');
+export function nameOf(its){
+  const G=its.filter(i=>i.s.trim()),C=[];for(const g of G){const c=C.at(-1);if(c&&g.x-(c.x+c.w)<1.5){c.s+=g.s;c.w=g.x+g.w-c.x;c.L.push(g)}else C.push({x:g.x,w:g.w,s:g.s,L:[g]})}
+  if(C.length<5||!C.slice(0,4).every(c=>mtNum(c.s.trim())!==null))return '';
+  let out='',run=[],px=null;const R=C.slice(4).flatMap(c=>c.L).sort((a,b)=>(b.x+b.w)-(a.x+a.w)||b.x-a.x);
+  const fl=()=>{if(!run.length)return;let s='',e=null;for(const g of run.reverse()){if(e!==null&&g.x-e>1.2)s+=' ';s+=g.s;e=g.x+g.w}const m=s.match(/^([^0-9A-Za-z]*)(.*?)([^0-9A-Za-z"]*)$/);out+=m[2]?flip(m[3])+m[2]+flip(m[1]):flip(s);run=[]};
+  for(const g of R){const ar=mtAr(g.s.normalize('NFKC')),gap=px!==null&&px-(g.x+g.w)>1.2;if(ar){fl();out+=(gap?' ':'')+g.s.normalize('NFKC')}else{if(gap&&!run.length)out+=' ';run.push(g)}px=g.x}
+  fl();return out.replace(/\s+/g,' ').trim()}
 export async function pdfLines(f){const L=await loadPdf(),pdf=await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise,out=[];
   for(let pn=1;pn<=pdf.numPages;pn++){const tc=await (await pdf.getPage(pn)).getTextContent(),ln={};
     tc.items.forEach(it=>{if(!it.str)return;const y=Math.round(it.transform[5]/2)*2,k=ln[y]||ln[y-2]||ln[y+2]||(ln[y]=[]);k.push({x:it.transform[4],w:it.width||0,s:it.str,h:Math.abs(it.transform[0])||8})});
     Object.keys(ln).sort((a,b)=>b-a).forEach(y=>{const its=ln[y].sort((a,b)=>a.x-b.x);let s='',last=null;
-      its.forEach(it=>{if(last){const g=it.x-(last.x+last.w);if(g>1.8&&!/\s$/.test(s)&&!/^\s/.test(it.s))s+=' '}s+=it.s;last=it});if(s.trim())out.push(s)})}
+      its.forEach(it=>{if(last){const g=it.x-(last.x+last.w);if(g>1.8&&!/\s$/.test(s)&&!/^\s/.test(it.s))s+=' '}s+=it.s;last=it});if(s.trim()){const n=nameOf(its);out.push(n?s+'\u0001'+n:s)}})}
   return out}
 const MT_REV=/ةروتاف|دنس|تادودرم|ديصرلا|مسالا/;
 function mtFix(s,rev){s=String(s||'').normalize('NFKC').replace(/\s+/g,' ').trim();
@@ -24,7 +33,7 @@ const MT_CAT=[['حديد',/حديد|حدبد|زاويه|زاوية|ريشت|قو
 const mtName=n=>String(n).replace(/([\u0600-\u06FF]+) (\d[\d.]*)([\u0600-\u06FF]{1,2})(?=\s|$)/g,'$1$3$2').replace(/(^|\s)([\u0600-\u06FF]{1,2})(\d[\d.]*)([\u0600-\u06FF]+)(?=\s|$)/g,'$1$3$2$4');
 export const mtCat=n=>{for(const [c,re] of MT_CAT)if(re.test(n))return c;return 'أخرى'};
 /* بيقرأ سطور الكشف ويطلع: فواتير بأصنافها، مردودات، سندات، والرصيد الأخير */
-export function matParse(lines){const J=lines.map(c=>Array.isArray(c)?c.join(' '):String(c||'')),rev=J.some(x=>MT_REV.test(x.normalize('NFKC').replace(/\s+/g,''))),L=J.map(x=>mtFix(x,rev)).filter(Boolean),R_=[];let cur=null,tot=null,open=null;
+export function matParse(lines){const NM=new Map(),J=lines.map(c=>Array.isArray(c)?c.join(' '):String(c||'')).map(c=>c.split('\u0001')[0]),rev=J.some(x=>MT_REV.test(x.normalize('NFKC').replace(/\s+/g,''))),L0=J.map((x,i)=>[mtFix(x,rev),String(lines[i]||'').split('\u0001')[1]]).filter(x=>x[0]),L=L0.map((x,i)=>{if(x[1])NM.set(i,x[1]);return x[0]}),R_=[];let cur=null,tot=null,open=null;
   for(let i=0;i<L.length;i++){let s=L[i];
     if(/NIS/.test(s)&&!/\d{4}-\d\d-\d\d/.test(s)&&L[i+1]&&/\d{4}-\d\d-\d\d/.test(L[i+1]))s=s+' '+L[++i];
     const dm=s.match(/(\d{4}-\d\d-\d\d)/);
@@ -37,7 +46,7 @@ export function matParse(lines){const J=lines.map(c=>Array.isArray(c)?c.join(' '
     if(/الاسم|المجموعالخصم/.test(sn)&&!/\d/.test(s))continue;
     const bm=s.match(/^([\d,]+\.\d+)\s+([\d,]+\.\d+)\s+([\d,]+\.\d+)\s+ا\s*ل\s*ر\s*ص\s*ي\s*د$/);if(bm){tot={bal:mtNum(bm[1]),cr:mtNum(bm[2]),dr:mtNum(bm[3])};cur=null;continue}
     if(cur&&(cur.ty==='inv'||cur.ty==='ret')){const tk=s.split(' '),n=[];let k=0;while(k<tk.length&&n.length<4&&mtNum(tk[k])!==null)n.push(mtNum(tk[k++]));
-      if(n.length===4){const name=mtName(mtJoin(tk.slice(k).join(' ')));if(name&&!/الرصيد|الشيكات/.test(name.replace(/\s+/g,''))){const [t,d,p,q]=n;cur.items.push({n:name,q,p,d,t,c:mtCat(name)})}}}}
+      if(n.length===4){const name=NM.get(i)||mtName(mtJoin(tk.slice(k).join(' ')));if(name&&!/الرصيد|الشيكات/.test(name.replace(/\s+/g,''))){const [t,d,p,q]=n;cur.items.push({n:name,q,p,d,t,c:mtCat(name)})}}}}
   if(tot&&open!==null){tot.open=open;tot.from=R_[0]?.date||''}
   return{rows:R_,tot}}
 export const mtTotals=(L,f)=>{const r=L.filter(x=>!f||f(x));return{inv:sum(r.filter(x=>x.ty==='inv'),x=>x.amt),ret:sum(r.filter(x=>x.ty==='ret'),x=>x.amt),rcv:sum(r.filter(x=>x.ty==='rcv'),x=>x.amt),pay:sum(r.filter(x=>x.ty==='pay'),x=>x.amt)}};

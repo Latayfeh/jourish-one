@@ -10,7 +10,9 @@ import {cmpBody} from './matcmp.js';
 
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),C='ILS',m=n=>({n:Math.round(n*100),c:C});
 const SG={inv:1,pay:1,ret:-1,rcv:-1};
-export const lastOf=w=>live('mtot').filter(x=>x.who===w).sort((a,b)=>(b.at||'').localeCompare(a.at||''))[0];
+/* آخر كشف = اللي تاريخ آخر سطر فيه أحدث، مش اللي انستورد آخر: كشف قديم ما بيغيّر الرصيد */
+const endOf=x=>String(x.ids||'').split('\n').map(i=>i.slice(-10)).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort().at(-1)||'';
+export const lastOf=w=>live('mtot').filter(x=>x.who===w).map(x=>[endOf(x)||x.at||'',x]).sort((a,b)=>b[0].localeCompare(a[0])||(b[1].at||'').localeCompare(a[1].at||''))[0]?.[1];
 const inS=(o,ids,r)=>(r.date||'')>=(o.from||'')&&ids.has((r.oid||'').split(':').slice(2,-1).join(':'));
 function supBox(w){const L=live('mat').filter(r=>r.who===w),o=lastOf(w),T=r=>(SG[r.ty]||1)*(r.amount?.n||0);
   if(!o?.open)return {bal:L.reduce((a,r)=>a+T(r),0),o:null,X:[]};
@@ -57,8 +59,8 @@ changes.mtPdf=async inp=>{const f=inp.files[0];inp.value='';if(!f)return;const n
   let P;try{toast(t('mtReading'));P=matParse(await pdfLines(f))}catch(e){console.warn('mt:',e?.message);return toast(t('mtBadFile'))}
   if(!P.rows.length)return toast(t('mtNone'));
   const inv=P.rows.filter(x=>x.ty==='inv').length;if(!await ask(t('mtAsk',{i:inv,n:P.rows.reduce((a,x)=>a+x.items.length,0),o:P.rows.length-inv}),t('mtYes'),t('mtNo')))return;
-  const w=await supId(name),ex=new Map(data.list('mat').filter(r=>r.oid).map(r=>[r.oid,r])),byN=new Map(live('mat').filter(r=>r.who===w&&String(r.oid||'').startsWith('home:mi:')).map(r=>[r.oid.split(':').slice(2,-1).join(':'),r])),L=[];let a=0,u=0;
-  for(const x of P.rows){const oid='home:mi:'+x.id+':'+name,o=ex.get(oid)||byN.get(x.id),f={ty:x.ty,who:w,date:x.date,inv:x.no,amount:m(x.amt),items:x.items.map(i=>`${i.n} — ${i.q} × ${i.p} = ${i.t}`).join('\n'),memo:x.note||'',oid};
-    if(o){u++;if(!f.items||f.items.length<(o.items||'').length&&!ITM.test(f.items.split('\n')[0]))delete f.items;/* كشف مختصر ما بيمسح أصناف كشف تفصيلي */L.push(['mat',o.id,{...f,oid:o.oid,_del:false}])}else{a++;L.push(['mat',newId(),f])}}
-  if(P.tot)L.push(['mtot',newId(),{who:w,at:today(),from:P.tot.from||'',open:P.tot.open!=null?m(P.tot.open):null,dr:m(P.tot.dr||0),cr:m(P.tot.cr||0),bal:m(P.tot.bal||0),ids:P.rows.map(x=>x.id).join('\n')}]);
-  await data.saveAll(L);toast(t('mtDone',{a,u}));data.redraw()};
+  const w=await supId(name),ex=new Map(data.list('mat').filter(r=>r.oid).map(r=>[r.oid,r])),byN=new Map(live('mat').filter(r=>r.who===w&&String(r.oid||'').startsWith('home:mi:')).map(r=>[r.oid.split(':').slice(2,-1).join(':'),r])),byK=new Map(live('mat').filter(r=>r.who===w&&r.inv&&r.amount).map(r=>[r.ty+'|'+r.inv+'|'+r.amount.n,r])),ID=[],L=[];let a=0,u=0;
+  for(const x of P.rows){const oid='home:mi:'+x.id+':'+name,o=ex.get(oid)||byN.get(x.id)||(x.no&&byK.get(x.ty+'|'+x.no+'|'+m(x.amt).n)),f={ty:x.ty,who:w,date:x.date,inv:x.no,amount:m(x.amt),items:x.items.map(i=>`${i.n} — ${i.q} × ${i.p} = ${i.t}`).join('\n'),memo:x.note||'',oid};
+    ID.push(o?.oid?String(o.oid).split(':').slice(2,-1).join(':'):x.id);if(o){u++;if(!f.items||f.items.length<(o.items||'').length&&!ITM.test(f.items.split('\n')[0]))delete f.items;/* كشف مختصر ما بيمسح أصناف كشف تفصيلي */L.push(['mat',o.id,{...f,oid:o.oid||oid,_del:false}])}else{a++;L.push(['mat',newId(),f])}}
+  if(P.tot)L.push(['mtot',newId(),{who:w,at:today(),from:P.tot.from||'',open:P.tot.open!=null?m(P.tot.open):null,dr:m(P.tot.dr||0),cr:m(P.tot.cr||0),bal:m(P.tot.bal||0),ids:ID.join('\n')}]);
+  const was=lastOf(w);await data.saveAll(L);toast(t('mtDone',{a,u})+(P.tot&&was&&lastOf(w)?.id===was.id?' · '+t('mtOld'):''));data.redraw()};
