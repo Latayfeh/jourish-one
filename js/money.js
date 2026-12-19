@@ -3,7 +3,7 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,showField,dateText,decimals} from './fields.js';
 import {t,pick} from './i18n.js';
-import {esc,actions} from './ui.js';
+import {esc,norm,actions} from './ui.js';
 import {convert} from './fx.js';
 import {OLD} from './templates.js';
 const A=id=>data.get('acct',id),iso=s=>'⁨'+s+'⁩';
@@ -117,3 +117,12 @@ KINDS.person.top=r=>{const B=personBal(r.id),L=data.list('tx').filter(x=>x.perso
 KINDS.acct.noTags=true;KINDS.acct.only=a=>!TS.cc||(a.country||'')===TS.cc&&(!TS.ty||tyOf(a)===TS.ty);
 
 KINDS.tx.cols=['date','type','from','to','item','person'];KINDS.acct.cols=['country','type','bank','coin','holder'];
+
+/* الحوالات: بنوك كل دولة من حساباتك، والعملة بتيجي من الدولة أو من حسابات البنك */
+export function banksIn(cc){const M=new Map();for(const a of data.list('acct')){if(a._del||a._arc||!['bank','card',undefined,''].includes(a.type))continue;if(cc&&a.country!==cc)continue;const v=String(a.bank||a.name||'').trim();if(!v)continue;const k=(a.country||'')+'|'+norm(v),o=M.get(k)||M.set(k,{v,cc:a.country||'',coins:new Set(),n:0}).get(k);o.n++;if(a.coin)o.coins.add(a.coin)}
+  return [...M.values()].sort((a,b)=>a.cc.localeCompare(b.cc)||b.n-a.n||a.v.localeCompare(b.v))}
+KINDS.remit.onSet=(f,v,raw)=>{const to=/^to(Cc|Bank)$/.test(f);if(!to&&!/^from(Cc|Bank)$/.test(f)||!v)return null;
+  const [C,B,m]=to?['toCc','toBank','got']:['fromCc','fromBank','sent'],P={};let coin='';
+  if(f===C){coin=HOME[v];if(raw[B]){const L=banksIn().filter(b=>norm(b.v)===norm(raw[B]));if(L.length&&!L.some(b=>b.cc===v))P[B]=''}}
+  else{const L=banksIn(raw[C]).filter(b=>norm(b.v)===norm(v));if(L.length!==1)return null;if(!raw[C]&&L[0].cc)P[C]=L[0].cc;coin=L[0].coins.size===1?[...L[0].coins][0]:HOME[L[0].cc]}
+  if(coin)for(const x of to?[m]:[m,'fee'])if(!raw[x]?.a&&raw[x]?.c!==coin)P[x]={...raw[x],c:coin};return P};

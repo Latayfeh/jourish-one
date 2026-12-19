@@ -36,7 +36,7 @@ import {sync as syncHide,eyeBtn} from './hide.js';
 import './myland.js';
 import {addCode,mayClose} from './lists.js';
 import {reset as closeImport} from './import.js';
-import {startForm,hopping,mounted,check,close as closeForm,dirty,flush} from './form.js';
+import {forget,startForm,hopping,mounted,check,close as closeForm,dirty,flush} from './form.js';
 const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
 const link=(href,cls,on,icon,name)=>`<a href="${href}" class="${cls}" ${on?'aria-current="page"':''}><i>${icon}</i><span>${esc(name)}</span></a>`;
 const QUICK=['daily','accounts','people'];
@@ -61,7 +61,7 @@ function render(moved){
   for(const [i,v] of keep){const e=document.getElementById(i);if(e)e.value=v}
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
   syncHide();if(isOpen())paint();
-  if(forming)mounted();
+  if(forming)mounted();else if(isOpen())forget();
   dress($('#main'));paintThumbs();fold();
   if(moved){scrollTo(0,moved===true?0:moved);if(!forming||!document.activeElement?.closest('#rec'))$('#main').focus({preventScroll:true})}
   else if(fid){const e=document.getElementById(fid);e?.focus();try{e?.setSelectionRange(...sel)}catch{}}

@@ -246,9 +246,9 @@ export const KINDS={
     {icon:'📨',n:['الحوالة','Remittance'],f:{
       date:{t:'date',n:['التاريخ','Date'],req:1,def:()=>today()},
       fromCc:{t:'country',n:['من دولة','From country']},
-      fromBank:{t:'text',n:['البنك المرسل','Sending bank'],ar:1},
+      fromBank:{t:'text',opts:'bank',cc:'fromCc',n:['البنك المرسل','Sending bank'],ar:1},
       toCc:{t:'country',n:['إلى دولة','To country']},
-      toBank:{t:'text',n:['البنك المستلم','Receiving bank'],ar:1},
+      toBank:{t:'text',opts:'bank',cc:'toCc',n:['البنك المستلم','Receiving bank'],ar:1},
       toWho:{t:'text',n:['المستلم أو الحساب','Recipient or account'],ar:1},
       sent:{t:'money',n:['المبلغ المرسل','Amount sent'],req:1},
       rate:{t:'number',n:['السعر (شيقل لكل وحدة)','Rate (ILS per unit)']},

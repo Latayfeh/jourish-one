@@ -17,6 +17,10 @@ let S=null,timer,queue=Promise.resolve();
 /* ret: شاشة بتستنى شخص جديد · pre: قيم أولية · give: الشخص اللي انضاف */
 const ret=new Map(),pre=new Map(),give=new Map();
 let hop=false;
+/* فتحنا ملف شخص أو عقار من زر جنب الحقل: بعد الحفظ أو الرجوع منرجع لنفس الشاشة */
+const from=new Map();
+/* قيم الشاشة المفتوحة (لقوائم الاقتراح) */
+export const peek=()=>S?.raw||{};
 /* نموذج جديد معبّى مسبقاً، وبعد الحفظ أو الرجوع بيرجع لـ back */
 export function prefill(kind,f,country,back){const tok='n:'+newId();ret.set(tok,{hash:back,key:'',f:''});cc.want(kind,country);pre.set(tok,f);location.hash=KINDS[kind].home+'/new/'+tok}
 /* انتقال لإضافة شخص مش خروج من الشاشة */
@@ -43,7 +47,8 @@ function open(kind,id,copy,tok=''){
   if(copy)later();
   return true;
 }
-export function close(){flush();S=null}
+export function close(){flush();S=null;from.clear()}
+export const forget=()=>from.clear();
 /* ---- المسودة ---- */
 function later(){clearTimeout(timer);timer=setTimeout(flush,300);mark()}
 export function flush(){
@@ -55,13 +60,14 @@ export function flush(){
 }
 function mark(){const e=$('#fstate');if(!e)return;const k=dirty()?'stDraft':S.id?'stEdit':'stNew';e.textContent=t(k);e.className='badge '+k}
 /* ---- الرسم ---- */
-const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}</span>`;
+const OPENS=['person','acct','rec'],ofK=f=>S.F[f].of||S.F[f].t,linked=f=>{const r=S.raw[f]&&data.get(ofK(f),S.raw[f]);return !!r&&!r._del};
+const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}${OPENS.includes(x.t)?`<button type="button" class="opb" data-act="fOpen" data-v="${f}" ${linked(f)?'':'hidden'}>✏️ ${t(x.t==='person'?'fOpenP':'fOpenR')}</button>`:''}</span>`;
 const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide?'wide2':''}" data-f="${f}" ${visible(f)?'':'hidden'}>${cc.barTo(S,f)}${label(f,x)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
 export function formPage(kind,id,copy,tok){
   const K=KINDS[kind];if(!open(kind,id,copy,tok))return null;S.up=false;
   const secs=K.sections,title=S.id?t('editX',{x:pick(K.one)}):t('newX',{x:pick(K.one)});
   return {title,form:true,key:'',html:`<div class="fhead"><button class="ib" data-act="fBack" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></button><span class="ic">${K.icon}</span><h1>${esc(title)}</h1><span id="fstate"></span></div>
-   ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:kind==='marriage'?`${S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<details class="info"><summary>❓ ${t('marHelpT')}</summary><ol>${t('marHelp').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
+   ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:from.has(kind+'/'+S.id)?`<p class="info">↩ ${t('backEdit')}</p>`:kind==='marriage'?`${S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<details class="info"><summary>❓ ${t('marHelpT')}</summary><ol>${t('marHelp').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
    ${secs.length>1?`<div class="fsecs" role="group" aria-label="${esc(t('sections'))}">${secs.map((s,i)=>`<button data-act="fSec" data-v="${i}">${s.icon} ${esc(pick(s.n))}<span class="reddot" data-sd="${i}" hidden></span></button>`).join('')}</div>`:''}
    <form id="rec" novalidate>${secs.map((s,i)=>`<section class="panel fsec" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}</h2>${i?'':cc.bar(S)}<div class="fgrid">${Object.keys(s.f).map(one).join('')}</div></section>`).join('')}</form>
    <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button><button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>${S.home||ret.has(tok)?`<button class="btn" data-act="fBack">${t(ret.has(tok)?'cancel':'laterBtn')}</button>`:''}`}</div>`};
@@ -94,7 +100,7 @@ async function nest(f,name,d){
 }
 /* أقسام كل حقولها مخفية بتختفي كمان */
 function show(){KINDS[S.kind].sections.forEach((s,i)=>{const off=!Object.keys(s.f).some(visible),a=$('#sec'+i),b=$(`.fsecs [data-v="${i}"]`);if(a)a.hidden=off;if(b)b.hidden=off})}
-function set(f,v){S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c');if(c)c.value=P[x].c}cc.touched(S,f);if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);if(f==='fa'&&S.F.name)dup('name');later()}
+function set(f,v){S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c'),i=$('#'+fid(x));if(c)c.value=P[x].c;else if(i?.matches('input')){delete S.loose[x];i.value=labelOf(S.F[x],P[x])||''}}cc.touched(S,f);if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);const ob=$(`[data-act=fOpen][data-v="${f}"]`);if(ob)ob.hidden=!linked(f);if(f==='fa'&&S.F.name)dup('name');later()}
 /* ---- الحفظ ---- */
 async function save(again){
   if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));const s=S,vals={};let first=null;
@@ -118,13 +124,19 @@ async function save(again){
   if(again)cc.keep(s);if(S===s)S=null;
   const R=ret.get(s.tok),name=titleOf(s.kind,data.get(s.kind,id));pre.delete(s.tok);
   if(R){ret.delete(s.tok);give.set(R.key,{f:R.f,v:id});hop=true;toast(t('savedX',{x:name}));return go(R.hash)}
+  const bk=s.id&&from.get(s.kind+'/'+s.id);from.delete(s.kind+'/'+s.id);
+  /* الشخص انحفظ خلص. إضافة الزوجة سؤال، مش إجبار */
+  if(A.go&&!s.tok&&!again){if(await ask(t(A.ask),t('marYes'),t('marNo'))){hop=true;return go(A.go)}}
+  if(bk){hop=true;toast(t('savedX',{x:name}));return go(bk)}
   toast(t('savedX',{x:name})+(A.say?' · '+t(A.say):''),!again&&!s.id&&!s.tok?{label:t('addAnother'),fn:()=>go(home+'/new')}:null);
-  if(again){if(location.hash.startsWith(home+'/new'))data.redraw(true);else go(home+'/new')}else go(A.go&&!s.tok?A.go:s.home?KINDS.person.home+'/'+s.home:home+'/'+id);
+  if(again){if(location.hash.startsWith(home+'/new'))data.redraw(true);else go(home+'/new')}else go(s.home?KINDS.person.home+'/'+s.home:home+'/'+id);
 }
 actions.fSave=()=>save(false);
 actions.fSaveNew=()=>save(true);
 actions.fDropTo=h=>{if(!S)return go(h);hop=true;return drop(S).then(()=>go(h))};
-actions.fBack=()=>{const k=S.tok,R=ret.get(k);if(R){hop=true;return drop(S).then(()=>{ret.delete(k);pre.delete(k);go(R.hash)})}go(S.home?KINDS.person.home+'/'+S.home:KINDS[S.kind].home+(S.id?'/'+S.id:''))};
+/* ✏️ جنب الحقل: ملف المختار بيفتح للتعديل */
+actions.fOpen=async f=>{const s=S;if(!s||!linked(f))return;const k=ofK(f),id=s.raw[f];if(s.adding)return toast(t('filesBusy'));later();await flush();if(S!==s)return;from.set(k+'/'+id,location.hash);hop=true;go(KINDS[k].home+'/'+id+'/edit')};
+actions.fBack=()=>{const k=S.tok,R=ret.get(k),fk=S.kind+'/'+S.id,bk=S.id&&from.get(fk);if(bk){from.delete(fk);hop=true;return go(bk)}if(R){hop=true;return drop(S).then(()=>{ret.delete(k);pre.delete(k);go(R.hash)})}go(S.home?KINDS.person.home+'/'+S.home:KINDS[S.kind].home+(S.id?'/'+S.id:''))};
 actions.fSec=i=>$('#sec'+i).scrollIntoView({block:'start',behavior:'smooth'});
 async function drop(s){s.done=true;await queue;await data.putDraft(s.key,null,s.enc);if(S===s)S=null}
 actions.fDrop=async()=>{const s=S;if(dirty()&&!await ask(t('dropAsk'),t('dropYes'),t('keepEdit')))return;await drop(s);s.id?go(KINDS[s.kind].home+'/'+s.id):data.redraw(true)};

@@ -4,12 +4,15 @@ import * as data from './data.js';
 import {today} from './kinds.js';
 import {t} from './i18n.js';
 import {esc,toast,actions,forms,$} from './ui.js';
+import {histRate} from './fxhist.js';
 import {decimals,west,moneyText} from './fields.js';
 const URL_='https://open.er-api.com/v6/latest/USD';
 const days=()=>data.list('fx').filter(r=>r.r).sort((a,b)=>b.date.localeCompare(a.date));
-/* سعر العملة (كم منها = 1 دولار) بتاريخ معيّن: آخر سعر قبله أو فيه، وإذا ما في، أقرب سعر بعده */
+/* سعر العملة (كم منها = 1 دولار) بتاريخ معيّن: سعر محفوظ عندنا لحد شهر قبله، وإلا معدل شهره من الأسعار التاريخية،
+   وإلا آخر سعر قبله، وإلا أقرب سعر بعده */
+const gap=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5;
 export function rate(c,d=today()){
-  if(c==='USD')return 1;const L=days();for(const r of L)if(r.date<=d&&+r.r[c])return +r.r[c];
+  if(c==='USD')return 1;d=d||today();const L=days(),b=L.find(r=>r.date<=d&&+r.r[c]);if(b&&gap(b.date,d)<=31)return +b.r[c];const h=histRate(c,d);if(h)return h;if(b)return +b.r[c];
   for(const r of [...L].reverse())if(+r.r[c])return +r.r[c];return 0;
 }
 /* تحويل مبلغ بأصغر وحدة من عملة لعملة */

@@ -54,7 +54,7 @@ export async function after(kind,id,vals,isNew){
   if(kind!=='person')return {};
   const r=P(id);let say='';
   if(isDead(r)&&(vals.roles||vals.dod))for(const m of marriages(id).filter(m=>m.st==='cur')){await data.save('marriage',m.id,{st:'dead',...(r.dod?{end:r.dod}:{})});await status(m.h===id?m.w:m.h);say='marEnded'}
-  return {say,go:vals.mar==='m'&&r.g&&!marriages(id).length?marryLink(r):''};
+  return {say,go:vals.mar==='m'&&r.g&&!marriages(id).length?marryLink(r):'',ask:r.g==='f'?'marAskF':'marAskM'};
 }
 KINDS.marriage.top=r=>`<div class="prss duob">${[r.h,r.w].map(P).filter(Boolean).map(x=>person(x,t(x.id===r.h?'hus':'wif'))).join('')}</div>`;
 const marryLink=r=>`#/people/marriages/new/${r.g==='f'?'w':'h'}:${r.id}`;
