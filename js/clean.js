@@ -26,7 +26,8 @@ export async function merge(keep,gone){
   const fill={};for(const f in fieldsOf('person'))if((A[f]===undefined||A[f]===''||(Array.isArray(A[f])&&!A[f].length))&&B[f]!==undefined&&B[f]!=='')fill[f]=B[f];
   if(B.memo&&A.memo&&B.memo!==A.memo)fill.memo=A.memo+'\n'+B.memo;if(B.roles?.length)fill.roles=[...new Set([...(A.roles||[]),...B.roles])];
   if(B.oid){if(!A.oid)fill.oid=B.oid;fill.oids=[...new Set([...(A.oids||[]),...(B.oids||[]),B.oid])]}
-  W.push(...srcTo('p',keep,gone));W.push(['person',keep,fill],['person',gone,{_del:true,mergedInto:keep}]);await data.saveAll(W);
+  W.push(...srcTo('p',keep,gone));W.push(['person',keep,fill],['person',gone,{_del:true,mergedInto:keep}]);
+  const un=W.map(([k,id,p])=>{const x=data.get(k,id);return [k,id,Object.fromEntries(Object.keys(p).map(f=>[f,x[f]??(f[0]==='_'?false:Array.isArray(p[f])?[]:'')]))]}).reverse();await data.saveAll(W);return un;
 }
 const accts=()=>data.list('acct').filter(r=>!r._del&&!r._arc);
 /* اقتراح ترتيب لكل حساب: النوع، والبنك من أول الاسم، ونوع الحساب */

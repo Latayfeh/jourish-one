@@ -9,7 +9,7 @@ import {pdfLines,matParse,mtCat} from './matpdf.js';
 
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),C='ILS',m=n=>({n:Math.round(n*100),c:C});
 const SG={inv:1,pay:1,ret:-1,rcv:-1};
-const lastOf=w=>live('mtot').filter(x=>x.who===w).sort((a,b)=>(b.at||'').localeCompare(a.at||''))[0];
+export const lastOf=w=>live('mtot').filter(x=>x.who===w).sort((a,b)=>(b.at||'').localeCompare(a.at||''))[0];
 const inS=(o,ids,r)=>(r.date||'')>=(o.from||'')&&ids.has((r.oid||'').split(':').slice(2,-1).join(':'));
 function supBox(w){const L=live('mat').filter(r=>r.who===w),o=lastOf(w),T=r=>(SG[r.ty]||1)*(r.amount?.n||0);
   if(!o?.open)return {bal:L.reduce((a,r)=>a+T(r),0),o:null,X:[]};
@@ -48,13 +48,15 @@ if(KINDS.mat){
 function orphans(){const G=new Map();for(const r of live('mat'))if(!r.who&&String(r.oid||'').startsWith('home:mi:')){const n=String(r.oid).split(':').pop().trim();if(n)(G.get(n)||G.set(n,[]).get(n)).push(r)}return G}
 actions.mtLink=async n=>{const L=orphans().get(n)||[];if(!L.length)return;const w=await supId(n);await data.saveAll(L.map(r=>['mat',r.id,{who:w}]));toast(t('mtLinked',{n:L.length}));data.redraw()};
 actions.mtDelX=async w=>{const B=supBox(w);if(!B.X.length||!await ask(t('mtDelAsk',{n:B.X.length}),t('mtDelX'),t('mtNo')))return;for(const r of B.X)await data.remove('mat',r.id);data.redraw()};
-async function supId(name){const n=name.trim(),p=live('person').find(x=>titleOf('person',x).trim()===n||(x.name||'').trim()===n);if(p)return p.id;const id=newId();await data.save('person',id,{name:n});return id}
+/* اسم قديم اندمج بغيره */
+function alias(n){let r=data.deleted('person').find(x=>x.mergedInto&&(x.name||'').trim()===n);for(let i=0;r&&r._del&&i<9;i++)r=data.get('person',r.mergedInto);return r&&!r._del?r:null}
+async function supId(name){const n=name.trim(),p=live('person').find(x=>titleOf('person',x).trim()===n||(x.name||'').trim()===n)||alias(n);if(p)return p.id;const id=newId();await data.save('person',id,{name:n});return id}
 changes.mtPdf=async inp=>{const f=inp.files[0];inp.value='';if(!f)return;const name=($('#mtsup')?.value||'').trim();if(!name)return toast(t('mtNeedSup'));
   let P;try{toast(t('mtReading'));P=matParse(await pdfLines(f))}catch(e){console.warn('mt:',e?.message);return toast(t('mtBadFile'))}
   if(!P.rows.length)return toast(t('mtNone'));
   const inv=P.rows.filter(x=>x.ty==='inv').length;if(!await ask(t('mtAsk',{i:inv,n:P.rows.reduce((a,x)=>a+x.items.length,0),o:P.rows.length-inv}),t('mtYes'),t('mtNo')))return;
-  const w=await supId(name),ex=new Map(data.list('mat').filter(r=>r.oid).map(r=>[r.oid,r])),L=[];let a=0,u=0;
-  for(const x of P.rows){const oid='home:mi:'+x.id+':'+name,o=ex.get(oid),f={ty:x.ty,who:w,date:x.date,inv:x.no,amount:m(x.amt),items:x.items.map(i=>`${i.n} — ${i.q} × ${i.p} = ${i.t}`).join('\n'),memo:x.note||'',oid};
-    if(o){u++;L.push(['mat',o.id,{...f,_del:false}])}else{a++;L.push(['mat',newId(),f])}}
+  const w=await supId(name),ex=new Map(data.list('mat').filter(r=>r.oid).map(r=>[r.oid,r])),byN=new Map(live('mat').filter(r=>r.who===w&&String(r.oid||'').startsWith('home:mi:')).map(r=>[r.oid.split(':').slice(2,-1).join(':'),r])),L=[];let a=0,u=0;
+  for(const x of P.rows){const oid='home:mi:'+x.id+':'+name,o=ex.get(oid)||byN.get(x.id),f={ty:x.ty,who:w,date:x.date,inv:x.no,amount:m(x.amt),items:x.items.map(i=>`${i.n} — ${i.q} × ${i.p} = ${i.t}`).join('\n'),memo:x.note||'',oid};
+    if(o){u++;L.push(['mat',o.id,{...f,oid:o.oid,_del:false}])}else{a++;L.push(['mat',newId(),f])}}
   if(P.tot)L.push(['mtot',newId(),{who:w,at:today(),from:P.tot.from||'',open:P.tot.open!=null?m(P.tot.open):null,dr:m(P.tot.dr||0),cr:m(P.tot.cr||0),bal:m(P.tot.bal||0),ids:P.rows.map(x=>x.id).join('\n')}]);
   await data.saveAll(L);toast(t('mtDone',{a,u}));data.redraw()};

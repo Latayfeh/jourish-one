@@ -264,6 +264,7 @@ export const KINDS={
       date:{t:'date',n:['التاريخ','Date'],req:1,def:()=>today()},
       owed:{t:'money',n:['إله (فاتورة أو مستحق)','Owed to them (bill)']},
       paid:{t:'money',n:['دفعتله','Paid to them']},
+      ret:{t:'yes',n:['مواد رجعت (مرتجع، مش دفعة)','Returned goods (not a payment)'],when:v=>!!v.paid},
       stage:{t:'rec',of:'stage',n:['المرحلة (اختياري)','Stage (optional)']},
       tx:{t:'rec',of:'tx',n:['الدفعة','The payment']},
       memo:{t:'long',n:['البيان','Description'],ar:1,wide:1}}}]},
@@ -420,7 +421,7 @@ export const KINDS={
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   mat:{g:'main',home:'#/building/materials',icon:'📦',one:['سطر كشف مواد','Materials statement line'],title:'inv',sort:'date',dates:'date',filter:'ty',find:['inv','items','memo'],sections:[
     {icon:'📦',n:['السطر','Line'],f:{
-      ty:{t:'select',n:['شو هو؟','What is it?'],def:()=>'inv',wide:1,o:[['inv',['🧾 فاتورة مواد','🧾 Invoice']],['pay',['💵 دفعة للمورّد','💵 Payment']],['ret',['↩️ مرتجع','↩️ Return']],['rcv',['📥 استلام منه','📥 Received']]]},
+      ty:{t:'select',n:['شو هو؟','What is it?'],def:()=>'inv',wide:1,o:[['inv',['🧾 فاتورة مواد','🧾 Invoice']],['rcv',['💵 دفعة للمورّد (سند قبض)','💵 Payment to supplier']],['ret',['↩️ مرتجع','↩️ Return']],['pay',['📥 رجّعلي مصاري (سند دفع)','📥 Refund from supplier']]]},
       who:{t:'person',n:['المورّد','Supplier'],req:1},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
       inv:{t:'text',n:['رقم الفاتورة أو البيان','Invoice no. or note']},

@@ -71,8 +71,8 @@ const C0='ILS',stOk=s=>!R.stg||s===R.stg;
 function ledger(pid){const E=[],hasMat=live('mat').some(r=>r.who===pid);
   for(const d of live('deal'))if(d.who===pid&&stOk(d.stage)){const v=Math.round(((+d.qA||+d.qE||0)*(+d.pA||+d.pE||0))*100);if(v)E.push({date:'',desc:'🤝 '+(d.name||''),own:v,paid:0,href:KINDS.deal.home+'/'+d.id})}
   if(hasMat&&!R.stg){const M=matLedger(pid);if(M.open)E.push({date:M.open.date,desc:'📦 '+t('rbOpen'),own:M.open.n,paid:0,open:1});
-    for(const r of M.rows){const n=r.amount?.n||0,ty=r.ty;E.push({date:r.date||'',desc:(ty==='inv'?'🧾 ':ty==='ret'?'↩️ ':'💵 ')+(r.inv||'')+(r.memo?' · '+r.memo:''),own:ty==='inv'?n:ty==='ret'?-n:0,paid:ty==='rcv'||ty==='pay'?n:0,href:KINDS.mat.home+'/'+r.id})}}
-  else if(hasMat)for(const r of live('mat'))if(r.who===pid&&stOk(r.stage)){const n=r.amount?.n||0;E.push({date:r.date||'',desc:'🧾 '+(r.inv||''),own:r.ty==='inv'?n:r.ty==='ret'?-n:0,paid:r.ty==='rcv'||r.ty==='pay'?n:0,href:KINDS.mat.home+'/'+r.id})}
+    for(const r of M.rows){const n=r.amount?.n||0,ty=r.ty;E.push({date:r.date||'',desc:(ty==='inv'?'🧾 ':ty==='ret'?'↩️ ':'💵 ')+(r.inv||'')+(r.memo?' · '+r.memo:''),own:ty==='inv'||ty==='pay'?n:ty==='ret'?-n:0,paid:ty==='rcv'?n:0,href:KINDS.mat.home+'/'+r.id})}}
+  else if(hasMat)for(const r of live('mat'))if(r.who===pid&&stOk(r.stage)){const n=r.amount?.n||0;E.push({date:r.date||'',desc:'🧾 '+(r.inv||''),own:r.ty==='inv'||r.ty==='pay'?n:r.ty==='ret'?-n:0,paid:r.ty==='rcv'?n:0,href:KINDS.mat.home+'/'+r.id})}
   for(const x of live('cost'))if(x.who===pid&&x.amount&&stOk(x.stage))E.push({date:x.date||'',desc:'💵 '+(x.item||x.memo||''),own:0,paid:hasMat?0:x.amount.n,book:hasMat?x.amount.n:0,href:KINDS.cost.home+'/'+x.id});
   return E.sort((a,b)=>a.date.localeCompare(b.date))}
 function sumL(E){const pre=E.filter(e=>R.from&&e.date&&e.date<R.from),inn=E.filter(e=>!(R.from&&e.date&&e.date<R.from)&&(!R.to||!e.date||e.date<=R.to)),S=(L,f)=>L.reduce((a,e)=>a+(e[f]||0),0);

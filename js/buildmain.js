@@ -3,6 +3,7 @@ import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,dateText} from './fields.js';
 import {kids} from './build.js';
+import {supBals,fixBox,stNote} from './supbal.js';
 import {prefs} from './prefs.js';
 import {esc,actions} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del&&!r._arc),C='ILS';
@@ -19,7 +20,7 @@ const TABS=()=>[['sum','🏠',T('الملخص','Summary')],['st','🧱',T('ال�
 const state=s=>s.gen?'📂':!s.from?'⏳':s.to?'✅':'🟠';
 function rowsSt(){const S=live('stage'),K=live('cost'),ids=new Set(S.map(s=>s.id));
   return S.filter(s=>!ids.has(s.parent)).map(s=>{const I=new Set(kids(s.id)),n=sum(K.filter(c=>I.has(c.stage)));return {s,n,b:s.budget?.c===C?s.budget.n:0}})}
-function owed(){const M=new Map();for(const x of live('vbill')){const o=M.get(x.who)||{o:0,d:0};if(x.owed?.c===C)o.o+=x.owed.n;if(x.paid?.c===C)o.d+=x.paid.n;M.set(x.who,o)}return [...M].map(([w,o])=>({w,...o,l:o.o-o.d})).sort((p,q)=>q.l-p.l)}
+const owed=supBals;
 const pct=(n,t)=>t?Math.round(n/t*100)+'%':'';
 const bar=(n,t)=>`<svg class="bmb" width="90" height="8" aria-hidden="true"><rect class="t" width="90" height="8" rx="4"/><rect class="${t&&n>t?'o':'v'}" width="${t?Math.min(90,Math.max(2,n/t*90)).toFixed(0):0}" height="8" rx="4"/></svg>`;
 const R={
@@ -31,7 +32,7 @@ const R={
   st(){const W=rowsSt();return sec('🧱 '+T('المراحل','Stages'),tab([[T('المرحلة','Stage')],[T('من','From')],[T('لـ','To')],[T('المقدّر','Budget'),1],[T('المصروف','Spent'),1],[T('الباقي','Left'),1]],W.map(x=>`<tr><td>${state(x.s)} ${a('stage',x.s)}</td><td>${x.s.from?dateText(x.s.from):''}</td><td>${x.s.to?dateText(x.s.to):''}</td>${N(x.b)}${N(x.n)}${x.b?N(x.b-x.n):'<td></td>'}</tr>`),`<tr><th colspan="3">${T('المجموع','Total')}</th>${N(W.reduce((n,x)=>n+x.b,0))}${N(W.reduce((n,x)=>n+x.n,0))}<td></td></tr>`))},
   cost(){const K=live('cost'),Ys=[...new Set(K.map(x=>yr(x.date)).filter(Boolean))].sort().reverse(),cy=Ys.includes(Y)?Y:'',L=K.filter(x=>!cy||yr(x.date)===cy).sort((p,q)=>String(q.date||'').localeCompare(String(p.date||''))),S=L.slice(0,300);
     return `<div class="seg np">${[['',T('الكل','All')],...Ys.map(y=>[y,y])].map(([v,l])=>`<button data-act="bmY" data-v="${v}" aria-pressed="${cy===v}">${l}</button>`).join('')}</div>`+sec(`💸 ${T('المصاريف','Costs')}: <bdi>${esc(mm(sum(L)))}</bdi> (${L.length})`,tab([[T('التاريخ','Date')],[T('المرحلة','Stage')],[T('البند','Item')],[T('لمين','Paid to')],[T('المبلغ','Amount'),1]],S.map(x=>{const s=data.get('stage',x.stage);return `<tr><td><a href="${KINDS.cost.home}/${esc(x.id)}">${x.date?dateText(x.date):'—'}</a></td><td>${s?esc(titleOf('stage',s)):'—'}</td><td>${esc(x.item||x.memo||'')}</td><td>${x.who?who(x.who):''}</td>${N(x.amount?.n||0,x.amount?.c)}</tr>`}))+(L.length>S.length?`<p class="mut">${T(`بيطلع آخر ${S.length} سطر، والمجموع لكلهم.`,`Showing the latest ${S.length}; the total covers all.`)} <a href="${KINDS.cost.home}">${T('كل القائمة','Full list')}</a></p>`:''))},
-  who(){const O=owed();return sec('👷 '+T('كشف المعلمين والموردين','Contractor balances'),tab([[T('الاسم','Name')],[T('إله','Owed'),1],[T('دفعتله','Paid'),1],[T('الباقي','Balance'),1]],O.map(x=>`<tr><td>${who(x.w)}</td>${N(x.o)}${N(x.d)}${N(x.l)}</tr>`),`<tr><th>${T('المجموع','Total')}</th>${N(O.reduce((n,x)=>n+x.o,0))}${N(O.reduce((n,x)=>n+x.d,0))}${N(O.reduce((n,x)=>n+x.l,0))}</tr>`))},
+  who(){const O=owed();return fixBox()+sec('👷 '+T('كشف المعلمين والموردين','Contractor balances'),tab([[T('الاسم','Name')],[T('إله','Owed'),1],[T('دفعتله','Paid'),1],[T('الباقي','Balance'),1]],O.map(x=>`<tr><td>${who(x.w)}${x.st?'<br>'+stNote(x.st):''}</td>${N(x.o)}${N(x.d)}${N(x.l)}</tr>`),`<tr><th>${T('المجموع','Total')}</th>${N(O.reduce((n,x)=>n+x.o,0))}${N(O.reduce((n,x)=>n+x.d,0))}${N(O.reduce((n,x)=>n+x.l,0))}</tr>`))},
   deal(){const D=live('deal'),e=x=>(+x.qE||0)*(+x.pE||0)*100,c=x=>(+x.qA||0)*(+x.pA||0)*100;return sec('🤝 '+T('الاتفاقيات: المتفق عليه والفعلي','Agreements: agreed vs actual'),tab([[T('الشغل','Work')],[T('مع مين','With')],[T('المرحلة','Stage')],[T('المتفق عليه','Agreed'),1],[T('الفعلي','Actual'),1]],D.map(x=>{const s=data.get('stage',x.stage);return `<tr><td>${a('deal',x)}</td><td>${who(x.who)}</td><td>${s?esc(titleOf('stage',s)):''}</td>${N(e(x))}${N(c(x))}</tr>`}),`<tr><th colspan="3">${T('المجموع','Total')}</th>${N(D.reduce((n,x)=>n+e(x),0))}${N(D.reduce((n,x)=>n+c(x),0))}</tr>`))},
   mat(){const M=new Map();for(const x of live('mat')){const o=M.get(x.who)||{inv:0,pay:0,ret:0,rcv:0,n:0};if(x.amount?.c===C)o[x.ty||'inv']+=x.amount.n;o.n++;M.set(x.who,o)}
     return sec('📦 '+T('المواد حسب المورّد','Materials by supplier'),tab([[T('المورّد','Supplier')],[T('أسطر','Lines'),1],[T('فواتير','Invoices'),1],[T('دفعات','Payments'),1],[T('مرتجع','Returns'),1]],[...M].map(([w,o])=>`<tr><td>${who(w)}</td><td class="num">${o.n}</td>${N(o.inv)}${N(o.pay)}${N(o.ret)}</tr>`)))},

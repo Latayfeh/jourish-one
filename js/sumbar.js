@@ -5,6 +5,7 @@ import * as data from './data.js';
 import {decimals,titleOf,showField,isEmpty} from './fields.js';
 import {balances,totals,flag,here,SAVING} from './money.js';
 import {costsOf,kids} from './build.js';
+import {supBals} from './supbal.js';
 import {dueAll} from './daily.js';
 import {columns,groupsOf,sums} from './repwin.js';
 import {prefs} from './prefs.js';
@@ -60,8 +61,8 @@ export const SUM={
       bars:top(M,6).map(([s,n])=>({l:s?titleOf('stage',data.get('stage',s)):'—',h:s&&KINDS.stage.home+'/'+s,n,c,x:Math.round(n/T*100)+'%'}))};
   },
   vbill(R){
-    const L=R.flatMap(x=>[x.owed?.n&&{w:x.who,c:x.owed.c,o:x.owed.n,d:0},x.paid?.n&&{w:x.who,c:x.paid.c,o:0,d:x.paid.n}]).filter(Boolean),C=coins(L.map(x=>x.c));if(!C.length)return null;
-    const c=pickC('vbill',C),M=new Map();let o=0,d=0;for(const x of L)if(x.c===c){o+=x.o;d+=x.d;add(M,x.w,x.o-x.d)}
+    const L=R.flatMap(x=>[x.owed?.n&&{w:x.who,c:x.owed.c,o:x.owed.n,d:0},x.paid?.n&&{w:x.who,c:x.paid.c,o:x.ret?-x.paid.n:0,d:x.ret?0:x.paid.n}]).filter(Boolean),C=coins(L.map(x=>x.c));if(!C.length)return null;
+    const c=pickC('vbill',C),M=new Map();let o=0,d=0;if(c==='ILS'&&R.length===data.list('vbill').filter(x=>!x._arc).length)for(const x of supBals()){o+=x.o;d+=x.d;add(M,x.w,x.l)}else for(const x of L)if(x.c===c){o+=x.o;d+=x.d;add(M,x.w,x.o-x.d)}
     return {C,c,figs:[[t('vbOwed'),o,c],[t('vbPaid'),d,c],[t('vbLeft'),o-d,c]],title:t('smLeft5'),bars:top(M,5).map(([p,n])=>({...person(p),n,c})),sign:1,swap:1};
   },
   deal(R){
