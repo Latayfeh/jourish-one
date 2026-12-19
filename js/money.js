@@ -31,13 +31,15 @@ export function personBal(pid){
 }
 /* الشهر المقفول (روتين الشهر) */
 export const isShut=d=>{const r=data.list('lgcy').find(r=>r.name==='o:mLock');if(!r||!d)return false;const m=/\d{4}-\d\d/.exec(r.json||'');return !!m&&d.slice(0,7)<=m[0]};
-/* الحركة بشهر مقفول؟ بتاريخها المحفوظ، أو بالتاريخ اللي رح يصير */
-export const txShut=(id,f)=>isShut((data.get('tx',id)||data.deleted('tx').find(r=>r.id===id))?.date)||isShut(f?.date);
+/* القفل على كل سجل فيه مصاري بتاريخ: الحركات، البناء، المحل، الخزنة */
+export const SHUTS=new Set(['tx','cost','vbill','landp','shop','smove']);
+/* السجل بشهر مقفول؟ بتاريخه المحفوظ، أو بالتاريخ اللي رح يصير */
+export const recShut=(k,id,f)=>SHUTS.has(k)&&(isShut((data.get(k,id)||data.deleted(k).find(r=>r.id===id))?.date)||isShut(f?.date));
 /* أخطاء ما بيمسكها نوع الحقل. id = الحركة اللي عم تتعدّل */
 export function checkTx(kind,v,id){
   const e={};
   if(kind==='acct'&&v.open&&v.coin&&v.open.c!==v.coin)e.open='coinMismatch';
-  if(kind==='tx'&&(isShut(v.date)||id&&txShut(id)))e.date='mLocked';
+  if(recShut(kind,id,v))e.date='mLocked';
   if(kind!=='tx'||!v.amount)return e;
   const fit=(f,m)=>{const a=v[f]&&A(v[f]);if(a&&m&&m.c!==a.coin)e[f]='coinMismatch'};
   if(v.amount.n<=0)e.amount='mustPositive';

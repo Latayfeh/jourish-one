@@ -4,7 +4,7 @@
 import {KINDS,fieldsOf} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText,moneyText} from './fields.js';
-import {isShut} from './money.js';
+import {recShut} from './money.js';
 import {prefs} from './prefs.js';
 import {pick,t} from './i18n.js';
 import {esc,norm,actions,toast,ask} from './ui.js';
@@ -46,7 +46,7 @@ export function dupsBody(){
 /* اللي بيأشّر على المكرر بيصير يأشّر على اللي بيضل، والفاضي والمرفقات بينتقلوا */
 async function clean(L){
   const W=[],UN=[],put=(k,id,p)=>{const x=data.get(k,id);W.push([k,id,p]);UN.unshift([k,id,Object.fromEntries(Object.keys(p).map(f=>[f,x[f]??(f[0]==='_'?false:Array.isArray(p[f])?[]:'')]))])};
-  const ok=L.filter(d=>!(d.k==='tx'&&isShut(d.gone.date))),shut=L.length-ok.length,to=new Map(ok.map(d=>[d.k+'/'+d.gone.id,d.keep.id]));
+  const ok=L.filter(d=>!recShut(d.k,d.gone.id)),shut=L.length-ok.length,to=new Map(ok.map(d=>[d.k+'/'+d.gone.id,d.keep.id]));
   for(const k in KINDS){if(!KINDS[k].sections)continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='rec');if(F.length)for(const r of data.list(k)){const p={};for(const [f,d] of F){const n=r[f]&&to.get(d.of+'/'+r[f]);if(n)p[f]=n}if(Object.keys(p).length)put(k,r.id,p)}}
   const K=new Map();for(const d of ok){const q=d.k+'/'+d.keep.id,c=K.get(q)||K.set(q,{k:d.k,r:{...d.keep},p:{}}).get(q);for(const f of [...Object.keys(fieldsOf(d.k)),'oid','pbuy'])if(f!=='files'&&(c.r[f]===undefined||c.r[f]==='')&&d.gone[f]!==undefined&&d.gone[f]!=='')c.r[f]=c.p[f]=d.gone[f];
     if(d.gone.files?.length){const H=c.r.files||[],N=d.gone.files.filter(x=>!H.some(y=>y.i===x.i));if(N.length)c.r.files=c.p.files=[...H,...N]}}

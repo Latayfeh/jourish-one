@@ -5,6 +5,7 @@ import {moneyText,dateText} from './fields.js';
 import {newId} from './crypto.js';
 import {lastShop} from './oldmoney.js';
 import {prefs} from './prefs.js';
+import {recShut} from './money.js';
 import {t} from './i18n.js';
 import {esc,actions,toast,ask} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=()=>data.list('shop').filter(r=>!r._del&&!r._arc);
@@ -42,7 +43,7 @@ export function closeBox(C){
    <div class="tw"><table class="stmt"><thead><tr><th>${t('shDt')}</th><th>${T('شو صار','What')}</th><th>${t('shDesc')}</th><th class="num">${t('shAmt')}</th><th class="num">${T('أثرها','Effect')}</th><th></th></tr></thead><tbody>${L.map((o,i)=>`<tr><td>${esc(o.r.date?dateText(o.r.date):'')}</td><td><b>${W[o.why]}</b>${chg(o)?`<br><small dir="auto">${esc(chg(o))}</small>`:''}</td><td>${esc([o.r.memo,o.r.party].filter(Boolean).join(' · '))}</td><td class="num">${mm(o.r.amount?.n||0)}</td><td class="num">${mm(o.d)}</td><td class="np">${o.fix?`<button class="btn sm" data-act="shFix1" data-v="${i}">↩ ${T('زي القديم','As old')}</button>`:''}</td></tr>`).join('')}</tbody></table></div>
    ${can.length>1?`<p class="np"><button class="btn p" data-act="shFixAll">↩ ${T('رجّعهم كلهم زي القديم','Restore all as old')} (${can.length})</button></p>`:''}</div>`}
 /* كل رجعة معها تراجع */
-async function fix(O){const P=O.flatMap(o=>o.fix||[]);if(!P.length)return;const undo=P.map(([k,id,f])=>{const x=data.get(k,id);return [k,id,x?Object.fromEntries(Object.keys(f).map(q=>[q,x[q]??(q[0]==='_'?false:'')])):{_del:true}]});
+async function fix(O0){const O=O0.filter(o=>!(o.fix||[]).some(([k,id,f])=>recShut(k,id,f)));if(O0.length&&!O.length)return toast(t('mLocked'));const P=O.flatMap(o=>o.fix||[]);if(!P.length)return;const undo=P.map(([k,id,f])=>{const x=data.get(k,id);return [k,id,x?Object.fromEntries(Object.keys(f).map(q=>[q,x[q]??(q[0]==='_'?false:'')])):{_del:true}]});
   if(!await ask(T(`رح ترجع ${O.length} حركة زي ما هي بالقديم. أكمل؟`,`${O.length} moves go back to the old values. Continue?`),T('رجّع','Restore'),t('cancel')))return;
   await data.saveAll(P);toast(T('✓ رجعت زي القديم','✓ Restored'),{label:t('undo'),fn:async()=>{await data.saveAll(undo);data.redraw()}});data.redraw()}
 actions.shFix1=v=>{const o=FX.get(v);if(o)return fix([o])};actions.shFixAll=()=>fix([...FX.values()].filter(o=>o.fix));

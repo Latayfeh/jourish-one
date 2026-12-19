@@ -1,7 +1,7 @@
 /* التعليم على السطور بكل القوائم: تعليم الكل، إزالة التعليم، أرشفة أو حذف المعلّم مرة وحدة.
    المحذوف بيروح على المحذوفات، واللي عليه حركات أو بشهر مقفول بيضل مكانه. */
 import * as data from './data.js';
-import {isShut} from './money.js';
+import {recShut} from './money.js';
 import {titleOf} from './fields.js';
 import {prefs} from './prefs.js';
 import {t} from './i18n.js';
@@ -19,9 +19,9 @@ changes.selAll=i=>{const k=i.dataset.k;if(i.checked)ids[k].forEach(id=>of(k).add
 actions.selNone=k=>{of(k).clear();paint(k)};
 const put=async(k,L,f,back,msg)=>{await data.saveAll(L.map(id=>[k,id,f]));of(k).clear();chime(1);data.redraw();toast(msg,{label:t('undo'),fn:()=>data.saveAll(L.map(id=>[k,id,back])).then(()=>data.redraw())})};
 const run=f=>async k=>{try{await f(k)}catch(e){console.error(e);toast(t('saveFail'))}};
-actions.selDel=run(async k=>{const A=on(k),U=data.uses(),L=A.filter(id=>!U.get(id)&&!(k==='tx'&&isShut(data.get(k,id)?.date))),x=A.length-L.length;if(!A.length)return;
-  if(!L.length)return toast(T('كل المعلّم عليه حركات أو بشهر مقفول، فما بينحذف. جرّب الأرشفة.','Everything selected is in use or in a closed month. Try archiving.'));
+actions.selDel=run(async k=>{const A=on(k),U=data.uses(),L=A.filter(id=>!U.get(id)&&!recShut(k,id)),x=A.length-L.length;if(!A.length)return;
+  if(!L.length)return toast(T('كل المعلّم عليه حركات أو بشهر مقفول، فما بينحذف.','Everything selected is in use or in a closed month.'));
   if(!await ask(T(`حذف ${L.length} سجل؟ بيروحوا على المحذوفات وبتقدر ترجّعهم.`,`Delete ${L.length} records? They go to Deleted and can be restored.`)+(x?' '+T(`${x} بيضلوا لأنه عليهم حركات أو بشهر مقفول.`,`${x} stay because they are in use or in a closed month.`):''),'🗑 '+t('del'),t('cancel')))return;
   await put(k,L,{_del:true},{_del:false},T('انحذف: ','Deleted: ')+L.length)});
-actions.selArc=run(async k=>{const L=on(k).filter(id=>!data.get(k,id)?._arc);if(!L.length)return toast(T('المعلّم كله مؤرشف','All selected are already archived'));
-  if(!await ask(T(`أرشفة ${L.length} سجل؟`,`Archive ${L.length} records?`),'🗄️ '+t('archive'),t('cancel')))return;await put(k,L,{_arc:true},{_arc:false},T('تأرشف: ','Archived: ')+L.length)});
+actions.selArc=run(async k=>{const A=on(k).filter(id=>!data.get(k,id)?._arc),L=A.filter(id=>!recShut(k,id));if(A.length&&!L.length)return toast(t('mLocked'));if(!L.length)return toast(T('المعلّم كله مؤرشف','All selected are already archived'));
+  if(!await ask(T(`أرشفة ${L.length} سجل؟`,`Archive ${L.length} records?`)+(A.length>L.length?' '+T(`${A.length-L.length} بشهر مقفول وبيضلوا مكانهم.`,`${A.length-L.length} in a closed month stay.`):''),'🗄️ '+t('archive'),t('cancel')))return;await put(k,L,{_arc:true},{_arc:false},T('تأرشف: ','Archived: ')+L.length)});
