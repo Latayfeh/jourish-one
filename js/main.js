@@ -53,7 +53,7 @@ function chrome(group,isHome){
 }
 let shown,live,forming=false,errNow=null;const pos={};
 function render(moved){
-  applyPrefs();const P=path(),p=page(P),a=document.activeElement,key=a?.dataset?.act&&[a.dataset.act,a.dataset.v];
+  const y0=scrollY;applyPrefs();const P=path(),p=page(P),a=document.activeElement,key=a?.dataset?.act&&[a.dataset.act,a.dataset.v];
   /* تبديل اللغة أو اللون بنص التعبئة ما بيمسح المكتوب */
   const at=P.join('/')+'|'+p.key,keep=p.key&&at===shown&&!moved?[...document.querySelectorAll('#main input[id]')].filter(i=>i.type!=='file'&&i.value!==i.defaultValue).map(i=>[i.id,i.value]):[],opened=keep.length||!moved?[...document.querySelectorAll('#main details[open][id]')].map(d=>d.id):[];shown=at;live=p.live;if(!p.form)closeForm();document.body.classList.toggle('forming',!!p.form);forming=!!p.form;
   const fid=!moved&&a?.id&&a.matches('#main input')?a.id:'',sel=fid&&a.type!=='file'?[a.selectionStart,a.selectionEnd]:null;
@@ -65,7 +65,9 @@ function render(moved){
   dress($('#main'));paintThumbs();fold();
   if(moved){scrollTo(0,moved===true?0:moved);if(!forming||!document.activeElement?.closest('#rec'))$('#main').focus({preventScroll:true})}
   else if(fid){const e=document.getElementById(fid);e?.focus();try{e?.setSelectionRange(...sel)}catch{}}
-  else if(key)[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act===key[0]&&b.dataset.v===key[1]&&!b.disabled)?.focus();
+  else if(key)[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act===key[0]&&b.dataset.v===key[1]&&!b.disabled)?.focus({preventScroll:true});
+  /* نفس الصفحة بتضل مكانها بعد كل كبسة */
+  if(!moved&&!fid&&!forming&&Math.abs(scrollY-y0)>1)scrollTo(0,y0);
 }
 /* طي الأقسام: كل قسم عنوانه بيفتح ويسكّر، وزر افتح/سكّر الكل. الحالة محفوظة لكل صفحة */
 const FK='j1.fold',fs=()=>{try{return JSON.parse(localStorage.getItem(FK))||{}}catch{return {}}};
@@ -101,7 +103,7 @@ changes.lCode=addCode;
 addEventListener('hashchange',e=>{
   leave();const old=new URL(e.oldURL).hash,now=location.hash;pos[old]=scrollY;
   const hop=hopping();if(forming&&dirty()){flush();if(!hop)toast(t('draftKept'))}
-  const y=old.startsWith(now+'/')&&pos[now]||true;view.arrange=false;closeViewer();if($('#dlg').open)$('#dlg').close();render(y)});
+  const y=(old.startsWith(now+'/')||/^#\/(people\/match|settings\/cmp)$/.test(now)&&old.split('/').length>3)&&pos[now]||true;view.arrange=false;closeViewer();if($('#dlg').open)$('#dlg').close();render(y)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();if(isOpen())openSearch()}});
 addEventListener('offline',()=>toast(t('offline')));
 data.listen(()=>{if(!isOpen())return;if(live)render();else{chrome(path()[0],!path().length);syncHide();paint();if(forming)check()}},()=>{if(isOpen()){paint();if(live&&shown!==undefined&&location.hash.startsWith('#/settings/sync')&&errNow!==data.engine()?.err){errNow=data.engine()?.err;render()}}},render);startForm();startViewer();

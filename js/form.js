@@ -49,6 +49,8 @@ function open(kind,id,copy,tok=''){
 }
 export function close(){flush();S=null;from.clear()}
 export const forget=()=>from.clear();
+/* تعديل سجل من صفحة قائمة (المقارنة)، والحفظ أو الإلغاء بيرجّعوا لنفس الصفحة */
+export const editBack=(k,id)=>{from.set(k+'/'+id,location.hash);hop=true;go(KINDS[k].home+'/'+id+'/edit')};
 /* ---- المسودة ---- */
 function later(){clearTimeout(timer);timer=setTimeout(flush,300);mark()}
 export function flush(){
@@ -139,7 +141,7 @@ actions.fOpen=async f=>{const s=S;if(!s||!linked(f))return;const k=ofK(f),id=s.r
 actions.fBack=()=>{const k=S.tok,R=ret.get(k),fk=S.kind+'/'+S.id,bk=S.id&&from.get(fk);if(bk){from.delete(fk);hop=true;return go(bk)}if(R){hop=true;return drop(S).then(()=>{ret.delete(k);pre.delete(k);go(R.hash)})}go(S.home?KINDS.person.home+'/'+S.home:KINDS[S.kind].home+(S.id?'/'+S.id:''))};
 actions.fSec=i=>$('#sec'+i).scrollIntoView({block:'start',behavior:'smooth'});
 async function drop(s){s.done=true;await queue;await data.putDraft(s.key,null,s.enc);if(S===s)S=null}
-actions.fDrop=async()=>{const s=S;if(dirty()&&!await ask(t('dropAsk'),t('dropYes'),t('keepEdit')))return;await drop(s);s.id?go(KINDS[s.kind].home+'/'+s.id):data.redraw(true)};
+actions.fDrop=async()=>{const s=S;if(dirty()&&!await ask(t('dropAsk'),t('dropYes'),t('keepEdit')))return;await drop(s);const bk=s.id&&from.get(s.kind+'/'+s.id);if(bk){from.delete(s.kind+'/'+s.id);hop=true;return go(bk)}s.id?go(KINDS[s.kind].home+'/'+s.id):data.redraw(true)};
 actions.fClear=()=>{
   const was=structuredClone({raw:S.raw,loose:S.loose}),way=S.way;for(const f in S.F)S.raw[f]=JSON.parse(S.orig[f]);S.loose={};S.err={};cc.init(S);later();data.redraw();
   toast(t('cleared'),{label:t('undo'),fn:()=>{if(S?.way!==way)return;Object.assign(S,was);later();data.redraw()}});
