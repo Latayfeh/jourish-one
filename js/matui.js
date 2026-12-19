@@ -12,7 +12,7 @@ const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),C='ILS',m=n=>({n:Math.rou
 const SG={inv:1,pay:1,ret:-1,rcv:-1};
 /* آخر كشف = اللي تاريخ آخر سطر فيه أحدث، مش اللي انستورد آخر: كشف قديم ما بيغيّر الرصيد */
 const endOf=x=>String(x.ids||'').split('\n').map(i=>i.slice(-10)).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort().at(-1)||'';
-export const lastOf=w=>live('mtot').filter(x=>x.who===w).map(x=>[endOf(x)||x.at||'',x]).sort((a,b)=>b[0].localeCompare(a[0])||(b[1].at||'').localeCompare(a[1].at||''))[0]?.[1];
+export const lastOf=w=>live('mtot').filter(x=>x.who===w).map(x=>[endOf(x)||x.at||'',x]).sort((a,b)=>b[0].localeCompare(a[0])||(a[1].from||'9').localeCompare(b[1].from||'9')/* نفس النهاية: الأطول هو المرجع */||(b[1].at||'').localeCompare(a[1].at||''))[0]?.[1];
 const inS=(o,ids,r)=>(r.date||'')>=(o.from||'')&&ids.has((r.oid||'').split(':').slice(2,-1).join(':'));
 function supBox(w){const L=live('mat').filter(r=>r.who===w),o=lastOf(w),T=r=>(SG[r.ty]||1)*(r.amount?.n||0);
   if(!o?.open)return {bal:L.reduce((a,r)=>a+T(r),0),o:null,X:[]};

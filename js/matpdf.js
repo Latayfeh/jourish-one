@@ -7,8 +7,11 @@ const loadPdf=()=>LIB||=new Promise((ok,no)=>{const s=document.createElement('sc
 const FLIP={'(':')',')':'(','[':']',']':'[','<':'>','>':'<'},flip=s=>[...s].reverse().map(c=>FLIP[c]||c).join('');
 export function nameOf(its){
   const G=its.filter(i=>i.s.trim()),C=[];for(const g of G){const c=C.at(-1);if(c&&g.x-(c.x+c.w)<1.5){c.s+=g.s;c.w=g.x+g.w-c.x;c.L.push(g)}else C.push({x:g.x,w:g.w,s:g.s,L:[g]})}
-  if(C.length<5||!C.slice(0,4).every(c=>mtNum(c.s.trim())!==null))return '';
-  let out='',run=[],px=null;const R=C.slice(4).flatMap(c=>c.L).sort((a,b)=>(b.x+b.w)-(a.x+a.w)||b.x-a.x);
+  /* سطر فاتورة أو سند: الملاحظة هي اللي على يسار عمود الرصيد */
+  if(C.some(c=>/\d{4}-\d\d-\d\d/.test(c.s))){const b=C.findIndex(c=>/^-?[\d,]+\.\d\d$/.test(c.s.trim()));return b>0?order(C.slice(0,b)):''}
+  return C.length<5||!C.slice(0,4).every(c=>mtNum(c.s.trim())!==null)?'':order(C.slice(4))}
+function order(C){
+  let out='',run=[],px=null;const R=C.flatMap(c=>c.L).sort((a,b)=>(b.x+b.w)-(a.x+a.w)||b.x-a.x);
   const fl=()=>{if(!run.length)return;let s='',e=null;for(const g of run.reverse()){if(e!==null&&g.x-e>1.2)s+=' ';s+=g.s;e=g.x+g.w}const m=s.match(/^([^0-9A-Za-z]*)(.*?)([^0-9A-Za-z"]*)$/);out+=m[2]?flip(m[3])+m[2]+flip(m[1]):flip(s);run=[]};
   for(const g of R){const ar=mtAr(g.s.normalize('NFKC')),gap=px!==null&&px-(g.x+g.w)>1.2;if(ar){fl();out+=(gap?' ':'')+g.s.normalize('NFKC')}else{if(gap&&!run.length)out+=' ';run.push(g)}px=g.x}
   fl();return out.replace(/\s+/g,' ').trim()}
@@ -34,7 +37,7 @@ const mtName=n=>String(n).replace(/([\u0600-\u06FF]+) (\d[\d.]*)([\u0600-\u06FF]
 export const mtCat=n=>{for(const [c,re] of MT_CAT)if(re.test(n))return c;return 'أخرى'};
 /* بيقرأ سطور الكشف ويطلع: فواتير بأصنافها، مردودات، سندات، والرصيد الأخير */
 export function matParse(lines){const NM=new Map(),J=lines.map(c=>Array.isArray(c)?c.join(' '):String(c||'')).map(c=>c.split('\u0001')[0]),rev=J.some(x=>MT_REV.test(x.normalize('NFKC').replace(/\s+/g,''))),L0=J.map((x,i)=>[mtFix(x,rev),String(lines[i]||'').split('\u0001')[1]]).filter(x=>x[0]),L=L0.map((x,i)=>{if(x[1])NM.set(i,x[1]);return x[0]}),R_=[];let cur=null,tot=null,open=null;
-  for(let i=0;i<L.length;i++){let s=L[i];
+  for(let i=0;i<L.length;i++){let s=L[i];const i0=i;
     if(/NIS/.test(s)&&!/\d{4}-\d\d-\d\d/.test(s)&&L[i+1]&&/\d{4}-\d\d-\d\d/.test(L[i+1]))s=s+' '+L[++i];
     const dm=s.match(/(\d{4}-\d\d-\d\d)/);
     const sn=s.replace(/\s+/g,'');if(!R_.length&&!dm&&open===null&&/المدور|رودملا/.test(sn.normalize('NFKC'))){const n0=s.split(' ').map(mtNum).find(x=>x!==null);if(n0!==null&&n0!==undefined){open=n0;continue}}const ty=/فاتورةمبيعات/.test(sn)?'inv':/مردودات/.test(sn)?'ret':/سندقبض/.test(sn)?'rcv':/سنددفع/.test(sn)?'pay':null;
@@ -42,7 +45,7 @@ export function matParse(lines){const NM=new Map(),J=lines.map(c=>Array.isArray(
       const tk=pre.trim().split(' '),nums=[];let note=[];tk.forEach((t,j)=>{const n=mtNum(t);/* رقم بالملاحظة (مثل «حواله 2456») قبل الأعمدة: لاحقه كلمة مش رقم */if(n!==null&&!nums.length&&tk[j+1]&&mtNum(tk[j+1])===null&&tk[j+1]!=='NIS'){note.push(t);return}if(n===null){if(!nums.length&&t!=='NIS')note.push(t)}else nums.push(n)});
       /* الترتيب: الرصيد، دائن، مدين، [العملة]، المبلغ، السعر */
       const [bal,cr,dr]=nums;const extra=post.replace(/ف\s*ا\s*ت\s*و\s*ر\s*ة\s*م\s*ب\s*ي\s*ع\s*ا\s*ت|م\s*ر\s*د\s*و\s*د\s*ا\s*ت(\s*ا\s*ل\s*م\s*ب\s*ي\s*ع\s*ا\s*ت)?|س\s*ن\s*د\s*(ق\s*ب\s*ض|د\s*ف\s*ع)/,'').replace(/\d{3,}\s*$/,'').trim();
-      cur={id:ty+':'+no+':'+dm[1],ty,no,date:dm[1],amt:ty==='inv'||ty==='pay'?(dr||0):(cr||0),bal:bal||0,note:mtJoin([...note,extra].filter(Boolean).join(' ')),items:[]};R_.push(cur);continue}
+      cur={id:ty+':'+no+':'+dm[1],ty,no,date:dm[1],amt:ty==='inv'||ty==='pay'?(dr||0):(cr||0),bal:bal||0,note:NM.get(i)||NM.get(i0)||mtJoin([...note,extra].filter(Boolean).join(' ')),items:[]};R_.push(cur);continue}
     if(/الاسم|المجموعالخصم/.test(sn)&&!/\d/.test(s))continue;
     const bm=s.match(/^([\d,]+\.\d+)\s+([\d,]+\.\d+)\s+([\d,]+\.\d+)\s+ا\s*ل\s*ر\s*ص\s*ي\s*د$/);if(bm){tot={bal:mtNum(bm[1]),cr:mtNum(bm[2]),dr:mtNum(bm[3])};cur=null;continue}
     if(cur&&(cur.ty==='inv'||cur.ty==='ret')){const tk=s.split(' '),n=[];let k=0;while(k<tk.length&&n.length<4&&mtNum(tk[k])!==null)n.push(mtNum(tk[k++]));
