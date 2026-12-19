@@ -65,7 +65,10 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
   /* العقارات والعقود والسيارات: كل واحد برقمه القديم */
   const FIX=new Set(['shop','sbox','scar','semp','spart','spage','smove','mat','lgcy']),RM=new Map(),ex=k=>new Map(data.list(k).filter(r=>r.oid).map(r=>[r.oid,r]));
   const one=(k,kind,title,make)=>{const E=ex(kind);for(const r of S.rows.filter(r=>r.k===k)){const v=r.v,o=line(r,title(v));o.opts=['new','skip'];
-    const e=E.get(v.oid);if(e&&FIX.has(kind)){RM.set(v.oid,e.id);const rec=make(v,o);if(kind==='sbox'&&e.open&&!rec.open)rec.open=null;
+    const e=E.get(v.oid);
+    /* مقارنة بس (cmp.js): شو كان الاستيراد بيكتب، بلا ما نكتب شي */
+    if(S.cmp){const x=e||data.list(kind).find(r=>r.oids?.includes(v.oid))||null;RM.set(v.oid,x?x.id:o.id);S.cmp.push({kind,v,e:x,o,rec:make(v,o)});continue}
+    if(e&&FIX.has(kind)){RM.set(v.oid,e.id);const rec=make(v,o);if(kind==='sbox'&&e.open&&!rec.open)rec.open=null;
       if(kind==='lgcy'&&e.at&&e.json!==rec.json){RM.set(v.oid,e.id);o.title=title(v);o.opts=['skip','old'];o.auto='skip';o.act=S.ch[o.key]||'skip';say(o,'aLgEd');if(o.act==='old'){o.st='upd';o.rec=rec;put(kind,e.id,rec)}else o.st='skip';continue}const ch=!o.bad&&Object.keys(rec).filter(f=>JSON.stringify(rec[f]??null)!==JSON.stringify(e[f]??null));if(ch&&ch.length){put(kind,e.id,rec);o.st='new';o.title=title(v);o.rec=rec;continue}o.bad=false}
     /* تفاصيل كانت تضيع بالاستيراد القديم: بتكمّل الفاضي بس */
     if(e&&(kind==='prop'||kind==='lease')&&S.ch[o.key]!=='skip'){RM.set(v.oid,e.id);const rec=make(v,{msg:[],notes:[]}),add=Object.fromEntries(Object.entries(rec).filter(([f])=>(kind==='prop'?['buyDate','buyPrice','owner','memo']:['memo']).includes(f)&&(e[f]==null||e[f]==='')));if(Object.keys(add).length){o.title=title(v);o.st='upd';o.act='upd';o.opts=['upd','skip'];put(kind,e.id,add);continue}}

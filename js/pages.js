@@ -14,7 +14,7 @@ import {formPage} from './form.js';
 import {listsBody} from './lists.js';
 import {importBody} from './import.js';
 import {fxPage} from './fx.js';
-import {cleanBody} from './clean.js';
+import {cleanBody} from './clean.js';import {cmpBody} from './cmp.js';
 import {reportsBody} from './repc.js';
 import {hint} from './hints.js';
 import {lockGate,held} from './seclock.js';
@@ -114,6 +114,7 @@ export function page([gid,sid,extra,act,more]){
     if(extra==='ext')return {group:gid,title,html:head(g,title,s.icon)+'<p class="np"><a class="btn sm" href="#/daily/custody">↩ '+esc(title)+'</a></p>'+lgBody('cx')};
     const one=extra&&amanaOne(extra);return {group:gid,title,live:true,html:head(g,title,s.icon)+(one||amanaBody())}}
   if(gid==='daily'&&sid==='transfers'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+transfersBody()}}
+  if(gid==='settings'&&sid==='cmp'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+cmpBody()}}
   if(gid==='people'&&sid==='match'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+matchBody()}}
   if(gid==='people'&&sid==='tree'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+treeBody()}}
   if(gid==='accounts'&&sid==='safe'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+safeBody()}}

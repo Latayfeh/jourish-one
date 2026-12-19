@@ -32,6 +32,7 @@ export const GROUPS=[
   d('import','⬇️','استيراد البيانات','Import data',1,'data','من إكسل أو من المواقع القديمة','From Excel or the old sites'),
   d('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1,'data','رجّع اللي انحذف، وشوف شو تعدّل','Restore deleted items, see changes'),
   d('clean','🧹','تنظيف البيانات','Data clean-up',1,'fix','دمج الأشخاص والحسابات المكررة','Merge duplicate people and accounts'),
+  d('cmp','🔄','مقارنة القديم بالجديد','Compare old & new',1,'fix','شو الفرق بين الشاشات القديمة والقوائم الجديدة','What differs between old screens and new lists'),
   d('fresh','✨','بداية نظيفة','Fresh start',1,'fix','بتفضّي الموقع كله. بس إذا بدك تبلّش من جديد','Empties the whole site. Only to start over'),
   {...s('try','🧪','تجربة شاشة الإدخال','Try the entry screen',1,'test'),hid:1}]}
 ];
