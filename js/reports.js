@@ -79,14 +79,14 @@ function sumL(E){const pre=E.filter(e=>R.from&&e.date&&e.date<R.from),inn=E.filt
   return {start:S(pre,'own')-S(pre,'paid'),inn,own:S(inn,'own'),paid:S(inn,'paid'),book:S(inn,'book')}}
 export const buildPeople=()=>{const ids=new Set([...live('cost'),...live('deal'),...live('mat')].map(r=>r.who).filter(Boolean));return [...ids].map(id=>data.get('person',id)).filter(p=>p&&!p._del).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)))};
 /* أصناف الفاتورة تحت سطرها */
-const det=s=>String(s||'').split('\n').filter(Boolean).map(l=>{const x=l.match(ITM);return `<tr class="det"><td></td><td>${esc(x?x[1]:l)}</td><td class="n" colspan="4">${x?`${esc(x[2])} × ${esc(x[3])} = ${esc(x[4])}`:''}</td></tr>`}).join('');
+const det=(s,w)=>String(s||'').split('\n').filter(Boolean).map(l=>{const x=l.match(ITM);return `<tr class="det"><td></td><td>${esc(x?x[1]:l)}</td><td class="n" colspan="${w}">${x?`${esc(x[2])} × ${esc(x[3])} = ${esc(x[4])}`:''}</td></tr>`}).join('');
 function build(){
-  if(R.sup){const E=ledger(R.sup),T=sumL(E),bal=T.start+T.own-T.paid;let run=T.start;
-    const rows=T.inn.map(e=>{run+=(e.own||0)-(e.paid||0);return `<tr class="${e.open?'tot':''}"><td>${e.date?esc(dateText(e.date)):''}</td><td>${e.href?`<a href="${e.href}">${esc(e.desc)}</a>`:esc(e.desc)}</td>${N(e.own>0?e.own:0,C0)}${N(e.paid||(e.own<0?-e.own:0),C0)}<td class="n">${e.book?esc(m(e.book,C0)):''}</td><td class="n"><b>${esc(m(run,C0))}</b></td></tr>`+(R.det?det(e.items):'')});
-    if(T.start)rows.unshift(`<tr class="tot"><td>${R.from?esc(dateText(R.from)):''}</td><td>${t('rbPrev')}</td><td></td><td></td><td></td><td class="n"><b>${esc(m(T.start,C0))}</b></td></tr>`);
+  if(R.sup){/* مصاريفك للمقارنة: بتطلع بس إذا انطلبت، وما بتدخل بالرصيد */const E=ledger(R.sup).filter(e=>R.bk||!e.book),bk=E.some(e=>e.book),T=sumL(E),bal=T.start+T.own-T.paid;let run=T.start;
+    const rows=T.inn.map(e=>{run+=(e.own||0)-(e.paid||0);return `<tr class="${e.open?'tot':''}"><td>${e.date?esc(dateText(e.date)):''}</td><td>${e.href?`<a href="${e.href}">${esc(e.desc)}</a>`:esc(e.desc)}</td>${N(e.own>0?e.own:0,C0)}${N(e.paid||(e.own<0?-e.own:0),C0)}${bk?`<td class="n">${e.book?esc(m(e.book,C0)):''}</td>`:''}<td class="n"><b>${esc(m(run,C0))}</b></td></tr>`+(R.det?det(e.items,bk?4:3):'')});
+    if(T.start)rows.unshift(`<tr class="tot"><td>${R.from?esc(dateText(R.from)):''}</td><td>${t('rbPrev')}</td><td></td><td></td>${bk?'<td></td>':''}<td class="n"><b>${esc(m(T.start,C0))}</b></td></tr>`);
     return K([...(T.start?[[t('rbPrev'),m(T.start,C0)]]:[]),[T.start||R.to?t('rbOwnP'):t('rbOwn'),m(T.own,C0)],[T.start||R.to?t('rbPaidP'):t('rbPaid'),m(T.paid,C0),'pos'],[bal>=0?t('rbDue'):t('rbOver'),m(Math.abs(bal),C0),bal>0?'neg':'pos']])+
      (T.book?`<p class="mut">${t('rbBookNote',{x:m(T.book,C0)})}</p>`:'')+
-     tbl([t('rpDate'),t('rpMemo'),t('rbOwn'),t('rbPaid'),t('rbBook'),t('rpBal')],rows,`<tr><td colspan="2">${t('rpTot')}</td>${N(T.own,C0)}${N(T.paid,C0)}<td class="n">${T.book?esc(m(T.book,C0)):''}</td><td class="n">${esc(m(bal,C0))}</td></tr>`)}
+     tbl([t('rpDate'),t('rpMemo'),t('rbOwn'),t('rbPaid'),...(bk?[t('rbBook')]:[]),t('rpBal')],rows,`<tr><td colspan="2">${t('rpTot')}</td>${N(T.own,C0)}${N(T.paid,C0)}${bk?`<td class="n">${T.book?esc(m(T.book,C0)):''}</td>`:''}<td class="n">${esc(m(bal,C0))}</td></tr>`)}
   const P=buildPeople().map(p=>{const T=sumL(ledger(p.id));return {p,own:T.start+T.own,paid:T.paid,bal:T.start+T.own-T.paid}}).filter(x=>x.own||x.paid),S=f=>P.reduce((a,x)=>a+x[f],0);
   const S0=live('stage').sort((a,b)=>(a.from||'').localeCompare(b.from||'')),C=live('cost').filter(x=>x.amount&&inRange(x.date||'')&&stOk(x.stage)),G={};
   for(const x of C){const c=x.amount.c,g=G[c]||(G[c]=new Map());g.set(x.stage||'',(g.get(x.stage||'')||0)+x.amount.n)}

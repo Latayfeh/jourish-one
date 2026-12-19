@@ -41,4 +41,4 @@ export function cmpBody(w){
 actions.mcLink=async v=>{const [w,I]=v.split('/'),ids=I.split(',');await data.saveAll(ids.map(i=>['cost',i,{who:w}]));toast(T('✓ انربط بالمورّد','✓ Linked to the supplier'),{label:t('undo'),fn:async()=>{await data.saveAll(ids.map(i=>['cost',i,{who:''}]));data.redraw()}});data.redraw()};
 actions.mcAdd=id=>{const r=data.get('mat',id);if(r)prefill('cost',{date:r.date||'',amount:{a:moneyText(r.amount),c:r.amount.c},who:r.who,item:T('مواد بناء','Building materials'),memo:nt(r)},'',location.hash)};
 /* الطباعة من مركز التقارير: مختصر أو مع أصناف كل فاتورة */
-actions.mcPrint=v=>{const [d,w]=v.split('/');Object.assign(R,{k:'build',sup:w,stg:'',q:'',from:'',to:'',sum:false,det:d==='1'});location.hash='#/reports/center';scrollTo(0,0)};
+actions.mcPrint=v=>{const [d,w]=v.split('/');Object.assign(R,{k:'build',sup:w,stg:'',q:'',from:'',to:'',sum:false,det:d==='1',bk:false});location.hash='#/reports/center';scrollTo(0,0)};
