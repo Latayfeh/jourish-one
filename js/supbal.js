@@ -43,8 +43,8 @@ async function rets(L){if(!L.length)return;await data.saveAll(L.map(x=>['vbill',
 actions.spRet=v=>rets([data.get('vbill',v)]);actions.spRetAll=v=>rets(odd(v).filter(o=>o.sure).map(o=>o.x));
 /* سطر الكشف الموجود عند الاثنين بيضل مرة وحدة */
 const part=r=>String(r.oid||'').startsWith('home:mi:')?r.oid.split(':').slice(2,-1).join(':'):'';
-actions.spJoin=async v=>{const [a,b]=v.split('/'),A=data.get('person',a),B=data.get('person',b);if(!A||!B||!await ask(T(`«${titleOf('person',B)}» رح يندمج بـ«${titleOf('person',A)}»، وكل فواتيره ودفعاته بتنتقل إله. أكمل؟`,`Merge "${titleOf('person',B)}" into "${titleOf('person',A)}"?`),T('ادمجهم','Merge'),t('cancel')))return;
+actions.spJoin=async v=>{const [a,b]=v.split('/'),A=data.get('person',a),B=data.get('person',b);if(!A||!B||!await ask(T(`«${titleOf('person',B)}» رح يندمج بـ«${titleOf('person',A)}»، وكل فواتيره ودفعاته بتنتقل إله. أكمل؟`,`Merge "${titleOf('person',B)}" into "${titleOf('person',A)}"?`),T('ادمجهم','Merge'),t('cancel')))return;toast(T('⏳ عم ندمجهم…','⏳ Merging…'));try{
   const have=new Map(live('mat').filter(r=>r.who===a&&part(r)).map(r=>[part(r),r])),X=live('mat').filter(r=>r.who===b&&have.has(part(r))).map(r=>{const h=have.get(part(r));return (r.items||'').length>(h.items||'').length?h:r});if(X.length)await data.saveAll(X.map(r=>['mat',r.id,{_del:true}]));
-  const U=await merge(a,b);undo([...U,...X.map(r=>['mat',r.id,{_del:false}])],T('✓ صاروا شخص واحد','✓ Merged'));data.redraw()};
+  const U=await merge(a,b);undo([...U,...X.map(r=>['mat',r.id,{_del:false}])],T('✓ صاروا شخص واحد','✓ Merged'));data.redraw()}catch(e){console.warn('join',e);toast(T('⛔ ما زبط الدمج: ','⛔ Merge failed: ')+(e?.message||e))}};
 /* صفحة المعلمين بتنادي fixBox من build.js */
 {const o=KINDS.mat.head;KINDS.mat.head=(...x)=>fixBox()+(o?o(...x):'')}

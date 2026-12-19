@@ -860,3 +860,5 @@ h2.inl{display:inline}
 #psl{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0}.psr{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;color:inherit;font:inherit;cursor:pointer}.psr:hover{background:var(--field)}.psr small{display:block}
 .dpg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:6px}
 .psb{padding:0 16px 14px}
+
+.paper tr.det td{font-size:11px;color:#5d565b;padding-top:2px;padding-bottom:2px;border-bottom-style:dotted}

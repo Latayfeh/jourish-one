@@ -9,7 +9,7 @@ import {funding} from './funding.js';
 import {effect,balances,personBal,totals,SAVING} from './money.js';
 import {fullRows} from './stmt.js';
 import {me} from './vault.js';
-import {matLedger} from './matui.js';
+import {matLedger,ITM} from './matui.js';
 const R={sup:'',stg:'',k:'',from:'',to:'',acct:'',pid:'',yr:String(new Date().getFullYear()),sig:localStorage.getItem('j1.rsig')!=='0',sig2:localStorage.getItem('j1.rsig2')==='1'};
 const m=(n,c)=>moneyText({n,c})+' '+c,live=k=>data.list(k).filter(r=>!r._del);
 const inRange=d=>(!R.from||d>=R.from)&&(!R.to||d<=R.to);
@@ -71,16 +71,18 @@ const C0='ILS',stOk=s=>!R.stg||s===R.stg;
 function ledger(pid){const E=[],hasMat=live('mat').some(r=>r.who===pid);
   for(const d of live('deal'))if(d.who===pid&&stOk(d.stage)){const v=Math.round(((+d.qA||+d.qE||0)*(+d.pA||+d.pE||0))*100);if(v)E.push({date:'',desc:'🤝 '+(d.name||''),own:v,paid:0,href:KINDS.deal.home+'/'+d.id})}
   if(hasMat&&!R.stg){const M=matLedger(pid);if(M.open)E.push({date:M.open.date,desc:'📦 '+t('rbOpen'),own:M.open.n,paid:0,open:1});
-    for(const r of M.rows){const n=r.amount?.n||0,ty=r.ty;E.push({date:r.date||'',desc:(ty==='inv'?'🧾 ':ty==='ret'?'↩️ ':'💵 ')+(r.inv||'')+(r.memo?' · '+r.memo:''),own:ty==='inv'||ty==='pay'?n:ty==='ret'?-n:0,paid:ty==='rcv'?n:0,href:KINDS.mat.home+'/'+r.id})}}
-  else if(hasMat)for(const r of live('mat'))if(r.who===pid&&stOk(r.stage)){const n=r.amount?.n||0;E.push({date:r.date||'',desc:'🧾 '+(r.inv||''),own:r.ty==='inv'||r.ty==='pay'?n:r.ty==='ret'?-n:0,paid:r.ty==='rcv'?n:0,href:KINDS.mat.home+'/'+r.id})}
+    for(const r of M.rows){const n=r.amount?.n||0,ty=r.ty;E.push({date:r.date||'',desc:(ty==='inv'?'🧾 ':ty==='ret'?'↩️ ':'💵 ')+(r.inv||'')+(r.memo?' · '+r.memo:''),own:ty==='inv'||ty==='pay'?n:ty==='ret'?-n:0,paid:ty==='rcv'?n:0,items:r.items,href:KINDS.mat.home+'/'+r.id})}}
+  else if(hasMat)for(const r of live('mat'))if(r.who===pid&&stOk(r.stage)){const n=r.amount?.n||0;E.push({date:r.date||'',desc:'🧾 '+(r.inv||''),own:r.ty==='inv'||r.ty==='pay'?n:r.ty==='ret'?-n:0,paid:r.ty==='rcv'?n:0,items:r.items,href:KINDS.mat.home+'/'+r.id})}
   for(const x of live('cost'))if(x.who===pid&&x.amount&&stOk(x.stage))E.push({date:x.date||'',desc:'💵 '+(x.item||x.memo||''),own:0,paid:hasMat?0:x.amount.n,book:hasMat?x.amount.n:0,href:KINDS.cost.home+'/'+x.id});
   return E.sort((a,b)=>a.date.localeCompare(b.date))}
 function sumL(E){const pre=E.filter(e=>R.from&&e.date&&e.date<R.from),inn=E.filter(e=>!(R.from&&e.date&&e.date<R.from)&&(!R.to||!e.date||e.date<=R.to)),S=(L,f)=>L.reduce((a,e)=>a+(e[f]||0),0);
   return {start:S(pre,'own')-S(pre,'paid'),inn,own:S(inn,'own'),paid:S(inn,'paid'),book:S(inn,'book')}}
 export const buildPeople=()=>{const ids=new Set([...live('cost'),...live('deal'),...live('mat')].map(r=>r.who).filter(Boolean));return [...ids].map(id=>data.get('person',id)).filter(p=>p&&!p._del).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)))};
+/* أصناف الفاتورة تحت سطرها */
+const det=s=>String(s||'').split('\n').filter(Boolean).map(l=>{const x=l.match(ITM);return `<tr class="det"><td></td><td>${esc(x?x[1]:l)}</td><td class="n" colspan="4">${x?`${esc(x[2])} × ${esc(x[3])} = ${esc(x[4])}`:''}</td></tr>`}).join('');
 function build(){
   if(R.sup){const E=ledger(R.sup),T=sumL(E),bal=T.start+T.own-T.paid;let run=T.start;
-    const rows=T.inn.map(e=>{run+=(e.own||0)-(e.paid||0);return `<tr class="${e.open?'tot':''}"><td>${e.date?esc(dateText(e.date)):''}</td><td>${e.href?`<a href="${e.href}">${esc(e.desc)}</a>`:esc(e.desc)}</td>${N(e.own>0?e.own:0,C0)}${N(e.paid||(e.own<0?-e.own:0),C0)}<td class="n">${e.book?esc(m(e.book,C0)):''}</td><td class="n"><b>${esc(m(run,C0))}</b></td></tr>`});
+    const rows=T.inn.map(e=>{run+=(e.own||0)-(e.paid||0);return `<tr class="${e.open?'tot':''}"><td>${e.date?esc(dateText(e.date)):''}</td><td>${e.href?`<a href="${e.href}">${esc(e.desc)}</a>`:esc(e.desc)}</td>${N(e.own>0?e.own:0,C0)}${N(e.paid||(e.own<0?-e.own:0),C0)}<td class="n">${e.book?esc(m(e.book,C0)):''}</td><td class="n"><b>${esc(m(run,C0))}</b></td></tr>`+(R.det?det(e.items):'')});
     if(T.start)rows.unshift(`<tr class="tot"><td>${R.from?esc(dateText(R.from)):''}</td><td>${t('rbPrev')}</td><td></td><td></td><td></td><td class="n"><b>${esc(m(T.start,C0))}</b></td></tr>`);
     return K([...(T.start?[[t('rbPrev'),m(T.start,C0)]]:[]),[T.start||R.to?t('rbOwnP'):t('rbOwn'),m(T.own,C0)],[T.start||R.to?t('rbPaidP'):t('rbPaid'),m(T.paid,C0),'pos'],[bal>=0?t('rbDue'):t('rbOver'),m(Math.abs(bal),C0),bal>0?'neg':'pos']])+
      (T.book?`<p class="mut">${t('rbBookNote',{x:m(T.book,C0)})}</p>`:'')+
