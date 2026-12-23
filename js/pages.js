@@ -34,7 +34,7 @@ import {notebookBody} from './notebook.js';
 import {boxBody} from './cashbox.js';
 import {myLandBody,addOwn} from './myland.js';
 import {journalBody,jdAlert} from './journal.js';
-import {rentsBody} from './rents.js';import './propacc.js';
+import {rentsBody} from './rents.js';import './propacc.js';import {cardAlert} from './banks.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,partiesBody,shopReport,shopYr,inheritBody} from './daily.js';
 export const view={arrange:false};
@@ -59,7 +59,7 @@ function card(g){
 function home(){
   const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id));
   return {title:t('home'),live:true,html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
-    ${ready()?(held('daily','notes')?'':reminders())+(held('accounts','ss')?'':ssAlert())+(held('daily','journal')?'':jdAlert())+(held('daily','recurring')?'':dueBox()):''}${ready()?held('accounts','banks')||held('daily','moves')?`<p class="info">🔒 ${t('hsHeld')}</p>`:homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
+    ${ready()?(held('daily','notes')?'':reminders())+(held('accounts','ss')?'':ssAlert())+(held('daily','journal')?'':jdAlert())+(held('daily','recurring')?'':dueBox())+(held('accounts','banks')?'':cardAlert()):''}${ready()?held('accounts','banks')||held('daily','moves')?`<p class="info">🔒 ${t('hsHeld')}</p>`:homeSum():''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>`};
 }
 const choice=(k,opts)=>`<div class="seg" role="group" aria-labelledby="l_${k}">${opts.map(([v,l])=>`<button data-act="pref" data-v="${k}:${v}" aria-pressed="${prefs[k]===v}">${esc(l)}</button>`).join('')}</div>`;
 const look=()=>`<section class="panel">

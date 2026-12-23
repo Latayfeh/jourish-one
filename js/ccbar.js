@@ -9,7 +9,10 @@ const DEF='AE',J=JSON.stringify,TY=[['bank','🏦','tBanks'],['card','💳','tCa
 /* bar: في سطر أعلام · date: التاريخ اللي بيحدد السفرة · src: الدولة جاي من حقل بالسجل نفسه */
 /* الحساب الافتراضي لكل دولة: بيعبّيه journal.js */
 export const DEFA={of:()=>''};
+/* خطوات اختيار الحساب: بيعبّيها banks.js */
+export const STEP={html:()=>'',paint(S){if(CFG[S.kind])for(const f of CFG[S.kind].acc){const e=$(`#rec [data-ap="f:${f}"]`);if(e)e.innerHTML=STEP.html(S,f)}}};
 const CFG={tx:{def:'from',bar:'ccAsk',date:'date',acc:['from','to'],money:['amount']},jd:{def:'acct',bar:'ccAsk',date:'date',acc:['acct'],money:['amount']},recur:{bar:'ccAcc',acc:['acct'],money:['amount']},
+  remit:{src:r=>r.fromCc,at:(r,f)=>r[f==='toAcc'?'toCc':'fromCc']||base(),acc:['fromAcc','toAcc'],money:[]},
   dep:{src:r=>r.country,acc:['from','intAcc'],money:['amount']},lease:{src:r=>r.prop&&data.get('prop',r.prop)?.country,acc:['acct'],money:['rent','deposit']}};
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),ccOf=id=>(id&&data.get('acct',id)?.country)||'';
 let carry=null; /* «حفظ وجديد» بيضل على الدولة اللي اخترتها */
@@ -66,6 +69,7 @@ export function pickCc(S,v){
 const $=s=>document.querySelector(s);
 function paint(S){
   const b=$('#ccb'),m=$('#ccb2');if(b)b.innerHTML=inner(S);if(m){m.innerHTML=mini(S);m.hidden=S.raw.type!=='move'}
+  STEP.paint(S);
   for(const f of [...CFG[S.kind].money,...CFG[S.kind].acc,'trip']){if(!S.F[f]||S.loose[f])continue;const mo=S.F[f].t==='money',i=$('#f_'+f+(mo?'_c':''));if(i)i.value=mo?S.raw[f].c||'':S.raw[f]?titleOf(S.F[f].t==='acct'?'acct':'trip',data.get(S.F[f].t==='acct'?'acct':'trip',S.raw[f])):''}
 }
 const nm=c=>c==='AE'?t('ccAE'):dn('region',c);
@@ -74,10 +78,12 @@ const inner=S=>{const r=row(S,S.cc,''),T=S.ccTrip&&data.get('trip',S.ccTrip);ret
 const mini=S=>{const r=row(S,S.cc2||S.cc,'2:');return r?`<span class="lb">${t('ccTo')}</span>${r}`:''};
 export const bar=S=>CFG[S.kind]?.bar?`<div class="ccb" id="ccb">${inner(S)}</div>`:'';
 export const barTo=(S,f)=>S.kind==='tx'&&f==='to'?`<div class="ccb" id="ccb2" ${S.raw.type==='move'?'':'hidden'}>${mini(S)}</div>`:'';
+export const stepBox=(S,f)=>scoped(S,f)?`<div class="aps" data-ap="f:${f}">${STEP.html(S,f)}</div>`:'';
 export const scoped=(S,f)=>!!CFG[S.kind]?.acc.includes(f);
+export const ccFor=(S,f)=>CFG[S.kind].at?.(S.raw,f)||f==='to'&&S.raw.type==='move'&&S.cc2||S.cc;
 /* قائمة الحسابات: حسابات الدولة مقسومة بالنوع والأكثر استعمالاً أول، وبالسفر بطاقات الإمارات، وآخر سطر باقي الدول */
 export function acctOpts(S,f,q,all){
-  const cc=f==='to'&&S.raw.type==='move'&&S.cc2||S.cc,L=options({t:'acct'},q).map(o=>({...o,a:data.get('acct',o.v)}));
+  const cc=ccFor(S,f),L=options({t:'acct'},q).map(o=>({...o,a:data.get('acct',o.v)}));
   if(q.trim())return [...L.filter(o=>o.a.country===cc),...L.filter(o=>o.a.country!==cc)];
   const N=new Map();for(const x of data.list('tx'))if(!x._del)for(const id of [x.from,x.to])if(id)N.set(id,(N.get(id)||0)+1);
   L.sort((a,b)=>(N.get(b.v)||0)-(N.get(a.v)||0));

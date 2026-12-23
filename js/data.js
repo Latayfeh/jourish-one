@@ -45,6 +45,8 @@ async function syncFaces(){
 }
 /* شغلات بتنعمل مرة بعد الفتح (تصليح بيانات قديمة…) */
 export const onStart=[];
+/* قبل الحفظ: banks.js بيعطي رقم القيد للحركات الجديدة */
+export const pre=[];const prep=L=>pre.reduce((x,f)=>f(x),L);
 export async function start(){
   stop();const e=E=new Engine({db,dbx,keys:V.keys(),uid:V.me().id,vault:{push:V.pushNow,peek:V.peek,accept:V.accept,header:V.current},on:async k=>{
     if(E!==e)return;
@@ -71,9 +73,9 @@ export const before=(o,f)=>E?.log.before(o,f);
 export const recent=n=>E?[...E.log.ops.values()].sort((a,b)=>b.t-a.t).slice(0,n):[];
 export const get=(c,id)=>E?.log.get(c+'/'+id)||null;
 /* base = التعديلات اللي كانت ظاهرة لما انفتحت شاشة التعديل */
-export async function save(c,id,f,base){if(!E)throw new Error('closed');await keepOf([f]);await E.put([{g:KINDS[c].g,c,id,f,b:base}])}
+export async function save(c,id,f,base){if(!E)throw new Error('closed');f=prep([[c,id,f]])[0][2];await keepOf([f]);await E.put([{g:KINDS[c].g,c,id,f,b:base}])}
 /* عدة سجلات مرة وحدة: يا كلها بتنحفظ يا ولا وحدة */
-export async function saveAll(L){if(!E)throw new Error('closed');if(L.length){await keepOf(L.map(x=>x[2]));await E.put(L.map(([c,id,f])=>({g:KINDS[c].g,c,id,f})))}}
+export async function saveAll(L){if(!E)throw new Error('closed');L=prep(L);if(L.length){await keepOf(L.map(x=>x[2]));await E.put(L.map(([c,id,f])=>({g:KINDS[c].g,c,id,f})))}}
 /* كم سجل مربوط بكل شخص أو بند أو دولة أو عملة. اللي عليه روابط ما بينحذف */
 export function uses(){
   const M=new Map(),add=x=>x&&M.set(x,(M.get(x)||0)+1);

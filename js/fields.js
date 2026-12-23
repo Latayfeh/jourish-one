@@ -49,7 +49,7 @@ export function options(f,q=''){
   if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!r.g||r.g===f.g)).map(r=>({v:r.id,l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.en,r.phone].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='country')L=enabled('country',COUNTRIES).map(c=>({v:c,l:dn('region',c),i:flag(c),s:c}));
   else if(f.t==='rec')L=data.list(f.of).filter(r=>!r._arc).map(r=>({v:r.id,l:titleOf(f.of,r),s:titleOf(f.of,r)})).sort((a,b)=>a.l.localeCompare(b.l));
-  else if(f.t==='acct')L=data.list('acct').filter(r=>!r._arc).map(r=>({v:r.id,l:titleOf('acct',r),d:[r.bank,r.coin].filter(Boolean).join(' · '),s:[r.name,r.bank,r.no,r.coin].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
+  else if(f.t==='acct')L=data.list('acct').filter(r=>!r._arc&&(!f.only||f.only(r))).map(r=>({v:r.id,l:titleOf('acct',r),d:[r.bank,r.coin].filter(Boolean).join(' · '),s:[r.name,r.bank,r.bankEn,r.no,r.code,r.coin].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='coin')L=enabled('coin',COINS).map(c=>({v:c,l:c,d:dn('currency',c),s:c}));
   else L=items(f.list).map(r=>({v:r.id,l:itemName(r),s:(r.ar||'')+' '+(r.en||'')}));
   const hit=L.filter(o=>!w||norm(o.l+' '+(o.d||'')+' '+o.s).includes(w));

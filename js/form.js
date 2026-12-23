@@ -63,8 +63,8 @@ export function flush(){
 function mark(){const e=$('#fstate');if(!e)return;const k=dirty()?'stDraft':S.id?'stEdit':'stNew';e.textContent=t(k);e.className='badge '+k}
 /* ---- الرسم ---- */
 const OPENS=['person','acct','rec'],ofK=f=>S.F[f].of||S.F[f].t,linked=f=>{const r=S.raw[f]&&data.get(ofK(f),S.raw[f]);return !!r&&!r._del};
-const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}${OPENS.includes(x.t)?`<button type="button" class="opb" data-act="fOpen" data-v="${f}" ${linked(f)?'':'hidden'}>✏️ ${t(x.t==='person'?'fOpenP':'fOpenR')}</button>`:''}</span>`;
-const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide?'wide2':''}" data-f="${f}" ${visible(f)?'':'hidden'}>${cc.barTo(S,f)}${label(f,x)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
+const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}${OPENS.includes(x.t)?`<button type="button" class="opb" data-act="fOpen" data-v="${f}" ${linked(f)?'':'hidden'}>✏️ ${t(x.t==='person'?'fOpenP':'fOpenR')}</button>`:''}</span>${x.h?`<small class="fh">${esc(pick(x.h))}</small>`:''}`;
+const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide||cc.scoped(S,f)&&S.kind!=='lease'?'wide2':''}" data-f="${f}" ${visible(f)&&!x.quiet?'':'hidden'}>${cc.barTo(S,f)}${label(f,x)}${cc.stepBox(S,f)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
 export function formPage(kind,id,copy,tok){
   const K=KINDS[kind];if(!open(kind,id,copy,tok))return null;S.up=false;
   const secs=K.sections,title=S.id?t('editX',{x:pick(K.one)}):t('newX',{x:pick(K.one)});
@@ -103,6 +103,8 @@ async function nest(f,name,d){
 /* أقسام كل حقولها مخفية بتختفي كمان */
 function show(){KINDS[S.kind].sections.forEach((s,i)=>{const off=!Object.keys(s.f).some(visible),a=$('#sec'+i),b=$(`.fsecs [data-v="${i}"]`);if(a)a.hidden=off;if(b)b.hidden=off})}
 function set(f,v){S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c'),i=$('#'+fid(x));if(c)c.value=P[x].c;else if(i?.matches('input')){delete S.loose[x];i.value=labelOf(S.F[x],P[x])||''}}cc.touched(S,f);if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);const ob=$(`[data-act=fOpen][data-v="${f}"]`);if(ob)ob.hidden=!linked(f);if(f==='fa'&&S.F.name)dup('name');later()}
+/* اختيار من برّا الحقل (خطوات الحساب) */
+export function putField(f,v){if(!S||!S.F[f])return;delete S.loose[f];set(f,v);const i=$('#'+fid(f));if(i?.matches('input'))i.value=labelOf(S.F[f],v)}
 /* ---- الحفظ ---- */
 async function save(again){
   if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));const s=S,vals={};let first=null;

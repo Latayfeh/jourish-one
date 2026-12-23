@@ -92,7 +92,7 @@ KINDS.acct.head=()=>{const all=totals('');if(!all.length)return '';
   <div class="row wrap totb">${all.map(y=>`<button class="btn sm ${y.cc===TS.cc?'p':''}" data-act="totCc" data-v="${esc(y.cc)}">${flag(y.cc)}${esc(ccName(y.cc))}</button>`).join('')}</div>
   <div class="row wrap totb">${[['','🧾','totAll'],...tys].map(y=>`<button class="btn sm ${y[0]===TS.ty?'p':''}" data-act="totTy" data-v="${y[0]}">${y[1]} ${t(y[2])}</button>`).join('')}</div>
   <div class="row sp tsum"><b>${flag(TS.cc)}${esc(ccName(TS.cc))}</b><span class="num ${x.n<0?'late':''}" dir="ltr">${esc(mt(x.n,x.cur))}</span></div>
-  ${x.L.map(b=>`<details class="tbk"><summary><span>${/^\p{Extended_Pictographic}/u.test(b.bank)?'':(KINDS.acct.pic?.(b.A[0].a)||'🏦')+' '}${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${b.trust?'('+esc(mt(b.n,x.cur))+')':esc(mt(b.n,x.cur))}</span></summary>${b.trust?`<p class="mut">${t('trustNote')}</p>`:''}<ul>${b.A.map(({a,b:n})=>`<li><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(a.name||'')}${last4(a)?` <bdi class="l4">•••• ${last4(a)}</bdi>`:''}</a>${isCard(a)&&!/\d{4}/.test(String(a.no||'')+(a.name||''))?` <a class="l4n np" href="${KINDS.acct.home}/${esc(a.id)}/edit">＋ ${t('addNo')}</a>`:''}<span class="num ${n<0?'late':''}" dir="ltr">${esc(mt(n,a.coin))}</span></li>`).join('')}</ul></details>`).join('')}
+  ${(localStorage.getItem('j1.view.acct')||'who')==='who'?'':x.L.map(b=>`<details class="tbk"><summary><span>${/^\p{Extended_Pictographic}/u.test(b.bank)?'':(KINDS.acct.pic?.(b.A[0].a)||'🏦')+' '}${esc(b.bank)} <small class="mut">(${b.A.length})</small></span><span class="num ${b.n<0?'late':''}" dir="ltr">${b.trust?'('+esc(mt(b.n,x.cur))+')':esc(mt(b.n,x.cur))}</span></summary>${b.trust?`<p class="mut">${t('trustNote')}</p>`:''}<ul>${b.A.map(({a,b:n})=>`<li><a href="${KINDS.acct.home}/${esc(a.id)}">${esc(a.name||'')}${last4(a)?` <bdi class="l4">•••• ${last4(a)}</bdi>`:''}</a>${isCard(a)&&!/\d{4}/.test(String(a.no||'')+(a.name||''))?` <a class="l4n np" href="${KINDS.acct.home}/${esc(a.id)}/edit">＋ ${t('addNo')}</a>`:''}<span class="num ${n<0?'late':''}" dir="ltr">${esc(mt(n,a.coin))}</span></li>`).join('')}</ul></details>`).join('')}
   ${x.miss?`<p class="mut">⚠ ${t('totNoRate')}</p>`:''}<p class="mut">${t('totNote')}</p></section>`};
 actions.totCc=v=>{TS.cc=v;TS.ty='';localStorage.setItem('j1.totcc',v);localStorage.removeItem('j1.totty');data.redraw()};
 actions.totTy=v=>{TS.ty=v;localStorage.setItem('j1.totty',v);data.redraw()};
@@ -107,7 +107,7 @@ export const stockVal=r=>{const c=stockCoin(r),p=typeof r.price==='object'?(r.pr
 KINDS.stock.badge=r=>+r.shares?moneyText({n:stockVal(r),c:stockCoin(r)})+' '+stockCoin(r):'';
 KINDS.stock.head=()=>{const M=new Map();for(const r of data.list('stock'))if(!r._arc)M.set(stockCoin(r),(M.get(stockCoin(r))||0)+stockVal(r));return M.size?`<section class="panel"><h2>📊 ${t('stkTotal')}: ${[...M].map(([c,n])=>`<span class="num" dir="ltr">${esc(moneyText({n,c})+' '+c)}</span>`).join(' · ')}</h2></section>`:''};
 KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
-const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
+const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${r.nn?`<bdi>${esc(r.nn)}</bdi> · `:''}${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;
 KINDS.acct.top=r=>{const n=balances().get(r.id)||0,L=data.list('tx').filter(x=>effect(x).some(e=>e[0]===r.id)).sort(byDate);
   return `<section class="panel"><h2>💰 ${t('balNow')}: <span class="num ${n<0?'late':''}" dir="ltr">${esc(balText(r.id,n))}</span></h2><div class="row start"><a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('newX',{x:pick(KINDS.tx.one)})}</a></div>${txList(L)}</section>`};
@@ -116,7 +116,7 @@ KINDS.person.top=r=>{const B=personBal(r.id),L=data.list('tx').filter(x=>x.perso
 /* أزرار الدولة والنوع بالمجموع هي نفسها فلتر القائمة تحت (بلا تكرار) */
 KINDS.acct.noTags=true;KINDS.acct.only=a=>!TS.cc||(a.country||'')===TS.cc&&(!TS.ty||tyOf(a)===TS.ty);
 
-KINDS.tx.cols=['date','type','from','to','item','person'];KINDS.acct.cols=['country','type','bank','coin','holder'];
+KINDS.tx.cols=['nn','date','type','from','to','item','person'];KINDS.acct.cols=['country','type','bank','coin','holder'];
 
 /* الحوالات: بنوك كل دولة من حساباتك، والعملة بتيجي من الدولة أو من حسابات البنك */
 export function banksIn(cc){const M=new Map();for(const a of data.list('acct')){if(a._del||a._arc||!['bank','card',undefined,''].includes(a.type))continue;if(cc&&a.country!==cc)continue;const v=String(a.bank||a.name||'').trim();if(!v)continue;const k=(a.country||'')+'|'+norm(v),o=M.get(k)||M.set(k,{v,cc:a.country||'',coins:new Set(),n:0}).get(k);o.n++;if(a.coin)o.coins.add(a.coin)}
