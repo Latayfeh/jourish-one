@@ -37,7 +37,7 @@ export function items(list,arc=false){
 }
 const enabled=(k,all)=>front(all,items(k).map(r=>r.code));
 export const allCodes=k=>(k==='country'?COUNTRIES:COINS).map(v=>({v,l:dn(k==='country'?'region':'currency',v)}));
-export const peopleSub=r=>[r.nick,r.dob?r.dob.slice(0,4):r.doby].filter(Boolean).join(' · ');
+export const peopleSub=r=>[r.code&&'#'+r.code,r.nick,r.dob?r.dob.slice(0,4):r.doby].filter(Boolean).join(' · ');
 /* اسم السجل للعرض، بأي نوع */
 export function titleOf(k,r){
   const K=KINDS[k];if(!r)return '?';if(K.pair)return K.pair.map(f=>titleOf('person',data.get('person',r[f]))).join(' 💍 ');
@@ -46,8 +46,9 @@ export function titleOf(k,r){
 }
 export function options(f,q=''){
   const w=norm(q);let L;
-  if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!r.g||r.g===f.g)).map(r=>({v:r.id,l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.en,r.phone].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
+  if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!r.g||r.g===f.g)).map(r=>({v:r.id,l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.en,r.phone,r.code].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='country')L=enabled('country',COUNTRIES).map(c=>({v:c,l:dn('region',c),i:flag(c),s:c}));
+  else if(f.t==='rec'&&f.of==='tx'){const U=f.free?new Set([...data.list('vbill'),...data.list('cost').filter(c=>c.who)].filter(r=>!r._del).map(r=>r.tx)):new Set();L=data.list('tx').filter(r=>!r._arc&&!U.has(r.id)).sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).map(r=>({v:r.id,l:txLine(r),s:[r.date,r.memo,r.chq,r.amount&&String(r.amount.n/10**decimals(r.amount.c))].join(' ')}))}
   else if(f.t==='rec')L=data.list(f.of).filter(r=>!r._arc).map(r=>({v:r.id,l:titleOf(f.of,r),s:titleOf(f.of,r)})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='acct')L=data.list('acct').filter(r=>!r._arc&&(!f.only||f.only(r))).map(r=>({v:r.id,l:titleOf('acct',r),d:[r.bank,r.coin].filter(Boolean).join(' · '),s:[r.name,r.bank,r.bankEn,r.no,r.code,r.coin].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='coin')L=enabled('coin',COINS).map(c=>({v:c,l:c,d:dn('currency',c),s:c}));
@@ -57,7 +58,9 @@ export function options(f,q=''){
 }
 /* مربع ملوّن لحالة السجل (stc بتعريف النوع): أسود للوفاة، أحمر للطلاق */
 export const stBox=(k,r)=>{const s=KINDS[k].stc,v=s&&r[s.f];return v?`<span class="stx ${s[v]||''}">${esc(labelOf({t:'select',k,f:s.f},v))}</span>`:''};
-export const labelOf=(f,v)=>!v?'':f.t==='country'?dn('region',v):f.t==='coin'?v:f.t==='person'?titleOf('person',data.get('person',v)):f.t==='acct'?titleOf('acct',data.get('acct',v)):f.t==='rec'?titleOf(f.of,data.get(f.of,v)):f.t==='flags'?(fieldsOf('person').roles.o.filter(o=>v.includes(o[0])).map(o=>pick(o[1])).join(t('comma'))):f.t==='select'?pick(fieldsOf(f.k)[f.f].o.find(o=>o[0]===v)?.[1]||['?','?']):itemName(item(v));
+/* سطر الدفعة كامل: التاريخ والرقم والمبلغ والبيان */
+export const txLine=r=>[r.date&&dateText(r.date),r.nn,titleOf('tx',r)].filter(Boolean).join(' · ');
+export const labelOf=(f,v)=>!v?'':f.t==='country'?dn('region',v):f.t==='coin'?v:f.t==='person'?titleOf('person',data.get('person',v)):f.t==='acct'?titleOf('acct',data.get('acct',v)):f.t==='rec'?f.of==='tx'&&data.get('tx',v)?txLine(data.get('tx',v)):titleOf(f.of,data.get(f.of,v)):f.t==='flags'?(fieldsOf('person').roles.o.filter(o=>v.includes(o[0])).map(o=>pick(o[1])).join(t('comma'))):f.t==='select'?pick(fieldsOf(f.k)[f.f].o.find(o=>o[0]===v)?.[1]||['?','?']):itemName(item(v));
 export const canAdd=f=>f.t==='pick'||f.t==='tags'||f.t==='person';
 export async function addItem(list,name,id){const x=west(name).trim().replace(/\s+/g,' ');await data.save('list',id,{list,[/[\u0600-\u06FF]/.test(x)?'ar':'en']:x});return id}
 

@@ -8,6 +8,7 @@ import {titleOf,dateText,itemName,item} from './fields.js';
 import {funding} from './funding.js';
 import {effect,balances,personBal} from './money.js';
 import {fullRows} from './stmt.js';
+import {conSecs,conTitle,isWorker,conIds} from './deals.js';
 import {listHtml,groupsOf,clean,hooks} from './repwin.js';
 import {incomeBody,balanceBody} from './wealth.js';
 import {shopReport,shopYr} from './daily.js';
@@ -42,6 +43,9 @@ const shopIn=()=>live('shop').filter(x=>x.amount?.n&&inRange(x.date||'')),isSal=
 const addTo=(M,k,n)=>M.set(k,(M.get(k)||0)+n),sumM=M=>[...M.values()].reduce((a,b)=>a+b,0);
 function salTbl(only){const M=new Map();for(const x of shopIn())if(isSal(x)&&(!only||only.has(x.emp))){const c=x.amount.c,k=x.emp+'|'+c,y=M.get(k)||{e:x.emp,c,n:0,q:0,last:''};y.n+=x.amount.n;y.q++;if((x.date||'')>y.last)y.last=x.date;M.set(k,y)}
   const L=[...M.values()].sort((a,b)=>b.n-a.n),C=new Map();L.forEach(y=>addTo(C,y.c,y.n));return L.length?tbl([T('الموظف','Employee'),T('كم راتب','Payments'),T('آخر راتب','Last'),T('المجموع','Total')],L.map(y=>`<tr><td>${esc(y.e?titleOf('semp',data.get('semp',y.e)||{}):T('بدون موظف','No employee'))}</td><td class="n">${y.q}</td><td>${esc(y.last?dateText(y.last):'')}</td>${n2(y.n,y.c)}</tr>`),[...C].map(([c,n])=>`<tr><td colspan="3">${T('المجموع','Total')} · ${c}</td>${n2(n,c)}</tr>`).join('')):''}
+/* كشف المعلم: المورّد اللي إله كشف مستورد بيطلع كشفه، والباقي بالأجزاء */
+const conBody=(pid,only)=>{if(live('mat').some(r=>r.who===pid)){const o=[R.sup,R.stg];R.sup=pid;R.stg='';try{return [['bd','🧱 '+T('حساب البناء','Building account'),BODY.build()]]}finally{[R.sup,R.stg]=o}}return conSecs(pid,{tbl,K:kb,inRange,from:R.from,only})};
+const hasDeal=pid=>live('deal').some(d=>d.who===pid);
 /* كل شي إله بورقة وحدة */
 const SKIP=new Set(['person','tx','cost','deal','mat','marriage','acct','heir','lgcy','mtot','semp','shop','vbill']);
 export function fullSecs(pid){
@@ -52,7 +56,7 @@ export function fullSecs(pid){
   if(par.length||sp.length||ch.length)L.push(['fam','👪 '+T('العائلة','Family'),kv([[T('الأهل','Parents'),esc(par.join('، '))],[T('الزواج','Spouse'),esc(sp.join('، '))],[T('الأولاد','Children')+(ch.length?` (${ch.length})`:''),esc(ch.join('، '))]])]);
   if(fullRows(pid).length)L.push(['mv','📒 '+T('الحركات والرصيد','Moves & balance'),BODY.party()]);
   const A=live('acct').filter(a=>a.owner===pid);if(A.length){const B=balances();L.push(['ac','💼 '+T('حسابات وعُهد باسمه','Accounts & custody'),tbl([T('الحساب','Account'),T('العملة','Coin'),T('الرصيد','Balance')],A.map(a=>`<tr><td>${esc(an(a.id))}</td><td>${esc(a.coin||'')}</td>${n2(B.get(a.id)||0,a.coin)}</tr>`))])}
-  if(buildPeople().some(x=>x.id===pid)){const o=[R.sup,R.stg];R.sup=pid;R.stg='';try{L.push(['bd','🧱 '+T('حساب البناء','Building account'),BODY.build()])}finally{[R.sup,R.stg]=o}}
+  if(buildPeople().some(x=>x.id===pid)){const o=[R.sup,R.stg];R.sup=pid;R.stg='';try{L.push(...conBody(pid))}finally{[R.sup,R.stg]=o}}
   const E=new Set(live('semp').filter(e=>e.who===pid||norm(e.name)===norm(p.name||'')).map(e=>e.id)),s=E.size&&salTbl(E);if(s)L.push(['sl','💵 '+T('رواتبه من المحل','Shop salaries'),s]);
   const h=herOf(pid);if(h)L.push(['her','🗺️ '+T('حصصه من الأراضي (الوضع الحالي)','Land shares (current)'),h]);
   for(const k in KINDS){const K=KINDS[k];if(SKIP.has(k)||!K.sections||heldLock(k))continue;const ff=Object.entries(fieldsOf(k)).filter(([,x])=>x.t==='person').map(x=>x[0]);if(!ff.length)continue;
@@ -113,6 +117,7 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   {k:'sal',i:'👷',n:T('رواتب الموظفين','Staff salaries'),d:T('مجموع كل موظف بالفترة','Total per employee'),o:'d',f0:()=>salTbl()||NONE()},
   lst('shop','📥',T('حركات المحل','Shop moves'),T('مع تجميع حسب الشهر','Grouped by month')),lst('scar','🚗',T('سيارات المحل','Shop cars'),T('الكلفة والبيع','Cost and sale')),lst('scont','🚢',T('الحاويات','Containers'),T('حسب التاريخ','By date')),lst('spart','🤝',T('الشركاء','Partners'),T('النسبة ورأس المال','Share and capital'))]],
  ['🧱',T('البناء','Building'),[
+  {k:'con',i:'📄',n:T('كشف حساب شامل لمعلم','Full contractor statement'),d:T('الاتفاق والخصم والدفعات والباقي','Agreement, discounts, payments, balance'),o:'pd',ttl:id=>conTitle(id,1),s:()=>conBody(R.pid)},{k:'conp',i:'💵',n:T('كشف دفعات معلم','Contractor payments'),d:T('الدفعات بالتاريخ والرقم بس','Payments only'),o:'pd',ttl:id=>conTitle(id,0),s:()=>conBody(R.pid,1)},
   {k:'build',i:'🧱',n:T('حساب البناء','Building account'),d:T('حسب المعلم أو المورّد أو المرحلة','By contractor, supplier or stage'),o:'sd'},
   lst('cost','🧾',T('مصاريف البناء','Building costs'),T('مع تجميع حسب المرحلة','Grouped by stage')),lst('deal','🤝',T('الاتفاقيات','Agreements'),T('مع المعلمين','With contractors')),lst('mat','📦',T('كشوف المواد','Materials'),T('فواتير المورّدين','Supplier invoices')),lst('est','📐',T('البنود التقديرية','Estimates'),T('المتوقع لكل بند','Expected per line')),lst('stage','🪜',T('المراحل','Stages'),T('التواريخ والتفاصيل','Dates and details')),lst('landp','🌱',T('ثمن الأرض','Land price'),T('الدفعات','Payments'))]],
  ['🧰',T('متابعة','Follow-up'),[go('month','🗓',T('روتين الشهر والميزانية','Month routine & budget'),T('مطابقة وملاحظة وقفل الشهر','Reconcile, note, lock'),'#/reports/month'),go('stats','📊',T('الإحصائيات','Statistics'),T('أرقام عن كل الأقسام','Figures for all sections'),'#/reports/stats'),go('checks','🔎',T('النواقص والتكرار','Gaps & duplicates'),T('شو ناقص أو مكرر','Missing or repeated'),'#/reports/checks'),go('tree','🌲',T('شجرة العائلة','Family tree'),T('للطباعة على ورقة بالعرض','Print in landscape'),'#/people/tree')]]
@@ -147,7 +152,7 @@ HOOK.full=r=>`<div class="row start np"><button class="btn" data-act="openRep" d
 /* ---- الفلتر ---- */
 const sel=(l,ch,o)=>`<label class="fld"><span>${l}</span><select data-change="${ch}">${o}</select></label>`,opt=(v,n,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(n)}</option>`;
 /* القائمة العادية: اللي إلهم شغل بس. كشف المتعامل = إله حركات، والكشف الكامل = عايش وإله أي سجل */
-function busy(x){const S=new Set();if(x.k==='party'){for(const r of live('tx'))for(const f of ['person','who','via'])if(r[f])S.add(r[f]);return S}
+function busy(x){if(x.ttl)return new Set([...conIds(),...live('person').filter(p=>isWorker(p.id)).map(p=>p.id)]);const S=new Set();if(x.k==='party'){for(const r of live('tx'))for(const f of ['person','who','via'])if(r[f])S.add(r[f]);return S}
   for(const k in KINDS){if(!KINDS[k].sections||['person','marriage','heir','lgcy'].includes(k))continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(f=>f[0]);if(F.length)for(const r of live(k))for(const f of F)if(r[f])S.add(r[f])}
   for(const p of live('person'))if(isDead(p))S.delete(p.id);return S}
 const allChk=n=>`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="all" ${R.all?'checked':''}> 👥 ${T('كل الأشخاص مع المتوفين','Everyone, including the deceased')}${n?` (${n})`:''}</label>`;
@@ -176,7 +181,7 @@ function view(x){
   else if(x.kind){const K=KINDS[x.kind];if(heldLock(x.kind))html=`<p class="rcp">🔒 ${T('هالقسم مقفول.','This section is locked.')} <a href="${K.home}">${T('افتحه','Open it')}</a></p>`;else{const dt=K.dates,L=live(x.kind).filter(r=>!r._arc&&(x.kind!=='person'||R.all||!isDead(r))&&(!K.only||K.only(r))&&(!dt||(!R.from&&!R.to)||(r[dt]&&inRange(r[dt])))).sort((a,b)=>dt?String(a[dt]||'').localeCompare(String(b[dt]||'')):titleOf(x.kind,a).localeCompare(titleOf(x.kind,b),'ar'));grps=groupsOf(x.kind,L);html=L.length?listHtml(x.kind,L,{grp:grps.some(g=>g[0]===R.grp)?R.grp:'',sum:R.sum},grps):NONE()}}
   else if(x.s){S=x.s();html=secs(S,x.k)}else if(x.e){const e=embed(x.e());html=e.html;ctl=e.ctl}else html=x.f0?x.f0():x.k==='cmp'?cmp():BODY[x.k]();
   const d=document.createElement('div');d.innerHTML=html;const cols=shape(d),H=o.includes('p')&&R.pid,per=o.includes('d')?perTxt():o.includes('y')?R.yr:dateText(today()),sub=[o.includes('c')&&R.cur,o.includes('s')&&[R.sup&&pn(R.sup),R.stg&&data.get('stage',R.stg)?.name].filter(Boolean).join(' · '),o.includes('a')&&an(R.acct),per].filter(Boolean).join(' · '),
-   ttl=x.n+(H?' – '+pn(R.pid):o.includes('a')&&R.acct?' – '+an(R.acct):''),n=new Date(),p=v=>String(v).padStart(2,'0');keepRec(x);
+   ttl=H&&x.ttl?x.ttl(R.pid):H&&x.k==='full'&&isWorker(R.pid)?conTitle(R.pid,hasDeal(R.pid)):x.n+(H?' – '+pn(R.pid):o.includes('a')&&R.acct?' – '+an(R.acct):''),n=new Date(),p=v=>String(v).padStart(2,'0');keepRec(x);
   const art=document.createElement('div');art.innerHTML=`<article class="paper ${R.land?'land':''}" id="paper" data-rk="${esc(x.k)}" data-title="${esc(ttl)}"><div class="hd"><div><h1></h1><div><b>${x.i} ${esc(ttl)}</b></div><div>${esc(sub)}</div></div><div>${T('تاريخ الطباعة','Printed')}: <span dir="ltr">${p(n.getDate())}/${p(n.getMonth()+1)}/${n.getFullYear()}</span></div></div>${d.innerHTML}${R.sig||R.sig2?`<div class="sig">${R.sig?`<div class="sg0">${T('التوقيع','Signature')}</div>`:''}${R.sig2?`<div>${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div>${T('التاريخ','Date')}</div></div>`:''}</article>`;
   try{hooks.faces(art,localStorage.getItem('j1.rfaces')!=='0')}catch(e){console.warn('faces',e)}
   return {o:opts(x,ctl,cols,S,grps),p:art.innerHTML}}

@@ -4,7 +4,8 @@ import * as data from './data.js';
 import {moneyText,titleOf,dateText} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc} from './ui.js';
-import {vo,vd,supOf,supBals,stNote,fixBox} from './supbal.js';
+import {vo,vd,supOf,supBals,stNote,fixBox,conOf,dealV} from './supbal.js';
+import {conTable,bar,acts,bothBox,isWorker} from './deals.js';
 const L=k=>data.list(k).filter(r=>!r._del);
 const ils=n=>moneyText({n:Math.round(n),c:'ILS'})+' ₪';
 const opt=(k,f,v)=>{const o=KINDS[k].sections[0].f[f].o.find(x=>x[0]===v);return o?pick(o[1]):''};
@@ -30,16 +31,15 @@ KINDS.cost.name=r=>[r.item||r.memo||'—',titleOf('stage',data.get('stage',r.sta
 KINDS.cost.badge=r=>r.amount?moneyText(r.amount)+' '+r.amount.c:'';
 /* كشف المعلم: إله − دفعتله، بكل المراحل أو بمرحلة */
 const vRows=(p,st)=>L('vbill').filter(x=>x.who===p&&(!st||kids(st).includes(x.stage)));
-export const vBal=(p,st)=>{const s=!st&&supOf(p);return s?s.o-s.d:vRows(p,st).reduce((t,x)=>t+vo(x)-vd(x),0)};
+export const vBal=(p,st)=>{const s=!st&&supOf(p);if(s)return s.o-s.d;const X=conOf(p,st&&new Set(kids(st)));return !st||X.gross?X.bal:vRows(p,st).reduce((t,x)=>t+vo(x)-vd(x),0)};
 KINDS.remit.badge=r=>[r.sent?.n?moneyText(r.sent)+' '+r.sent.c:'',r.got?.n?'➜ '+moneyText(r.got)+' '+r.got.c:'',r.status&&r.status!=='done'?opt('remit','status',r.status):r.tx?t('rmGot'):''].filter(Boolean).join(' ');
 KINDS.remit.name=r=>[r.toWho||r.toBank,[r.fromCc,r.toCc].filter(Boolean).join(' ➜ ')].filter(Boolean).join(' · ')||dateText(r.date);
 KINDS.remit.head=()=>{const n=L('remit').filter(r=>r.status==='doing'||r.status==='held').length;return (n?`<p class="info warnbox">⏳ ${t('rmPend',{n})}</p>`:'')+`<p class="mut">${t('rmNote')}</p>`};
-KINDS.vbill.badge=r=>[r.owed?.n?'+'+moneyText(r.owed):'',r.paid?.n?(r.ret?'↩️ ':'')+'−'+moneyText(r.paid):''].filter(Boolean).join(' ');
+KINDS.vbill.badge=r=>[r.owed?.n?'+'+moneyText(r.owed):'',r.disc?.n?'➖ '+moneyText(r.disc):'',r.paid?.n?(r.ret?'↩️ ':'')+'−'+moneyText(r.paid):''].filter(Boolean).join(' ');
 KINDS.vbill.name=r=>[titleOf('person',data.get('person',r.who)),r.memo].filter(Boolean).join(' · ');
-KINDS.vbill.head=()=>{const P=supBals().map(x=>({...x,p:x.w}));
-  return fixBox()+(P.length?`<section class="panel"><h2>👷 ${t('vbAll')}</h2><div class="tw"><table class="mt"><thead><tr><th></th><th>${t('vbOwed')}</th><th>${t('vbPaid')}</th><th>${t('vbLeft')}</th></tr></thead><tbody>${P.map(x=>`<tr><td><a href="${KINDS.person.home}/${esc(x.p)}">${esc(titleOf('person',data.get('person',x.p)))}</a>${x.st?'<br>'+stNote(x.st):''}</td><td><bdi>${ils(x.o)}</bdi></td><td><bdi>${ils(x.d)}</bdi></td><td><b><bdi>${ils(x.o-x.d)}</bdi></b></td></tr>`).join('')}</tbody></table></div></section>`:'')};
+KINDS.vbill.head=()=>{const P=supBals();return fixBox()+bar()+(P.length?`<section class="panel"><h2>👷 ${t('vbAll')}</h2>${conTable(P.map(x=>x.w))}</section>`:'')};
 const est=x=>(+x.qE||0)*(+x.pE||0),act=x=>(+x.qA||0)*(+x.pA||0);
-KINDS.deal.badge=r=>[est(r)?t('dlEst')+' '+ils(est(r)*100):'',act(r)?t('dlAct')+' '+ils(act(r)*100):''].filter(Boolean).join(' · ');
+KINDS.deal.badge=r=>[est(r)?t('dlEst')+' '+ils(est(r)*100):'',act(r)?t('dlAct')+' '+ils(act(r)*100):'',r.disc?'➖ '+ils(r.disc*100):''].filter(Boolean).join(' · ');
 KINDS.deal.name=r=>[r.name,titleOf('person',data.get('person',r.who))].filter(Boolean).join(' · ');
 /* بصفحة المعلم: كشفه حسب المرحلة واتفاقاته */
 /* بالنيابة: حركات استلمها أو سلّمها هالشخص على حساب غيره (للعلم) */
@@ -48,7 +48,7 @@ KINDS.person.top=r=>{const V=L('tx').filter(x=>x.via===r.id).sort((a,b)=>(b.date
   const S={};for(const x of V)if(x.amount)S[x.amount.c]=(S[x.amount.c]||0)+x.amount.n;
   return base+`<section class="panel"><h2>🔁 ${t('viaTitle')} (${V.length})</h2><p class="mut">${t('viaNote')}</p><p><b dir="ltr">${Object.entries(S).map(([c,n])=>esc(moneyText({n,c})+' '+c)).join(' · ')}</b></p><ul class="plain">${V.slice(0,200).map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a> · <span dir="ltr">${x.amount?esc(moneyText(x.amount)+' '+x.amount.c):''}</span> · ${esc(titleOf('person',data.get('person',x.person)))}${x.memo?' · <small class="mut">'+esc(x.memo)+'</small>':''}</li>`).join('')}</ul></section>`};
 const pTop=KINDS.person.top;
-KINDS.person.top=r=>{const R=vRows(r.id),D=L('deal').filter(x=>x.who===r.id);const ST=supOf(r.id);if(!R.length&&!D.length&&!ST)return pTop?pTop(r):'';
+KINDS.person.top=r=>{const R=vRows(r.id),D=L('deal').filter(x=>x.who===r.id);const ST=supOf(r.id);const X=conOf(r.id);if(!R.length&&!D.length&&!ST)return (pTop?pTop(r):'')+(isWorker(r.id)?`<section class="panel"><h2>👷 ${t('vbOf')}</h2><p class="row start np">${acts(r.id,'')}</p></section>`:'');
   const S=new Map();for(const x of R){const k=x.stage||'';const v=S.get(k)||{o:0,d:0};v.o+=vo(x);v.d+=vd(x);S.set(k,v)}if(ST){S.clear();S.set('',{o:ST.o,d:ST.d})}
-  return (pTop?pTop(r):'')+`<section class="panel"><h2>👷 ${t('vbOf')}: ${ils(vBal(r.id))}</h2>${ST?`<p>${stNote(ST)}</p>`:''}<div class="tw"><table class="mt"><thead><tr><th>${t('stOne')}</th><th>${t('vbOwed')}</th><th>${t('vbPaid')}</th><th>${t('vbLeft')}</th></tr></thead><tbody>${[...S].map(([k,v])=>`<tr><td>${k?esc(titleOf('stage',data.get('stage',k))):t('stAny')}</td><td><bdi>${ils(v.o)}</bdi></td><td><bdi>${ils(v.d)}</bdi></td><td><bdi>${ils(v.o-v.d)}</bdi></td></tr>`).join('')}</tbody></table></div>
+  return (pTop?pTop(r):'')+`<section class="panel"><h2>👷 ${t('vbOf')}: ${ils(vBal(r.id))}</h2><p class="row start np">${acts(r.id,'')}</p>${ST?`<p>${stNote(ST)}</p>`:`<div class="kpis">${[['vbOwed',X.own+X.disc],['vbDisc',X.disc],['vbPaid',X.paid],[X.bal<0?'vbOver':'vbLeft',Math.abs(X.bal)]].map(([l,n])=>`<div><small>${t(l)}</small><b><bdi>${ils(n)}</bdi></b></div>`).join('')}</div>${bothBox(r.id,X)}`}${ST||!D.length?`<div class="tw"><table class="mt"><thead><tr><th>${t('stOne')}</th><th>${t('vbOwed')}</th><th>${t('vbPaid')}</th><th>${t('vbLeft')}</th></tr></thead><tbody>${[...S].map(([k,v])=>`<tr><td>${k?esc(titleOf('stage',data.get('stage',k))):t('stAny')}</td><td><bdi>${ils(v.o)}</bdi></td><td><bdi>${ils(v.d)}</bdi></td><td><bdi>${ils(v.o-v.d)}</bdi></td></tr>`).join('')}</tbody></table></div>`:''}
    ${D.length?`<h3>🤝 ${t('dlOf')}</h3><ul class="plain">${D.map(x=>`<li><a href="${KINDS.deal.home}/${esc(x.id)}">${esc(x.name)}</a> ${esc(KINDS.deal.badge(x))}</li>`).join('')}</ul>`:''}<p><a class="btn" href="${KINDS.vbill.home}/new">＋ ${t('vbAdd')}</a></p></section>`};
