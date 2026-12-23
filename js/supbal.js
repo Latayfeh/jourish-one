@@ -38,6 +38,7 @@ export function supOf(p){
    مصروف بناء بلا اتفاق ولا كشف = شروة مدفوعة وخالصة. المورّد اللي إله كشف مستورد: دفعاته لحد آخر الكشف موجودة فيه */
 const bk=p=>live('vbill').some(x=>x.who===p)||live('deal').some(x=>x.who===p&&dealV(x).gross);
 BLD.has=p=>!!supOf(p)||bk(p)||live('cost').some(x=>x.who===p);
+BLD.acct=p=>!!supOf(p)||bk(p);
 BLD.bal=p=>{const s=supOf(p);return s?s.o-s.d:bk(p)?conOf(p).bal:0};
 BLD.tx=p=>{const S=new Set(['vbill','cost'].flatMap(k=>live(k).filter(x=>x.who===p&&x.tx).map(x=>x.tx))),s=supOf(p);if(s)for(const x of live('tx'))if(x.type==='out'&&x.who===p&&(x.date||'')<=s.last&&(!s.from||(x.date||'')>=s.from))S.add(x.id);return S};
 /* [{w,o,d,l,st}] الأكبر باقي أول */

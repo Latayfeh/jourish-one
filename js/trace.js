@@ -3,7 +3,7 @@ import {KINDS,fieldsOf} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,moneyText,dateText,labelOf} from './fields.js';
 import {columns,sums} from './repwin.js';
-import {personBal,BLD} from './money.js';
+import {privBal} from './money.js';
 import {supBals} from './supbal.js';
 import {heldKind,user,saveU} from './seclock.js';
 import {prefs} from './prefs.js';
@@ -47,7 +47,7 @@ export function partyRows(){
   for(const x of live('tx'))for(const id of [x.person,x.who,x.via])if(id&&!M.has(id)&&x.type==='ppl'){const y=at(id);if(y)y.g.add('oth')}
   for(const x of live('tx'))for(const id of new Set([x.person,x.who,x.via,rl.get(x.lease)]))see(id,x.date);
   for(const r of live('rentp'))see(rl.get(r.lease),r.date);for(const k of ['vbill','cost'])for(const r of live(k))see(r.who,r.date);
-  for(const x of M.values()){for(const [c,n] of personBal(x.p.id,BLD.tx(x.p.id)))if(n)x.B.push([n,c,'']);if(!x.g.size)x.g.add('oth')}
+  for(const x of M.values()){for(const [c,n] of privBal(x.p.id))if(n)x.B.push([n,c,'']);if(!x.g.size)x.g.add('oth')}
   return [...M.values()].sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p),'ar'))}
 const tag=g=>{const x=G().find(y=>y[0]===g);return `<span class="badge">${x[1]} ${esc(x[2])}</span>`};
 function rowsHtml(R){const w=norm(Q.q),L=R.filter(x=>(!Q.g||x.g.has(Q.g))&&(!Q.bal||x.B.length)&&(!w||norm([titleOf('person',x.p),x.p.nick,x.p.aka,x.p.code,x.p.phone,...x.w.map(y=>y[1])].join(' ')).includes(w)));

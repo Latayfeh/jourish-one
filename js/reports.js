@@ -6,7 +6,7 @@ import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,changes,pDate} from './ui.js';
 import {funding} from './funding.js';
-import {effect,balances,personBal,totals,SAVING} from './money.js';
+import {effect,balances,netBal,totals,SAVING} from './money.js';
 import {fullRows,bldRows} from './stmt.js';
 import {me} from './vault.js';
 import {matLedger,ITM} from './matui.js';
@@ -44,7 +44,7 @@ function banks(){
   return totals().map(x=>`<h2>${esc(ccName(x.cc))} · ${esc(m(x.n,x.cur))}${x.miss?' *':''}</h2>`+tbl([t('rpBank'),t('rpAcctN'),t('rpCoin'),t('rpBal')],x.L.flatMap(b=>b.A.map(({a,b:n},i)=>`<tr><td>${i?'':`<b>${esc(b.bank)}</b>`}</td><td>${esc(KINDS.acct.name(a))}</td><td>${esc(a.coin||'')}</td><td class="n ${n<0?'neg':''}">${esc(m(n,a.coin))}</td></tr>`).concat(b.A.length>1?[`<tr><td></td><td colspan="2"><i>${t('rpTot')} ${esc(b.bank)}</i></td><td class="n"><b>${esc((b.trust?'(':'')+m(b.n,x.cur)+(b.trust?')':''))}</b></td></tr>`]:[])),`<tr><td colspan="3">${t('rpTot')} ${esc(ccName(x.cc))}</td><td class="n">${esc(m(x.n,x.cur))}</td></tr>`)).join('')||`<p>${t('rpNone')}</p>`;
 }
 function people(){
-  const sv=SAVING.ids(),rows=live('person').filter(p=>!sv.has(p.id)).map(p=>({p,b:personBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))),T={};
+  const sv=SAVING.ids(),rows=live('person').filter(p=>!sv.has(p.id)).map(p=>({p,b:netBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))),T={};
   for(const {b} of rows)for(const [c,n] of b){const y=T[c]||(T[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
   return K(Object.entries(T).flatMap(([c,y])=>[[t('rpOwesMe')+' · '+c,m(y.me,c),'pos'],[t('rpIOwe')+' · '+c,m(y.them,c),'neg']]))+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],rows.map(({p,b})=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`));
 }
@@ -53,11 +53,11 @@ const ROLES=()=>KINDS.person.sections.flatMap(s=>Object.entries(s.f)).find(([k])
 function ppl(){
   const P=live('person').filter(p=>!p._arc&&(R.all||!isDead(p))),O=ROLES(),G=[...O.map(([k,n])=>[k,n[document.documentElement.lang==='en'?1:0]]),['',t('rpNoRole')]];
   return K([[t('rpPplN'),String(P.length)],...O.map(([k,n])=>[n[document.documentElement.lang==='en'?1:0],String(P.filter(p=>p.roles?.includes(k)).length)]).filter(x=>x[1]!=='0').slice(0,5)])+
-   G.map(([k,n])=>{const L=P.filter(p=>k?p.roles?.includes(k):!p.roles?.length).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)));return L.length?`<h2>${esc(n)} (${L.length})</h2>`+tbl([t('rpPerson'),t('rpTel'),t('rpCty'),t('rpBal')],L.map(p=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n">${esc(p.tel||'')}</td><td>${esc(p.cty||'')}</td><td class="n">${personBal(p.id).map(([c,n])=>esc(m(n,c))).join('<br>')}</td></tr>`)):''}).join('');
+   G.map(([k,n])=>{const L=P.filter(p=>k?p.roles?.includes(k):!p.roles?.length).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)));return L.length?`<h2>${esc(n)} (${L.length})</h2>`+tbl([t('rpPerson'),t('rpTel'),t('rpCty'),t('rpBal')],L.map(p=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n">${esc(p.tel||'')}</td><td>${esc(p.cty||'')}</td><td class="n">${netBal(p.id).map(([c,n])=>esc(m(n,c))).join('<br>')}</td></tr>`)):''}).join('');
 }
 function party(){
   const p=data.get('person',R.pid);
-  if(!p){const P=live('person').filter(x=>!x._arc).map(x=>({x,b:personBal(x.id)})).filter(r=>r.b.length).sort((u,v)=>titleOf('person',u.x).localeCompare(titleOf('person',v.x)));
+  if(!p){const P=live('person').filter(x=>!x._arc).map(x=>({x,b:netBal(x.id)})).filter(r=>r.b.length).sort((u,v)=>titleOf('person',u.x).localeCompare(titleOf('person',v.x)));
     return `<p class="mut">${t('rpPickHint')}</p>`+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],P.map(({x,b})=>`<tr><td><a href="javascript:void 0" data-act="rpPid" data-v="${esc(x.id)}">${esc(titleOf('person',x))}</a></td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`))}
   const A=fullRows(p.id).filter(r=>!R.cur||r.x.amount.c===R.cur),pre=r=>R.from&&String(r.x.date)<R.from,L=A.filter(r=>!pre(r)&&inRange(String(r.x.date))),T={};
   for(const r of A){if(r.kind==='via'||r.kind==='bld')continue;const c=r.x.amount.c,y=T[c]||(T[c]={start:0,give:0,take:0,end:0}),v=(r.kind==='give'?1:-1)*r.x.amount.n;if(pre(r))y.start+=v;else if(inRange(String(r.x.date))){y[r.kind]+=r.x.amount.n}}

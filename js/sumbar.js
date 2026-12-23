@@ -3,7 +3,7 @@
 import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
 import {decimals,titleOf,showField,isEmpty} from './fields.js';
-import {balances,totals,flag,here,SAVING} from './money.js';
+import {balances,totals,flag,here,SAVING,netBal} from './money.js';
 import {costsOf,kids} from './build.js';
 import {supBals} from './supbal.js';
 import {dueAll} from './daily.js';
@@ -40,7 +40,8 @@ export const SUM={
   },
   person(R){
     const sv=SAVING.ids(),I=new Set(R.map(r=>r.id).filter(i=>!sv.has(i))),M=new Map();
-    for(const x of live('tx'))if(x.type==='ppl'&&x.amount?.n&&I.has(x.person)){const c=x.amount.c;add(M.get(c)||M.set(c,new Map()).get(c),x.person,(x.dir==='give'?1:-1)*x.amount.n)}
+    const BW=new Set(['vbill','cost','deal','mtot'].flatMap(k=>live(k).map(x=>x.who)).filter(i=>i&&I.has(i)));for(const i of BW)for(const [c,n] of netBal(i))add(M.get(c)||M.set(c,new Map()).get(c),i,n);
+    for(const x of live('tx'))if(x.type==='ppl'&&x.amount?.n&&I.has(x.person)&&!BW.has(x.person)){const c=x.amount.c;add(M.get(c)||M.set(c,new Map()).get(c),x.person,(x.dir==='give'?1:-1)*x.amount.n)}
     const open=[...M].map(([c,P])=>[c,[...P].filter(y=>y[1])]).filter(y=>y[1].length).sort((a,b)=>b[1].length-a[1].length);if(!open.length)return null;
     const C=open.map(y=>y[0]),c=pickC('person',C),P=open.find(y=>y[0]===c)[1],s=g=>P.filter(y=>g*y[1]>0).reduce((n,y)=>n+Math.abs(y[1]),0);
     return {C,c,figs:[[t('smMe'),s(1),c],[t('smThem'),s(-1),c],[t('smDiff'),s(1)-s(-1),c]],title:t('smTop5'),bars:top(new Map(P),5).map(([p,n])=>({...person(p),n,c})),note:t('smPplNote'),sign:1};

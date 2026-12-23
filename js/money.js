@@ -26,11 +26,17 @@ export const balText=(id,n)=>{const a=A(id);return a?moneyText({n,c:a.coin})+' '
 export const SAVING={ids:()=>new Set()};
 /* رصيد الشخص: موجب = إلي عنده، سالب = إله عندي. لكل عملة لحالها */
 /* حساب البناء للشخص: supbal بيعبّيها. tx = حركات محسوبة بحساب البناء، bal = الباقي إله بالشيكل (قروش)، has = إله حساب بناء */
-export const BLD={tx:()=>new Set(),bal:()=>0,has:()=>false};
+export const BLD={tx:()=>new Set(),bal:()=>0,has:()=>false,acct:()=>false};
 export function personBal(pid,skip){
   const M=new Map();for(const r of data.list('tx'))if(r.person===pid&&r.type==='ppl'&&r.amount&&!skip?.has(r.id)){const c=r.amount.c;M.set(c,(M.get(c)||0)+(r.dir==='give'?1:-1)*r.amount.n)}
   return [...M].filter(x=>x[1]);
 }
+/* الرصيد بلا حساب البناء: دفعات البناء برّا، والدفعة اللي لسا مش مربوطة بكشف المعلم سلفة عليه */
+export function privBal(pid){if(!BLD.has(pid))return personBal(pid);const W=BLD.tx(pid),M=new Map(personBal(pid,W));
+  if(BLD.acct(pid))for(const r of data.list('tx'))if(r.who===pid&&(r.type==='out'||r.type==='in')&&r.amount&&!W.has(r.id)){const c=r.amount.c;M.set(c,(M.get(c)||0)+(r.type==='out'?1:-1)*r.amount.n)}
+  return [...M].filter(x=>x[1])}
+/* الرصيد الموحّد: الخاص ناقص الباقي إله بالبناء */
+export function netBal(pid){const b=BLD.has(pid)?BLD.bal(pid):0,L=privBal(pid);if(!b)return L;const M=new Map(L);M.set('ILS',(M.get('ILS')||0)-b);return [...M].filter(x=>x[1])}
 /* الشهر المقفول (روتين الشهر) */
 export const isShut=d=>{const r=data.list('lgcy').find(r=>r.name==='o:mLock');if(!r||!d)return false;const m=/\d{4}-\d\d/.exec(r.json||'');return !!m&&d.slice(0,7)<=m[0]};
 /* القفل على كل سجل فيه مصاري بتاريخ: الحركات، البناء، المحل، الخزنة */

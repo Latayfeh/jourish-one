@@ -6,7 +6,7 @@ import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
 import {t,pick} from './i18n.js';
 import {esc,actions,toast,ask} from './ui.js';
 import {ck,selBar} from './sel.js';
-import {effect,balances,totals,personBal,SAVING} from './money.js';
+import {effect,balances,totals,netBal,SAVING} from './money.js';
 import {newId} from './crypto.js';
 import {me} from './vault.js';
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc),m=v=>moneyText(v)+' '+v.c,an=id=>{const a=data.get('acct',id);return a?(KINDS.acct.name?.(a)||a.name):'—'};
@@ -42,7 +42,7 @@ if(KINDS.recur){KINDS.recur.badge=r=>{const n=dueOf(r).length;return n?'⏰ '+n:
 /* الرئيسية: ملخص سريع (مجموع كل دولة، هالشهر، الديون) وآخر الحركات */
 export function homeSum(){
   const T=totals(),ym=today().slice(0,7),M={},isF=funding();for(const x of live('tx'))if((x.type==='in'||x.type==='out')&&!isF(x)&&x.amount&&x.date?.startsWith(ym)){const y=M[x.amount.c]||(M[x.amount.c]={in:0,out:0});y[x.type]+=x.amount.n}
-  const D={},sv=SAVING.ids();for(const p of live('person'))if(!sv.has(p.id))for(const [c,n] of personBal(p.id)){const y=D[c]||(D[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
+  const D={},sv=SAVING.ids();for(const p of live('person'))if(!sv.has(p.id))for(const [c,n] of netBal(p.id)){const y=D[c]||(D[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
   const fl=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':'',L=live('tx').sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
   if(!T.length&&!L.length)return '';
   return `<section class="panel hsum"><div class="k kpis">${T.map(x=>`<a href="${KINDS.acct.home}"><small>${fl(x.cc)}${esc(new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(x.cc||'ZZ'))}</small><b dir="ltr">${esc(m({n:x.n,c:x.cur}))}</b></a>`).join('')}
@@ -57,7 +57,7 @@ export function archiveBody(){
 }
 /* كشوف الجهات: كل جهة/مورد/معلم ورصيده */
 export function partiesBody(){
-  const L=live('person').filter(p=>(p.roles||[]).some(r=>/party|supp|worker|vend|teach|cont/.test(r))||personBal(p.id).length).map(p=>[p,personBal(p.id)]).sort((a,b)=>titleOf('person',a[0]).localeCompare(titleOf('person',b[0]),'ar'));
+  const L=live('person').filter(p=>(p.roles||[]).some(r=>/party|supp|worker|vend|teach|cont/.test(r))||netBal(p.id).length).map(p=>[p,netBal(p.id)]).sort((a,b)=>titleOf('person',a[0]).localeCompare(titleOf('person',b[0]),'ar'));
   const S=s=>sumC(L.flatMap(x=>x[1]).filter(([,n])=>n*s>0),([c,n])=>({c,n:Math.abs(n)}));
   return `<p class="info">${t('ptyHint')}</p>`+(L.length?kbox([[nL(),L.length],...S(1).map(([c,n])=>[t('kLak')+' '+c,m({n,c}),'pos']),...S(-1).map(([c,n])=>[t('kAlek')+' '+c,m({n,c}),'neg'])]):'')+(L.length?`<div class="tw"><table class="stmt"><tbody>${L.map(([p,B])=>`<tr><td><a href="${KINDS.person.home}/${esc(p.id)}">${esc(titleOf('person',p))}</a></td><td class="num">${B.map(([c,n])=>`<span class="${n>0?'pos':n<0?'neg':''}">${esc(moneyText({n,c}))} ${c}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="none">${t('noneYet')}</p>`);
 }

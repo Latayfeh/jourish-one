@@ -7,7 +7,7 @@ import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText,itemName,item} from './fields.js';
 import {funding} from './funding.js';
-import {effect,balances,personBal} from './money.js';
+import {effect,balances,netBal} from './money.js';
 import {fullRows} from './stmt.js';
 import {conSecs,conTitle,isWorker,conIds} from './deals.js';
 import {listHtml,groupsOf,clean,hooks} from './repwin.js';
@@ -73,7 +73,7 @@ function mSecs(){const L=[['mon','💰 '+T('المصاريف والدخل','Inco
   const W=[...M.values()].filter(y=>y.i||y.o).sort((p,q)=>an(p.a.id).localeCompare(an(q.a.id),'ar'));if(W.length)L.push(['acc','🏦 '+T('حركة الحسابات','Account movement'),tbl([T('الحساب','Account'),T('أول الفترة','Start'),T('دخل','In'),T('طلع','Out'),T('آخر الفترة','End')],W.map(y=>`<tr><td>${esc(an(y.a.id))}</td>${n2(y.s,y.a.coin)}${n2(y.i,y.a.coin,'pos')}${n2(y.o,y.a.coin,'neg')}${n2(y.s+y.i-y.o,y.a.coin)}</tr>`))]);
   const sh=shopPer();if(sh)L.push(['shop','🏪 '+T('المحل','Shop'),sh]);const sl=salTbl();if(sl)L.push(['sal','👷 '+T('رواتب المحل','Shop salaries'),sl]);
   const c=live('cost').filter(x=>x.amount&&inRange(x.date||''));if(c.length)L.push(['bld','🧱 '+T('مصاريف البناء حسب المرحلة','Building costs by stage'),listHtml('cost',c,{grp:'stage',sum:true},groupsOf('cost',c).some(g=>g[0]==='stage')?groupsOf('cost',c):[['stage',T('المرحلة','Stage')]])]);
-  if(live('person').some(p=>personBal(p.id).length))L.push(['ppl','👥 '+T('مين إله ومين عليه (لليوم)','Balances with people (today)'),BODY.people()]);return L}
+  if(live('person').some(p=>netBal(p.id).length))L.push(['ppl','👥 '+T('مين إله ومين عليه (لليوم)','Balances with people (today)'),BODY.people()]);return L}
 function shopPer(){const S=shopIn();if(!S.length)return '';const F=KINDS.shop.sections[0].f,cn=(f,c)=>c==='sal'?T('رواتب','Salaries'):pick((F[f].o.find(o=>o[0]===c)||[0,[T('بدون تصنيف','No category'),'No category']])[1]),C={};
   for(const x of S){const i=x.type==='in',o=x.type==='out'||x.type==='sal';if(!i&&!o)continue;const k=x.amount.c+(x.us?'|us':''),y=C[k]||(C[k]={i:new Map(),o:new Map()});addTo(i?y.i:y.o,i?cn('cin',x.cin):cn('cout',isSal(x)?'sal':x.cout),x.amount.n)}
   return Object.entries(C).sort((a,b)=>a[0].includes('|')-b[0].includes('|')).map(([ck,y])=>{const [c,us]=ck.split('|'),I=sumM(y.i),O=sumM(y.o),r=(M,t)=>tbl([T('التصنيف','Category'),T('المبلغ','Amount'),'%'],[...M].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td>${n2(n,c)}<td class="n">${t?Math.round(n/t*100):0}%</td></tr>`),`<tr><td>${T('المجموع','Total')}</td>${n2(t,c)}<td></td></tr>`);

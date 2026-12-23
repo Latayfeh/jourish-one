@@ -6,7 +6,7 @@ import {cryptoNow} from './prices.js';
 import * as data from './data.js';
 import {KINDS,today} from './kinds.js';
 import {decimals,moneyText,dateText,itemName,item,titleOf,west} from './fields.js';
-import {balances,personBal,SAVING,flag} from './money.js';
+import {balances,netBal,SAVING,flag} from './money.js';
 import {convert,fetchToday} from './fx.js';
 import './assets.js';
 import {funding,fundBox,rentIds} from './funding.js';
@@ -66,7 +66,7 @@ export function worth(){
   {const q=cryptoNow();if(q)add('🪙 '+T('العملات الرقمية (سعر السوق)','Crypto (market price)'),c2(q.n,q.c),'#/accounts/wallets');const b=!q&&live('crypto').filter(r=>r.kind==='bal'&&r.amount).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];if(b)add('🪙 '+T('العملات الرقمية (آخر رصيد)','Crypto (last balance)'),c2(b.amount.n,b.amount.c),'#/accounts/wallets')}
   {const g=gram();add('💍 '+T('المقتنيات','Valuables'),S('val',r=>g&&pure(r)?c2(Math.round(pure(r)*g*100),'AED'):r.cost&&c2(r.cost.n,r.cost.c)),'#/accounts/valuables')}
   for(const p of live('prop'))if(!p._arc&&propVal(p))add('🏘 '+p.name,c2(propVal(p).n,propVal(p).c),'#/property/units/'+p.id);
-  let recv=0;const R=[];for(const p of live('person')){if(sv.has(p.id))continue;const n=personBal(p.id).reduce((s,[c,x])=>s+c2(x,c),0),h='#/people/all/'+p.id;if(Math.round(n)>0){recv+=n;R.push([titleOf('person',p),n,h])}else if(Math.round(n)<0)P.push(['👤 '+titleOf('person',p),-n,h])}
+  let recv=0;const R=[];for(const p of live('person')){if(sv.has(p.id))continue;const n=netBal(p.id).reduce((s,[c,x])=>s+c2(x,c),0),h='#/people/all/'+p.id;if(Math.round(n)>0){recv+=n;R.push([titleOf('person',p),n,h])}else if(Math.round(n)<0)P.push(['👤 '+titleOf('person',p),-n,h])}
   add('👥 '+T('إلك عند الناس','Owed to you')+' ('+R.length+')',recv,'#/people/parties');
   const a=A.reduce((s,x)=>s+x[1],0),l=P.reduce((s,x)=>s+x[1],0);return {A,P:P.sort((x,y)=>y[1]-x[1]),a,l,net:a-l,miss}}
 export function balanceBody(){
@@ -75,7 +75,7 @@ export function balanceBody(){
   return `<section class="panel np"><div class="rpbar">${curSel()}</div></section>${missNote(w.miss)}<div class="k kpis">${box('⚖️ '+T('صافي الثروة','Net worth'),esc(fmt(w.net)),w.net<0?'neg':'pos')}${box(T('اللي إلك','Assets'),esc(fmt(w.a)),'pos')}${box(T('اللي عليك','Liabilities'),esc(fmt(w.l)),'neg')}</div>
    <section class="panel"><h2>🟢 ${T('اللي إلك','Assets')}</h2>${part(w.A,w.a)}</section><section class="panel"><h2>🔴 ${T('اللي عليك','Liabilities')}</h2>${part(w.P,w.l)}</section>
    <section class="panel"><h2>🕘 ${T('صافي الثروة شهر بشهر','Net worth history')}</h2><p class="np"><button class="btn" data-act="wSnap">📌 ${T('سجّل رقم هالشهر','Record this month')}</button></p>${tbl([T('الشهر','Month'),T('الأصول','Assets'),T('الالتزامات','Liabilities'),T('الصافي','Net')],H.map(x=>`<tr><td>${esc(mName(x.k))}</td>${N(aed(x.assets))}${N(aed(x.liab))}${N(aed(x.net))}</tr>`))}</section>
-   <p class="mut">${T('المحل والبناء والخزنة مش داخلين بهالرقم: كل واحد إله تقريره. المدّخر بالضمان كمان لحاله.','Shop, building and the safe have their own reports and are not included.')}</p>`}
+   <p class="mut">${T('الباقي للمعلمين والمورّدين داخل باللي عليك. المحل والخزنة ومصاريف البناء مش داخلين بهالرقم: كل واحد إله تقريره. المدّخر بالضمان كمان لحاله.','What you still owe contractors and suppliers is included. Shop, building costs and the safe have their own reports and are not included.')}</p>`}
 actions.wSnap=async()=>{const c=W.cur;W.cur='AED';const w=worth();W.cur=c;if(w.miss.size)return toast(T('في عملة بلا سعر صرف. حط سعرها أول.','A rate is missing.'));const k=today().slice(0,7),r=n=>Math.round(n/100),L=(old('o:snaps')||[]).filter(x=>x.k!==k);
   await put('o:snaps',[...L,{k,net:r(w.net),assets:r(w.a),liab:r(w.l)}]);toast(T('انحفظ','Saved'));data.redraw()};
 
