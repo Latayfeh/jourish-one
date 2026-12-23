@@ -33,6 +33,7 @@ const H={
  'settings/privacy':['إخفاء المبالغ لما ينفتح الموقع، ورقم سري لأي قسم بدك إياه.','Cover amounts when the site opens, and put a PIN on any section.'],
  'settings/letter':['العنوان وسطر التواصل والتوقيع اللي بيطلعوا على كل تقرير.','Title, contact line and signature on every report.'],
  'property/inherit':['قسمة الإرث: الأراضي والحصص لكل شخص، ومطابقتها مع الورقة.','Inheritance division.'],
+ 'property/carx':['مصاريف سيارات ما طلعت من حساب. اللي دفعته من حساب سجّله حركة عادية واختار السيارة، وبيطلع لحاله بكشفها.','Car costs not paid from an account.'],
  'property/cars':['السيارات وأوراقها وتواريخ الترخيص والتأمين.','Cars.'],
  'shop/main':['المحل: ملخص الصناديق والأرصدة.','Shop summary.'],
  'shop/moves':['حركات المحل، منفصلة عن حساباتك الشخصية.','Shop moves.'],

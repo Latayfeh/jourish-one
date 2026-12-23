@@ -12,6 +12,7 @@ import './fx.js';
 import './assets.js';
 import './papers.js';
 import './docview.js';
+import './carview.js';
 import './build.js';
 import './stmt.js';
 import './lgperson.js';
@@ -31,6 +32,7 @@ import './prices.js';
 import './faces.js';
 import './lgsel.js';import './clr.js';import './sugg.js';
 import './cashbox.js';
+import {dressSort} from './sort.js';
 import './trips.js';
 import './rates.js';
 import {sync as syncHide,eyeBtn} from './hide.js';
@@ -63,7 +65,7 @@ function render(moved){
   for(const i of opened){const e=document.getElementById(i);if(e)e.open=true}
   syncHide();if(isOpen())paint();
   if(forming)mounted();else if(isOpen())forget();
-  dress($('#main'));paintThumbs();fold();
+  dress($('#main'));dressSort($('#main'));paintThumbs();fold();
   if(moved){scrollTo(0,moved===true?0:moved);if(!forming||!document.activeElement?.closest('#rec'))$('#main').focus({preventScroll:true})}
   else if(fid){const e=document.getElementById(fid);e?.focus();try{e?.setSelectionRange(...sel)}catch{}}
   else if(key)[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act===key[0]&&b.dataset.v===key[1]&&!b.disabled)?.focus({preventScroll:true});

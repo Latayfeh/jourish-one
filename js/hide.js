@@ -28,6 +28,8 @@ export const eyeBtn=()=>'<button class="ib eye" id="eye" data-act="eye" hidden><
 function hide(){shown=false;clearTimeout(tm);sync()}
 const hideNow=()=>{hide();data.redraw()};
 function timer(){clearTimeout(tm);const m=cfg().min??10;if(m)tm=setTimeout(()=>{hide();if(!B.classList.contains('forming'))data.redraw();toast(T('🙈 رجعت الأرقام انخفت','🙈 Numbers hidden again'))},m*6e4)}
+/* المدة بتنعد من آخر حركة، مش من وقت الإظهار */
+let seen=0;for(const e of ['pointerdown','pointermove','keydown','input','wheel','touchmove'])addEventListener(e,()=>{const n=Date.now();if(!shown||n-seen<2000)return;seen=n;timer()},{passive:true,capture:true});
 function show(){shown=true;timer();sync();data.redraw()}
 addEventListener('j1lock',hide);
 let done=null,pw=false;

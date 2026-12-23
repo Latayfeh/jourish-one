@@ -44,6 +44,8 @@ actions.slForgot=()=>{pwMode=!pwMode;const i=$('#slP');if(i)i.value='';data.redr
 export const lockNow=()=>{open.clear();setOk=0;pwMode=false};
 actions.slLockNow=()=>{open.clear();toast(T('🔒 انقفلت الأقسام','🔒 Sections locked'));data.redraw()};
 addEventListener('j1lock',lockNow);
+/* المدة بتنعد من آخر حركة، مش من وقت الفتح */
+let seen=0;for(const e of ['pointerdown','pointermove','keydown','input','wheel','touchmove'])addEventListener(e,()=>{const n=Date.now();if(n-seen<2000)return;seen=n;for(const [k,x] of open)if(x>n)open.set(k,till())},{passive:true,capture:true});
 /* الوقت خلص: بيرجع ينقفل، إلا إذا عم تعبّي شاشة إدخال أو في نافذة مفتوحة */
 setInterval(()=>{if(document.body.classList.contains('forming')||$('#dlg')?.open)return;let hit=false;for(const [k,x] of open)if(x<=Date.now()){open.delete(k);hit=true}if(hit&&data.ready())data.redraw()},5000);
 /* ---- شاشة الإعدادات ---- */

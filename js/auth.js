@@ -137,7 +137,7 @@ export async function startAuth(cb){
   try{const r=await dbx.finish();if(r)toast(t('linkedNow'));else if(r===false)toast(t('linkFail'))}catch(e){toast(t(reasons(e)))}
   if(!V.exists()&&dbx.linked())await fetchAccount();
   supported().then(x=>{bio=x;if(V.isOpen())redraw()});
-  for(const e of ['pointerdown','keydown','wheel','touchmove'])addEventListener(e,()=>{idleCheck();last=Date.now()},{passive:true,capture:true});
+  for(const e of ['pointerdown','pointermove','keydown','input','wheel','touchmove'])addEventListener(e,()=>{idleCheck();last=Date.now()},{passive:true,capture:true});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
   setInterval(()=>idleCheck(),5000);
 }

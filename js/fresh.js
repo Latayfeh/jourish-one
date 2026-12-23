@@ -10,7 +10,7 @@ const T=(a,e)=>prefs.lang==='en'?e:a,KEEP=new Set(['user','dev','list','fx','log
 let busy='';
 const kinds=()=>Object.keys(KINDS).filter(k=>!KEEP.has(k));
 const all=()=>kinds().flatMap(k=>data.list(k).filter(r=>!(k==='lgcy'&&r.name==='files')).map(r=>[k,r]));
-const gone=()=>kinds().flatMap(k=>data.deleted(k).filter(r=>r.wiped).map(r=>[k,r]));
+const gone=()=>kinds().flatMap(k=>data.deleted(k).filter(r=>r.wiped&&r.wiped!=='x').map(r=>[k,r]));
 const main=()=>data.list('person').length+data.list('tx').length+data.list('acct').length;
 export function freshBody(){
   const A=all(),G=gone(),C=new Map();for(const [k,r] of A){const x=C.get(k)||C.set(k,{n:0,own:0}).get(k);x.n++;if(!r.oid)x.own++}

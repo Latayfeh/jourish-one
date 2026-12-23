@@ -50,11 +50,6 @@ export function checksBody(){
    GR.map(([g,i,n])=>{const X=L.filter(x=>x.g===g).sort((a,b)=>b.sev-a.sev);return X.length?`<section class="panel"><details ${OPEN===g?'open':''} data-tog="${g}"><summary><h2 class="inl">${i} ${esc(n)} (${X.length})</h2></summary><ul class="plain ck">${X.slice(0,300).map(x=>`<li>${S[x.sev]} ${x.html}</li>`).join('')}</ul>${X.length>300?`<p class="mut">+${X.length-300}</p>`:''}</details></section>`:''}).join('');
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.tog&&d.open){OPEN=d.dataset.tog;localStorage.setItem('j1.chk',OPEN)}},true);
-/* سجل الوفيات: كل متوفى بتاريخه وعمره، الأحدث أول */
-export function deathsBody(){
-  const L=live('person').filter(p=>p.dod||p.roles?.includes('dead')).sort((a,b)=>(b.dod||'').localeCompare(a.dod||'')),age=p=>{const b=p.dob?+p.dob.slice(0,4):+p.doby||0,d=p.dod?+p.dod.slice(0,4):0;return b&&d?d-b:''};
-  return `<section class="panel"><p class="mut">${t('dtNote')}</p><div class="tw"><table class="stmt"><thead><tr><th>${t('rpPerson')}</th><th>${t('dtDate')}</th><th>${t('dtAge')}</th><th>${t('dtPlace')}</th></tr></thead><tbody>${L.map(p=>`<tr><td><a href="${KINDS.person.home}/${esc(p.id)}">${esc(P(p))}</a></td><td>${p.dod?esc(dateText(p.dod)):'—'}</td><td class="num">${age(p)}</td><td>${esc(p.burial||'')}</td></tr>`).join('')||`<tr><td colspan="4">${t('rpNone')}</td></tr>`}</tbody></table></div></section>`;
-}
 /* الإحصائيات: أرقام سريعة عن كل الأقسام */
 export function statsBody(){
   const PP=live('person'),c=k=>live(k).filter(r=>!r._arc).length,yrs={};for(const x of live('tx'))if(x.date){const y=x.date.slice(0,4);yrs[y]=(yrs[y]||0)+1}

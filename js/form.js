@@ -71,7 +71,7 @@ export function formPage(kind,id,copy,tok){
   return {title,form:true,key:'',html:`<div class="fhead"><button class="ib" data-act="fBack" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></button><span class="ic">${K.icon}</span><h1>${esc(title)}</h1><span id="fstate"></span></div>
    ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:from.has(kind+'/'+S.id)?`<p class="info">↩ ${t('backEdit')}</p>`:kind==='marriage'?`${S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<details class="info"><summary>❓ ${t('marHelpT')}</summary><ol>${t('marHelp').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
    ${secs.length>1?`<div class="fsecs" role="group" aria-label="${esc(t('sections'))}">${secs.map((s,i)=>`<button data-act="fSec" data-v="${i}">${s.icon} ${esc(pick(s.n))}<span class="reddot" data-sd="${i}" hidden></span></button>`).join('')}</div>`:''}
-   <form id="rec" novalidate>${secs.map((s,i)=>`<section class="panel fsec" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}</h2>${i?'':cc.bar(S)}<div class="fgrid">${Object.keys(s.f).map(one).join('')}</div></section>`).join('')}</form>
+   <form id="rec" novalidate>${secs.map((s,i)=>`<section class="panel fsec ${s.fold&&s.fold(S.raw)&&!Object.keys(s.f).some(f=>S.F[f].t!=='files'&&(S.loose[f]||S.raw[f]&&typeof S.raw[f]!=='object'))?'fcl':''}" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}${s.fold?` <button type="button" class="ib" data-act="fFold" data-v="${i}" aria-label="${esc(t('foldT'))} ${esc(pick(s.n))}"><span class="chev" aria-hidden="true"></span></button>`:''}</h2>${i?'':cc.bar(S)}<div class="fgrid">${Object.keys(s.f).map(one).join('')}</div></section>`).join('')}</form>
    <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button><button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>${S.home||ret.has(tok)?`<button class="btn" data-act="fBack">${t(ret.has(tok)?'cancel':'laterBtn')}</button>`:''}`}</div>`};
 }
 /* بعد ما تنرسم الشاشة */
@@ -139,7 +139,8 @@ actions.fDropTo=h=>{if(!S)return go(h);hop=true;return drop(S).then(()=>go(h))};
 /* ✏️ جنب الحقل: ملف المختار بيفتح للتعديل */
 actions.fOpen=async f=>{const s=S;if(!s||!linked(f))return;const k=ofK(f),id=s.raw[f];if(s.adding)return toast(t('filesBusy'));later();await flush();if(S!==s)return;from.set(k+'/'+id,location.hash);hop=true;go(KINDS[k].home+'/'+id+'/edit')};
 actions.fBack=()=>{const k=S.tok,R=ret.get(k),fk=S.kind+'/'+S.id,bk=S.id&&from.get(fk);if(bk){from.delete(fk);hop=true;return go(bk)}if(R){hop=true;return drop(S).then(()=>{ret.delete(k);pre.delete(k);go(R.hash)})}go(S.home?KINDS.person.home+'/'+S.home:KINDS[S.kind].home+(S.id?'/'+S.id:''))};
-actions.fSec=i=>$('#sec'+i).scrollIntoView({block:'start',behavior:'smooth'});
+actions.fFold=i=>$('#sec'+i).classList.toggle('fcl');
+actions.fSec=i=>$('#sec'+i).classList.remove('fcl')||$('#sec'+i).scrollIntoView({block:'start',behavior:'smooth'});
 async function drop(s){s.done=true;await queue;await data.putDraft(s.key,null,s.enc);if(S===s)S=null}
 actions.fDrop=async()=>{const s=S;if(dirty()&&!await ask(t('dropAsk'),t('dropYes'),t('keepEdit')))return;await drop(s);const bk=s.id&&from.get(s.kind+'/'+s.id);if(bk){from.delete(s.kind+'/'+s.id);hop=true;return go(bk)}s.id?go(KINDS[s.kind].home+'/'+s.id):data.redraw(true)};
 actions.fClear=()=>{

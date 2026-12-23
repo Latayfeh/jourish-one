@@ -16,9 +16,9 @@ import {norm,esc,actions,ask,toast} from './ui.js';
 import {editBack} from './form.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
 /* [نوع السجل، أيقونة، اسم، مجموعة، قسم، مفتاح القديم، مين بيضل] */
-const SEC=[['doc','🪪',['الوثائق','Documents'],'docs','papers','docs','new'],['car','🚗',['سياراتك','Your cars'],'property','cars','cars','new'],['scar','🏪',['سيارات المحل','Shop cars'],'shop','cars','shop','new'],
+const SEC=[['doc','🪪',['الوثائق','Documents'],'docs','papers','docs','new'],['car','🚗',['سياراتك','Your cars'],'property','cars','cars','new'],['cexp','🔧',['مصاريف السيارات','Car expenses'],'property','carx','cars','new'],['scar','🏪',['سيارات المحل','Shop cars'],'shop','cars','shop','new'],
  ['hland','🗺️',['أراضي الإرث','Inherited land'],'property','hlands','her','old'],['hdeed','📜',['الحجج','Deeds'],'property','hdeeds','her','old'],['heir','👪',['أفراد القسمة','Family in division'],'property','heirs','her','old'],['will','🖋️',['الوصية','Will'],'docs','will','will','old']];
-const ROW={docs:'doc',cars:'car',scar:'scar',hland:'hland',hdeed:'hdeed',heir:'heir',will:'will'},NOPE=new Set(['oid','oids','_arc']);
+const ROW={docs:'doc',cars:'car',carx:'cexp',scar:'scar',hland:'hland',hdeed:'hdeed',heir:'heir',will:'will'},NOPE=new Set(['oid','oids','_arc']);
 let cur='doc',rows=null,key=null,busy=false;
 /* القرار «خلّي الجديد» بينحفظ ببصمة القيمة القديمة، فإذا تغيّرت القديمة بيرجع السؤال */
 export const hash=v=>{let h=5381;for(const c of JSON.stringify(v))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
@@ -39,7 +39,7 @@ export function compare(){
   planHold({rows:R,ch:{},extra:{},cmp:C},{line:(r,title)=>({key:r.key,k:r.k,id:r.id,title,msgs:[],v:{}}),say:()=>{},put:()=>{},A:new Map(),pid,rowOid:byOid});
   const OK=okMap(),out=Object.fromEntries(SEC.map(s=>[s[0],{old:0,same:0,miss:[],gone:[],off:[],fill:[],diff:[],only:[]}]));
   const gone=Object.fromEntries(SEC.map(([k])=>[k,new Map(data.deleted(k).flatMap(r=>[r.oid,...(r.oids||[])].filter(Boolean).map(o=>[o,r.id])))])),seen=Object.fromEntries(SEC.map(([k])=>[k,new Set()]));
-  for(const c of C){const g=out[c.kind];if(!g)continue;g.old++;const oid=c.v.oid,F=fieldsOf(c.kind);c.k=c.kind+'|'+oid;
+  for(const c of C){const g=out[c.kind];if(!g||c.kind==='cexp'&&!data.get('car',c.rec.car))continue;g.old++;const oid=c.v.oid,F=fieldsOf(c.kind);c.k=c.kind+'|'+oid;
     if(!c.e){if(OK[c.k])g.off.push(c);else if(gone[c.kind].has(oid)){c.was=gone[c.kind].get(oid);g.gone.push(c)}else g.miss.push(c);continue}
     seen[c.kind].add(c.e.id);if(OK[c.k]){g.off.push(c);continue}c.gap={};c.dif=[];
     for(const f in c.rec){const a=c.rec[f],b=c.e[f];if(NOPE.has(f)||!F[f]||no(a))continue;
@@ -64,7 +64,7 @@ export const box=(id,i,h,n,note,body,open)=>n?`<details class="panel pm" data-bx
 const sec=k=>SEC.find(s=>s[0]===k),B=(a,v,h,c='')=>`<button class="btn sm ${c}" data-act="${a}" data-v="${esc(v)}">${h}</button>`;
 /* أزرار السجل الجديد: تعديل بيرجع لنفس المكان، وحذف بيروح على المحذوفات */
 export const tools=(k,id)=>B('cmEdit',k+'/'+id,'✏️ '+T('عدّل','Edit'))+B('cmDel',k+'/'+id,'🗑 '+T('احذف الجديد','Delete new'));
-function part(s,g){const [k,,,gid,sid,,win]=s,N=win==='new',old=k==='doc'?'#/docs/papers/old':`#/${gid}/${sid}`;
+function part(s,g){const [k,,,gid,sid,,win]=s,N=win==='new',old=k==='cexp'?'#/property/cars/old':N?`#/${gid}/${sid}/old`:`#/${gid}/${sid}`;
   const kp=(i,l,v,c='')=>`<div><small>${i} ${l}</small><b class="${c}">${v}</b></div>`,nb=g.miss.length+g.fill.length;
   const kpis=`<div class="k kpis">${kp('📚',T('بالقديمة','In old'),g.old)}${kp('✅',T('متطابق','Matching'),g.same)}${kp('➕',T('بالقديمة ومش بالجديدة','Only in old'),g.miss.length,N&&g.miss.length?'late':'')}${kp('↔',T('مختلف','Different'),g.diff.length,g.diff.length?'late':'')}${kp('🆕',T('بالجديدة بس','Only in new'),g.only.length,!N&&g.only.length?'late':'')}</div>`;
   const only=g.only.length?`<ul class="plain cl">${g.only.map(r=>`<li>${link(k,r)}<span class="row">${tools(k,r.id)}</span></li>`).join('')}</ul>`:'';
@@ -102,6 +102,9 @@ actions.cmEdit=v=>{const i=v.indexOf('/');editBack(v.slice(0,i),v.slice(i+1))};
 /* حذف الجديد: القديم المقابل بينشال من المقارنة كمان، وإلا «جيب الناقص» بيرجّعه */
 actions.cmDel=async v=>{if(busy)return;const i=v.indexOf('/'),k=v.slice(0,i),id=v.slice(i+1),r=data.get(k,id);if(!r)return;await actions.rDelL(v);const n=data.get(k,id);if(n&&!n._del&&!(n._arc&&!r._arc))return;
   const O=k==='marriage'?['mar|'+r.h+'|'+r.w]:[r.oid,...(r.oids||[])].filter(Boolean).map(o=>(k==='person'?'per':k)+'|'+o);if(O.length)await data.saveAll([okPut(Object.fromEntries(O.map(o=>[o,1])))]);data.redraw()};
+/* كم سجل لسا بدّه مراجعة بقسم معيّن، وزر بيفتح المقارنة عليه */
+export const leftOf=k=>left(sec(k),compare()[k]);
+actions.cmGo=v=>{cur=v;location.hash='#/settings/cmp'};
 actions.cmTab=v=>{cur=v;data.redraw()};
 actions.cmAdd=v=>run(async()=>{const c=find(v);if(c&&!c.e)await put1(c)},T('✓ انضاف','✓ Added'));
 actions.cmNo=v=>run(()=>data.saveAll([okPut({[v]:1})]),T('✓ تمام، ما رح نسأل عنه','✓ Done'));

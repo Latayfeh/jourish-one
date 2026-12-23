@@ -101,7 +101,7 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   {k:'people',i:'⚖️',n:T('مين إله ومين عليه','Who owes whom'),d:T('أرصدة كل الناس','Balances with everyone')},
   {k:'ppl',i:'👪',n:T('دليل الأشخاص','People directory'),d:T('حسب الصفة مع التلفون','By role with phones')},
   lst('person','👤',T('قائمة الأشخاص','People list'),T('مع تواريخ الميلاد والأهل','With births and parents')),lst('marriage','💍',T('الزواج','Marriages'),T('القائم والمنتهي','Current and ended')),lst('doc','🪪',T('الوثائق','Documents'),T('الأرقام وتواريخ الانتهاء','Numbers and expiry dates')),lst('edu','🎓',T('التعليم','Education'),T('الأقساط والمصاريف','Fees and costs')),lst('event','🎉',T('المناسبات','Occasions'),T('شو عطينا وشو أخذنا','Given and received')),
-  lgHas('mort')&&ol('mort','🕊️',T('سجل الوفيات','Memorial record'),T('مع الأعمار والتواريخ','With ages and dates'),'#/people/deaths',()=>LA.mtRep()),
+  lgHas('mort')&&ol('mort','🕊️',T('سجل الوفيات','Memorial record'),T('مع الأعمار والتواريخ','With ages and dates'),'#/people/deaths/old',()=>LA.mtRep()),
   lgHas('will')&&ol('will','🖋️',T('الوصية','Will'),T('الوثيقة الكاملة','The full document'),'#/docs/will',()=>LA.wlDocRep())]],
  ['🏘️',T('الأملاك والإرث','Property & inheritance'),[
   lst('prop','🏢',T('العقارات','Properties'),T('المساحة والقيمة والمكان','Area, value and location')),lst('lease','📜',T('عقود الإيجار','Leases'),T('المستأجرين والأقساط','Tenants and rent')),lst('rentp','💵',T('دفعات الإيجار','Rent payments'),T('حسب التاريخ','By date')),lst('pval','📐',T('تقييم العقارات','Valuations'),T('القيمة حسب التاريخ','Value over time')),

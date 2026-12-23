@@ -43,7 +43,7 @@ export const KINDS={
       trade:{t:'pick',n:['الشغل أو المهنة','Trade'],list:'trade',when:v=>v.roles?.some(x=>x==='worker'||x==='sup'||x==='party')},
       job:{t:'text',n:['المهنة','Occupation'],ar:1,when:v=>!v.trade},
       nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1}}},
-    {icon:'👪',n:['العائلة والميلاد','Family & birth'],f:{
+    {icon:'👪',n:['العائلة والميلاد','Family & birth'],fold:v=>!v.roles?.includes('fam'),f:{
       fa:{t:'person',g:'m',n:['الأب','Father']},
       mo:{t:'person',g:'f',n:['الأم','Mother']},
       moN:{t:'text',n:['اسم الأم (إذا مش مسجّلة كشخص)','Mother’s name (if not recorded)'],ar:1,when:v=>!v.mo},
@@ -52,7 +52,7 @@ export const KINDS={
       doby:{t:'year',n:['سنة الميلاد إذا مش متذكر التاريخ','Birth year, if the date is unknown'],when:v=>!v.dob},
       pob:{t:'text',n:['مكان الميلاد','Birthplace'],ar:1},
       mar:{t:'select',n:['الحالة الاجتماعية','Marital status'],wide:1,o:[['',['مش محدد','Not set']],['s',['أعزب/عزباء','Single']],['m',['متزوج/ة','Married']],['d',['مطلق/ة','Divorced']],['w',['أرمل/ة','Widowed']]]}}},
-    {icon:'🕊',n:['الوفاة','Death'],f:{
+    {icon:'🕊',n:['الوفاة','Death'],fold:v=>!v.roles?.includes('dead'),f:{
       dod:{t:'date',n:['تاريخ الوفاة','Date of death'],when:v=>v.roles?.includes('dead')},
       dplace:{t:'text',n:['مكان الوفاة','Place of death'],ar:1,when:v=>v.roles?.includes('dead')},
       dcause:{t:'text',n:['السبب','Cause'],ar:1,when:v=>v.roles?.includes('dead')},
@@ -70,7 +70,7 @@ export const KINDS={
       bio:{t:'long',n:['نبذة للعائلة','Short biography'],ar:1,wide:1,when:v=>v.roles?.includes('fam')},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['مرفقات','Attachments'],wide:1}}}]},
-  marriage:{stc:{f:'st',cur:'ok',div:'red',dead:'blk'},g:'main',home:'#/people/marriages',icon:'💍',one:['زواج','Marriage'],pair:['h','w'],title:'h',sort:'date',filter:'st',sections:[
+  marriage:{stc:{f:'st',cur:'ok',div:'red',dead:'blk'},g:'main',home:'#/people/marriages',icon:'💍',one:['زواج','Marriage'],pair:['h','w'],title:'h',sort:'date',split:'st',sections:[
     {icon:'💍',n:['الزواج','Marriage'],f:{
       h:{t:'person',g:'m',n:['الزوج','Husband'],req:1},
       w:{t:'person',g:'f',n:['الزوجة','Wife'],req:1},
@@ -175,15 +175,22 @@ export const KINDS={
       country:{t:'country',n:['الدولة','Country'],req:1},
       name:{t:'text',n:['اسم السيارة','Car name'],req:1,ar:1,dup:1},
       status:{t:'select',n:['الحالة','Status'],def:()=>'use',o:[['use',['🟢 عندي','🟢 In use']],['sold',['💰 انباعت','💰 Sold']],['off',['⚪ متوقفة','⚪ Off the road']]]},
+      cls:{t:'text',n:['الفئة','Class'],ar:1},
       model:{t:'text',n:['الموديل والنوع','Make & model']},
       year:{t:'year',n:['سنة الصنع','Year']},
       color:{t:'text',n:['اللون','Colour'],ar:1},
       plate:{t:'text',n:['رقم اللوحة','Plate no.']},
+      plateSrc:{t:'text',n:['جهة اللوحة','Plate source'],ar:1},
+      vin:{t:'text',n:['رقم الشاصي','VIN']},
+      engineNo:{t:'text',n:['رقم المحرك','Engine no.']},
       km:{t:'number',n:['الكيلومترات','Mileage (km)']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}},
     {icon:'🔁',n:['التجديدات','Renewals'],f:{
+      regNo:{t:'text',n:['رقم الملكية أو الرخصة','Registration no.']},
       regExp:{t:'date',n:['انتهاء الترخيص / الملكية','Registration expires']},
       insCo:{t:'text',n:['شركة التأمين','Insurer'],ar:1},
+      insPolicy:{t:'text',n:['رقم البوليصة','Policy no.']},
+      insType:{t:'text',n:['نوع التأمين','Insurance type'],ar:1},
       insExp:{t:'date',n:['انتهاء التأمين','Insurance expires']},
       parkName:{t:'text',n:['المواقف','Parking'],ar:1},
       parkExp:{t:'date',n:['انتهاء المواقف','Parking expires']},
@@ -197,6 +204,15 @@ export const KINDS={
       salePrice:{t:'money',n:['سعر البيع','Sale price'],when:v=>v.status==='sold'},
       buyer:{t:'text',n:['لمين','Sold to'],ar:1,when:v=>v.status==='sold'}}},
     {icon:'📎',n:['الصور والأوراق','Photos & papers'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
+  cexp:{g:'main',home:'#/property/carx',icon:'🔧',one:['مصروف سيارة','Car expense'],title:'desc',sort:'date',dates:'date',pickf:['car','item'],find:['item','desc','memo'],sections:[
+    {icon:'🔧',n:['المصروف','Expense'],f:{
+      car:{t:'rec',of:'car',n:['السيارة','Car'],req:1},
+      date:{t:'date',n:['التاريخ','Date'],def:today},
+      item:{t:'text',n:['البند (صيانة، بنزين، مخالفة…)','Item (service, fuel, fine…)'],ar:1},
+      amount:{t:'money',n:['المبلغ (ما بيأثر على أي حساب)','Amount (no account is affected)'],req:1},
+      desc:{t:'text',n:['البيان','Description'],ar:1,wide:1},
+      by:{t:'text',n:['مين دفع','Paid by'],ar:1},
+      files:{t:'files',n:['الفاتورة','Invoice'],wide:1}}}]},
   doc:{g:'main',home:'#/docs/papers',icon:'🪪',one:['وثيقة','Document'],title:'type',sort:'exp',asc:1,filter:'type',dates:'exp',find:['num','issuer','memo'],sections:[
     {icon:'🪪',n:['الوثيقة','Document'],f:{
       country:{t:'country',n:['الدولة','Country']},
@@ -313,7 +329,7 @@ export const KINDS={
       amount:{t:'money',n:['المبلغ','Amount']},
       place:{t:'text',n:['المكان','Place'],ar:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
-  edu:{g:'main',home:'#/people/edu',icon:'🎓',one:['قسط أو مصروف تعليم','Education cost'],title:'school',sort:'date',dates:'date',filter:'cat',find:['school','grade','memo'],sections:[
+  edu:{g:'main',home:'#/people/edu',icon:'🎓',one:['قسط أو مصروف تعليم','Education cost'],title:'school',sort:'date',dates:'date',pickf:['school','person','cat','year'],find:['school','grade','memo'],sections:[
     {icon:'🎓',n:['التعليم','Education'],f:{
       person:{t:'person',n:['الطالب','Student'],req:1},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
@@ -351,16 +367,18 @@ export const KINDS={
       shares:{t:'text',n:['الحصص أو النصيب','Shares'],when:v=>v.part==='heir'||v.part==='asset'},
       loc:{t:'text',n:['الموقع','Location'],ar:1,when:v=>v.part==='asset'},
       text:{t:'long',n:['التفاصيل','Details'],ar:1,wide:1}}}]},
-  val:{g:'main',home:'#/accounts/valuables',icon:'💍',one:['قطعة','Item'],title:'desc',sort:'date',dates:'date',find:['desc','place','owner','memo'],sections:[
+  val:{g:'main',home:'#/accounts/valuables',icon:'💍',one:['قطعة','Item'],title:'desc',sort:'date',dates:'date',pickf:['own','kar','place'],find:['desc','inv','place','owner','memo'],sections:[
     {icon:'💍',n:['القطعة','Item'],f:{
       desc:{t:'text',n:['الصنف أو الوصف','Description'],req:1,ar:1},
       qty:{t:'number',n:['العدد','Quantity'],def:()=>1},
       wt:{t:'number',n:['الوزن (غرام)','Weight (g)']},
       kar:{t:'select',n:['العيار','Karat'],def:()=>'21',o:[['24',['عيار 24','24k']],['22',['عيار 22','22k']],['21',['عيار 21','21k']],['18',['عيار 18','18k']],['0',['مش ذهب','Not gold']]]},
       date:{t:'date',n:['تاريخ الشراء','Bought on']},
+      inv:{t:'text',n:['رقم الفاتورة','Invoice no.']},
       cost:{t:'money',n:['سعر الشراء (الإجمالي)','Purchase price (total)']},
       place:{t:'text',n:['مكان الحفظ','Kept at'],ar:1},
-      owner:{t:'text',n:['لمين','Belongs to'],ar:1},
+      own:{t:'person',n:['لمين','Belongs to']},
+      owner:{t:'text',n:['لمين (المكتوب من قبل)','Belongs to (as typed before)'],ar:1,when:v=>!!v.owner&&!v.own},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['الفاتورة والصور','Invoice & photos'],wide:1}}}]},
   pcost:{g:'main',home:'#/property/pcosts',icon:'📌',one:['مبلغ قديم لعقار','Old property amount'],title:'memo',sort:'date',dates:'date',filter:'dir',find:['memo'],sections:[
@@ -511,13 +529,13 @@ export const KINDS={
       kind:{t:'select',n:['النوع','Type'],def:()=>'cash',o:[['bank',['🏦 بنك','🏦 Bank']],['cash',['💵 كاش','💵 Cash']],['rcv',['🧾 ديون على العملاء','🧾 Customer debts']],['held',['💼 عهدة','💼 Held']],['cap',['🤝 رأس مال شريك','🤝 Partner capital']],['usa',['🌎 حساب أمريكا','🌎 USA account']]]},
       open:{t:'money',n:['الرصيد الافتتاحي','Opening balance']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
-  scar:{g:'main',home:'#/shop/cars',icon:'🚗',one:['سيارة بالمحل','Shop car'],title:'name',sort:'name',asc:1,filter:'st',find:['name','plate','no','memo'],sections:[
+  scar:{g:'main',home:'#/shop/cars',icon:'🚗',one:['سيارة بالمحل','Shop car'],title:'name',sort:'name',asc:1,pickf:['st','cont','buyer'],find:['name','plate','no','memo'],sections:[
     {icon:'🚗',n:['السيارة','Car'],f:{
       name:{t:'text',n:['السيارة','Car'],req:1},
       no:{t:'text',n:['الرقم','No.']},lot:{t:'text',n:['رقم اللوت','Lot']},vin:{t:'text',n:['رقم الشاصي','VIN']},plate:{t:'text',n:['اللوحة','Plate']},yr:{t:'text',n:['السنة','Year']},cont:{t:'text',n:['الحاوية','Container']},pd:{t:'date',n:['تاريخ الشراء','Purchase date']},
       st:{t:'text',n:['الحالة','Status']},usd:{t:'text',n:['السعر بالدولار','Price in USD']},
       photo:{t:'files',n:['صور السيارة','Car photos'],wide:1},pic:{t:'text',n:['اسم ملف الصورة','Photo file name']},
-      cost:{t:'money',n:['الكلفة','Cost']},sold:{t:'money',n:['سعر البيع','Sold for']},
+      cost:{t:'money',n:['الكلفة','Cost']},sold:{t:'money',n:['سعر البيع','Sold for']},sd:{t:'date',n:['تاريخ البيع','Sale date']},buyer:{t:'text',n:['المشتري','Buyer'],ar:1},parts:{t:'long',n:['القطع','Parts'],ar:1,wide:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},photo:{t:'files',n:['صور','Photos'],wide:1}}}]},
   scont:{g:'main',home:'#/shop/conts',icon:'🚢',one:['حاوية','Container'],title:'code',sort:'d',dates:'d',find:['code','name','no'],sections:[
     {icon:'🚢',n:['الحاوية','Container'],f:{

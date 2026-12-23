@@ -25,7 +25,7 @@ import {matchBody} from './pmatch.js';
 import {freshBody} from './fresh.js';
 import {incomeBody,balanceBody,monthBody,oldArchive,attNote} from './wealth.js';
 import {ssAlert} from './lgss.js';
-import {checksBody,deathsBody,statsBody} from './checks.js';import {dupsBody} from './dups.js';
+import {checksBody,statsBody} from './checks.js';import {deathsBody} from './deaths.js';import {dupsBody} from './dups.js';
 import {treeBody} from './tree.js';
 import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';

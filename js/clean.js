@@ -12,10 +12,15 @@ export const noG=()=>people().filter(r=>!r.g&&!r.org);
 /* ما بيكونوا نفس الشخص إذا اختلف الأب أو الميلاد أو الجنس، أو انقال «غيره» */
 const dif=(x,y)=>x&&y&&x!==y,yr=r=>r.dob?r.dob.slice(0,4):r.doby?String(r.doby):'';
 const may=(a,b)=>!dif(a.fa,b.fa)&&!dif(a.mo,b.mo)&&!dif(a.g,b.g)&&!dif(yr(a),yr(b))&&!(a.notDup||[]).includes(b.id)&&!(b.notDup||[]).includes(a.id);
+/* نفس الاسم، أو نفس رقم التلفون، أو لقب واحد هو اسم الثاني */
 export function twins(){
-  const M=new Map();for(const r of people()){const k=norm(r.name||'');if(k)(M.get(k)||M.set(k,[]).get(k)).push(r)}
-  return [...M.values()].filter(G=>G.length>1).map(G=>G.filter(a=>G.some(b=>a!==b&&may(a,b)))).filter(G=>G.length>1);
+  const M=new Map(),N=new Map(),put=(k,r)=>{const L=M.get(k)||M.set(k,[]).get(k);if(!L.includes(r))L.push(r)},P=people();
+  for(const r of P){const k=norm(r.name||'');if(k){put(k,r);N.set(k,r)}}
+  for(const r of P){const n=norm(r.nick||''),f=String(r.phone||'').replace(/\D/g,'').slice(-9);if(n&&N.has(n)&&n!==norm(r.name||''))put(n,r);if(f.length>7)put('#'+f,r)}
+  const seen=new Set();return [...M.values()].filter(G=>G.length>1).map(G=>G.filter(a=>G.some(b=>a!==b&&may(a,b)))).filter(G=>{const k=G.map(r=>r.id).sort().join();if(G.length<2||seen.has(k))return false;seen.add(k);return true});
 }
+/* رقم الشخص ← اسم اللي بيشبهه */
+export const twinMap=()=>{const M=new Map();for(const G of twins())for(const a of G){const b=G.find(x=>x!==a&&may(a,x));if(b&&!M.has(a.id))M.set(a.id,titleOf('person',b))}return M};
 const info=r=>[r.g==='m'?'♂':r.g==='f'?'♀':'',r.dob?dateText(r.dob):r.doby||'',r.fa?t('clFa',{x:titleOf('person',data.get('person',r.fa))}):'',r.phone||'',(r.roles||[]).includes('dead')?'🕊':'',r.oid?.startsWith('life:t:')?'🌳':''].filter(Boolean).join(' · ');
 /* الدمج: كل اللي بيأشّر على الثاني بيصير يأشّر على الأول، والفاضي بالأول بيتعبّى من الثاني، والثاني بينحذف */
 const srcTo=(m,keep,gone)=>data.list('prop').filter(p=>p.src?.some(s=>s.replace(/!$/,'').slice(2)===gone)).map(p=>['prop',p.id,{src:[...new Set(p.src.map(s=>s.replace(new RegExp('^('+m+'):'+gone+'(!?)$'),(_,k,f)=>k+':'+keep+f)))]}]);

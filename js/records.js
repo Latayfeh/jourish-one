@@ -5,23 +5,35 @@ import {stBox,showField,isEmpty,items,itemName,dateText,titleOf,moneyText} from 
 import {head as personHead,family,face,deadBox,HOME} from './people.js';
 import * as data from './data.js';
 import {columns,sums,listRep,viewRep} from './repwin.js';
+import {keyOf,cmpKey} from './sort.js';
+import {convert} from './fx.js';
+import {twinMap} from './clean.js';
 import {clip,fileField} from './attach.js';
 import {when,ago} from './fmt.js';
 import {conflictBox} from './syncui.js';
 import {ck,selBar} from './sel.js';
 import {empFace} from './faces.js';
 import {OLD} from './templates.js';
-import {gallery} from './viewer.js';
+import {gallery,paintThumbs} from './viewer.js';
 import {t,pick} from './i18n.js';
 import {sumBox} from './sumbar.js';
 import {recShut} from './money.js';
 import {$,esc,norm,toast,ask,actions,changes,chime,pDate} from './ui.js';
-const L={},st=k=>L[k]||={q:'',tag:'',from:'',to:'',arc:false,n:60};
+const L={},st=k=>L[k]||={q:'',tag:'',from:'',to:'',arc:false,n:60,p:{},mk:false,s:localStorage.getItem('j1.sort.'+k)||''};
+/* الفرز: s.s = «a» أو «d» وبعدها العمود (@ = الاسم). الفاضي بيضل بالآخر بالاتجاهين */
+const colId=c=>c.f||c.l;
+function sorted(k,R){
+  const s=st(k),d=s.s[0]==='d'?-1:1,id=s.s.slice(1);if(!id)return R;let f;
+  if(id==='@')f=r=>keyOf(titleOf(k,r));else{const c=columns(k,R).find(c=>colId(c)===id);if(!c)return R;f=c.p?r=>keyOf(titleOf('person',data.get('person',r[c.p]))):c.m?r=>{const m=c.m(r);if(!m?.c)return '';return convert(m.n,m.c,'AED')??m.n}:r=>keyOf(c.v(r))}
+  return R.map((r,i)=>[f(r),i,r]).sort((a,b)=>cmpKey(a[0],b[0],d)||a[1]-b[1]).map(x=>x[2])}
+/* قوائم الفلتر: كل القيم المسجّلة بالخانة */
+const picks=(k,f)=>{const F=fieldsOf(k)[f],M=new Map();for(const r of data.list(k))if(!!r._arc===st(k).arc&&!isEmpty(r[f])){const v=String(r[f]);if(!M.has(v))M.set(v,showField(F,r[f]))}return [...M].sort((a,b)=>a[1].localeCompare(b[1]))};
 const has=r=>k=>Array.isArray(r[k])?r[k]:r[k]?[r[k]]:[];
 function rows(k){
   const K=KINDS[k],s=st(k),F=fieldsOf(k),w=norm(s.q);
-  return data.list(k).filter(r=>!!r._arc===s.arc&&(!K.only||K.only(r))&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
-    .sort((a,b)=>K.asc?titleOf(k,a).localeCompare(titleOf(k,b)):K.sort?String(b[K.sort]||'').localeCompare(String(a[K.sort]||''))||b._t-a._t:b._t-a._t);
+  const mk=s.mk&&k==='person'?twinMap():null;
+  return sorted(k,data.list(k).filter(r=>!!r._arc===s.arc&&(!mk||mk.has(r.id))&&Object.keys(s.p).every(f=>!s.p[f]||String(r[f]??'')===s.p[f])&&(!K.only||K.only(r))&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
+    .sort((a,b)=>K.asc?titleOf(k,a).localeCompare(titleOf(k,b)):K.sort?String(b[K.sort]||'').localeCompare(String(a[K.sort]||''))||b._t-a._t:b._t-a._t));
 }
 /* صورة السطر: صورة الشخص، شعار الجهة أو البنك، وإلا رمز النوع */
 const TY={bank:'🏦',cash:'💵',card:'💳',cus:'💼',wallet:'👛'};
@@ -41,33 +53,50 @@ export function pic(k,r){if(k==='marriage')return `<span class="duo">${[r.h,r.w]
 const rowBtns=(k,r)=>{const K=KINDS[k];return `<a class="ib" href="${K.home}/${esc(r.id)}/edit" aria-label="${esc(t('edit'))}" title="${esc(t('edit'))}">✏️</a><button class="ib" data-act="rArchive" data-v="${k}/${esc(r.id)}" aria-label="${esc(t(r._arc?'unarchive':'archive'))}" title="${esc(t(r._arc?'unarchive':'archive'))}">${r._arc?'↩':'🗄️'}</button><button class="ib" data-act="rDelL" data-v="${k}/${esc(r.id)}" aria-label="${esc(t('del'))}" title="${esc(t('del'))}">🗑</button>`};
 /* خانة شخص بالجدول: صورته واسمه، والكبسة بتفتح ملفه */
 const who=id=>{const p=data.get('person',id);return `<td class="lt1 lwho">${p?`<a href="${KINDS.person.home}/${esc(id)}">${face(p)}<b>${esc(titleOf('person',p))}</b></a>`:'—'}</td>`};
-const count=s=>[s.q,s.tag,s.from,s.to].filter(Boolean).length;
-function body(k){
-  const K=KINDS[k],s=st(k),R=rows(k),F=fieldsOf(k),n=count(s),sub=K.pair?['st','date','end']:k==='person'?['nick','rel','trade','phone']:Object.keys(F).filter(f=>f!==K.title&&!['long','yes','time','files'].includes(F[f].t)),clips=r=>Object.keys(F).filter(f=>F[f].t==='files').reduce((n,f)=>n+(r[f]?.length||0),0);
-  const V=localStorage.getItem('j1.view.'+k)||(K.gview?'who':matchMedia('(min-width:701px)').matches?'table':'list'),vb=`<span class="seg vsw">${[...(K.gview?[['who','👤',K.gview.n()]]:[]),['list','☰',t('vList')],['table','▦',t('vTable')],['cards','▣',t('vCards')]].map(([x,i,l])=>`<button data-act="rView" data-v="${k}:${x}" aria-pressed="${V===x}" title="${esc(l)}">${i} ${esc(l)}</button>`).join('')}</span>`;
-  const head=`<div class="lbar"><b>${t('nRecords',{n:R.length})}</b>${vb}<button class="btn ${n?'hot':''}" data-act="rClear" data-v="${k}" ${n?'':'disabled'}>🧹 ${t('clearFilter',{n})}</button></div>`+selBar(k,R.map(r=>r.id)),sh=(r,f)=>!isEmpty(r[f])&&(!F[f].when||F[f].when(r))?K.stc?.f===f?stBox(k,r):K.mask===f?'':esc(showField(F[f],r[f])):'';
+const count=s=>[s.q,s.tag,s.from,s.to,...Object.values(s.p)].filter(Boolean).length;
+const mark=(M,r)=>M?.has(r.id)?` <a class="dupm" href="#/settings/clean" title="${esc(t('dupM',{x:M.get(r.id)}))}">⚠ ${esc(t('dupM',{x:M.get(r.id)}))}</a>`:'';
+function sortBar(k,R){const s=st(k),id=s.s.slice(1),dn=s.s[0]==='d',C=columns(k,R).filter(c=>!c.b&&!c.last),pr=KINDS[k].pair;
+  return `<span class="sob np"><select id="rs" data-change="rSortS" data-k="${k}" aria-label="${esc(t('soBy'))}"><option value="">↕ ${t('soBy')}: ${t('soDef')}</option>${pr?'':`<option value="@" ${id==='@'?'selected':''}>${t('soName')}</option>`}${C.map(c=>`<option value="${esc(colId(c))}" ${colId(c)===id?'selected':''}>${esc(c.l)}</option>`).join('')}</select>${id?`<button class="ib" data-act="rSortD" data-v="${k}" title="${esc(t(dn?'soDown':'soUp'))}" aria-label="${esc(t(dn?'soDown':'soUp'))}">${dn?'↓':'↑'}</button>`:''}</span>`}
+const sth=(k,c)=>{const s=st(k),on=s.s.slice(1)===colId(c);return `<button class="soh" data-act="rSort" data-v="${esc(k+':'+colId(c))}" title="${esc(t('soCol',{x:c.l}))}">${esc(c.l)}${on?s.s[0]==='d'?' ↓':' ↑':''}</button>`};
+/* قسم لكل حالة بترتيب ثابت (الزواج: قائم، طلاق، وفاة). السهم بيضبّه وبيضل زي ما تركته */
+const shut=x=>localStorage.getItem('j1.split.'+x)==='0';
+document.addEventListener('toggle',e=>{const b=e.target?.dataset?.sp;if(b&&e.target.isConnected)localStorage.setItem('j1.split.'+b,e.target.open?'1':'0')},true);
+function body(k,sub0){
+  const K=KINDS[k],s=st(k),R=sub0||rows(k),TM=k==='person'?twinMap():null,F=fieldsOf(k),n=count(s),sub=K.pair?['st','date','end']:k==='person'?['nick','rel','trade','phone']:Object.keys(F).filter(f=>f!==K.title&&!['long','yes','time','files'].includes(F[f].t)),clips=r=>Object.keys(F).filter(f=>F[f].t==='files').reduce((n,f)=>n+(r[f]?.length||0),0);
+  const V=localStorage.getItem('j1.view.'+k)||(K.gview?'who':matchMedia('(min-width:701px)').matches?'table':'list'),vb=`<span class="seg vsw">${[...(K.gview?[['who',K.gview.i||'👤',K.gview.n()]]:[]),['list','☰',t('vList')],['table','▦',t('vTable')],['cards','▣',t('vCards')]].map(([x,i,l])=>`<button data-act="rView" data-v="${k}:${x}" aria-pressed="${V===x}" title="${esc(l)}">${i} ${esc(l)}</button>`).join('')}</span>`;
+  const head=sub0?'':`<div class="lbar"><b>${t('nRecords',{n:R.length})}</b>${R.length&&!(V==='who'&&K.gview)?sortBar(k,R):''}${vb}<button class="btn ${n?'hot':''}" data-act="rClear" data-v="${k}" ${n?'':'disabled'}>🧹 ${t('clearFilter',{n})}</button></div>`+selBar(k,R.map(r=>r.id)),sh=(r,f)=>!isEmpty(r[f])&&(!F[f].when||F[f].when(r))?K.stc?.f===f?stBox(k,r):K.mask===f?'':esc(showField(F[f],r[f])):'';
+  if(R.length&&K.split&&!sub0){const O=F[K.split].o;return head+O.map(([id,n])=>[id,n,R.filter(r=>(r[K.split]||O[0][0])===id)]).filter(x=>x[2].length).map(([id,n,G])=>`<details class="panel spl" data-sp="${k}:${id}" ${shut(k+':'+id)?'':'open'}><summary><b>${esc(pick(n))}</b> <span class="badge">${G.length}</span></summary>${body(k,G)}</details>`).join('')}
   if(R.length&&V==='who'&&K.gview)return head+K.gview.html(R,{ck:r=>ck(k,r.id),btns:r=>clip(k,r)+rowBtns(k,r)});
-  if(R.length&&V==='table'){const A=columns(k,R).filter(c=>!c.b),same=c=>c.v&&R.every(r=>!c.v(r)||c.v(r)===titleOf(k,r)),lab=t('rwSum'),C=A.filter(c=>!c.last&&!same(c)).slice(0,K.xcols?8:6),M=C.some(c=>c.m&&!c.no),bd=K.badge&&!['tx','acct','trip','semp'].includes(k)&&!A.some(c=>c.l===lab),mon=v=>v?.c?esc(moneyText(v)+' '+v.c):'';
-    return head+`<div class="tw"><table class="stmt ltab"><thead><tr><th class="np"></th><th></th>${K.pair?'':`<th>${esc(pick(K.one))}</th>`}${C.map(c=>`<th class="${c.n?'num':''}">${esc(c.l)}</th>`).join('')}${bd?`<th>${lab}</th>`:''}<th></th></tr></thead><tbody>${R.slice(0,s.n).map(r=>`<tr><td class="np">${ck(k,r.id)}</td>${K.pair?`<td><a class="ib" href="${K.home}/${esc(r.id)}" aria-label="${esc(titleOf(k,r))}" title="${esc(titleOf(k,r))}">${K.icon}</a></td>`:`<td>${pic(k,r)}</td><td class="lt1"><a href="${K.home}/${esc(r.id)}"><b>${esc(titleOf(k,r))}</b></a>${k==='person'?deadBox(r):''}${r.remind?`<br><span class="badge ${!r.done&&r.due<=today()?'late':''}">${r.done?'✓':'⏰ '+esc(dateText(r.due||today()))}</span>`:''}</td>`}${C.map(c=>{if(c.p)return who(r[c.p]);const v=c.m?mon(c.m(r)):c.f&&K.stc?.f===c.f?stBox(k,r):c.f&&K.mask===c.f?K.cover(r,c.v(r)):esc(String(c.v(r)||''));return `<td class="${c.n?'num':''} ${c.c||''}" ${c.m||c.d?'dir="ltr"':''}>${c.w&&v.length>90?v.slice(0,90)+'…':v}</td>`}).join('')}${bd?`<td class="lbd">${esc(K.badge(r))}</td>`:''}<td class="ra np">${clip(k,r)}${rowBtns(k,r)}</td></tr>`).join('')}</tbody>${M?`<tfoot><tr><th class="np"></th><th></th><th>${t('rwTot')} (${R.length})</th>${C.map(c=>`<td class="num" dir="ltr">${c.m&&!c.no?sums(R,c).map(([x,n])=>mon({n:Math.round(n),c:x})).join('<br>'):''}</td>`).join('')}${bd?'<td></td>':''}<td></td></tr></tfoot>`:''}</table></div>`+(R.length>s.n?`<p><button class="btn" data-act="rMore" data-v="${k}">${t('more')}</button></p>`:'')}
-  if(R.length&&V==='cards')return head+`<div class="rgrid">${R.slice(0,s.n).map(r=>`<div class="rcw">${ck(k,r.id)}<a class="rcd" href="${K.home}/${esc(r.id)}">${pic(k,r)}<b>${esc(titleOf(k,r))}</b>${k==='person'?deadBox(r):''}${K.badge?`<span class="num" dir="ltr">${esc(K.badge(r))}</span>`:''}<small>${sub.map(f=>sh(r,f)).filter(Boolean).slice(0,3).join('<br>')}</small></a><span class="ra np">${clip(k,r)}${rowBtns(k,r)}</span></div>`).join('')}</div>`+(R.length>s.n?`<p><button class="btn" data-act="rMore" data-v="${k}">${t('more')}</button></p>`:'');
+  if(R.length&&V==='table'){const A=columns(k,sub0?rows(k):R).filter(c=>!c.b),same=c=>c.v&&R.every(r=>!c.v(r)||c.v(r)===titleOf(k,r)),lab=t('rwSum'),C=A.filter(c=>!c.last&&!same(c)).slice(0,K.xcols?9:6),M=C.some(c=>c.m&&!c.no),bd=K.badge&&!['tx','acct','trip','semp'].includes(k)&&!A.some(c=>c.l===lab),mon=v=>v?.c?esc(moneyText(v)+' '+v.c):'';
+    return head+`<div class="tw"><table class="stmt ltab"><thead><tr><th class="np"></th><th></th>${K.pair?'':`<th>${sth(k,{f:'@',l:pick(K.one)})}</th>`}${C.map(c=>`<th class="${c.n?'num':''}">${sth(k,c)}</th>`).join('')}${bd?`<th>${lab}</th>`:''}<th></th></tr></thead><tbody>${R.slice(0,s.n).map(r=>`<tr class="${TM?.has(r.id)?'dupr':''}"><td class="np">${ck(k,r.id)}</td>${K.pair?`<td><a class="ib" href="${K.home}/${esc(r.id)}" aria-label="${esc(titleOf(k,r))}" title="${esc(titleOf(k,r))}">${K.icon}</a></td>`:`<td>${pic(k,r)}</td><td class="lt1"><a href="${K.home}/${esc(r.id)}"><b>${esc(titleOf(k,r))}</b></a>${k==='person'?deadBox(r)+mark(TM,r):''}${r.remind?`<br><span class="badge ${!r.done&&r.due<=today()?'late':''}">${r.done?'✓':'⏰ '+esc(dateText(r.due||today()))}</span>`:''}</td>`}${C.map(c=>{if(c.p)return who(r[c.p]);const v=c.m?mon(c.m(r)):c.f&&K.stc?.f===c.f?stBox(k,r):c.f&&K.mask===c.f?K.cover(r,c.v(r)):esc(String(c.v(r)||''));return `<td class="${c.n?'num':''} ${c.c||''}" ${c.m||c.d?'dir="ltr"':''}>${c.w&&v.length>90?v.slice(0,90)+'…':v}</td>`}).join('')}${bd?`<td class="lbd">${esc(K.badge(r))}</td>`:''}<td class="ra np">${clip(k,r)}${rowBtns(k,r)}</td></tr>`).join('')}</tbody>${M?`<tfoot><tr><th class="np"></th><th></th><th>${t('rwTot')} (${R.length})</th>${C.map(c=>`<td class="num" dir="ltr">${c.m&&!c.no?sums(R,c).map(([x,n])=>mon({n:Math.round(n),c:x})).join('<br>'):''}</td>`).join('')}${bd?'<td></td>':''}<td></td></tr></tfoot>`:''}</table></div>`+(R.length>s.n?`<p><button class="btn" data-act="rMore" data-v="${k}">${t('more')}</button></p>`:'')}
+  if(R.length&&V==='cards')return head+`<div class="rgrid">${R.slice(0,s.n).map(r=>`<div class="rcw ${TM?.has(r.id)?'dupr':''}">${ck(k,r.id)}<a class="rcd" href="${K.home}/${esc(r.id)}">${pic(k,r)}<b>${esc(titleOf(k,r))}</b>${k==='person'?deadBox(r):''}${K.badge?`<span class="num" dir="ltr">${esc(K.badge(r))}</span>`:''}<small>${sub.map(f=>sh(r,f)).filter(Boolean).slice(0,3).join('<br>')}</small></a><span class="ra np">${clip(k,r)}${rowBtns(k,r)}</span></div>`).join('')}</div>`+(R.length>s.n?`<p><button class="btn" data-act="rMore" data-v="${k}">${t('more')}</button></p>`:'');
   return head+
-   (R.length?`<ul class="recs">${R.slice(0,s.n).map(r=>`<li><a href="${K.home}/${esc(r.id)}">${pic(k,r)}<span class="tx"><b>${esc(titleOf(k,r))}</b>${k==='person'?deadBox(r):''}<small>${sub.filter(f=>f!==K.mask&&!isEmpty(r[f])&&(!F[f].when||F[f].when(r))).slice(0,3).map(f=>K.stc?.f===f?stBox(k,r):esc(showField(F[f],r[f]))).join(' · ')}</small></span>${clips(r)?`<span class="badge" title="${esc(t('nFiles',{n:clips(r)}))}">📎 ${clips(r)}</span>`:''}${K.badge?`<span class="badge num" dir="ltr">${esc(K.badge(r))}</span>`:''}${r.remind&&!r.done?`<span class="badge ${r.due<=today()?'late':''}">⏰ ${esc(dateText(r.due||today()))}</span>`:r.remind?'<span class="badge">✓</span>':''}<b class="go" aria-hidden="true"></b></a><span class="ra np">${ck(k,r.id)}${clip(k,r)}${rowBtns(k,r)}</span></li>`).join('')}</ul>${R.length>s.n?`<button class="btn wide" data-act="rMore" data-v="${k}">${t('more')}</button>`:''}`
+   (R.length?`<ul class="recs">${R.slice(0,s.n).map(r=>`<li class="${TM?.has(r.id)?'dupr':''}"><a href="${K.home}/${esc(r.id)}">${pic(k,r)}<span class="tx"><b>${esc(titleOf(k,r))}</b>${k==='person'?deadBox(r):''}<small>${sub.filter(f=>f!==K.mask&&!isEmpty(r[f])&&(!F[f].when||F[f].when(r))).slice(0,3).map(f=>K.stc?.f===f?stBox(k,r):esc(showField(F[f],r[f]))).join(' · ')}</small></span>${clips(r)?`<span class="badge" title="${esc(t('nFiles',{n:clips(r)}))}">📎 ${clips(r)}</span>`:''}${K.badge?`<span class="badge num" dir="ltr">${esc(K.badge(r))}</span>`:''}${r.remind&&!r.done?`<span class="badge ${r.due<=today()?'late':''}">⏰ ${esc(dateText(r.due||today()))}</span>`:r.remind?'<span class="badge">✓</span>':''}<b class="go" aria-hidden="true"></b></a><span class="ra np">${mark(TM,r)}${ck(k,r.id)}${clip(k,r)}${rowBtns(k,r)}</span></li>`).join('')}</ul>${R.length>s.n?`<button class="btn wide" data-act="rMore" data-v="${k}">${t('more')}</button>`:''}`
    :`<p class="none">${t(n?'noneFilter':s.arc?'noneArc':'noneYet')}</p>`);
 }
 export function listPage(k){
   const K=KINDS[k],s=st(k),ff=K.filter&&fieldsOf(k)[K.filter],tags=!ff?[]:ff.o?ff.o.map(([id,n])=>({id,n:pick(n)})):items(ff.list).map(x=>({id:x.id,n:itemName(x)})),D=data.drafts4(k),hd=K.head?K.head():'';
-  return `${sumBox(k,rows(k),!!count(s),s.arc,/class="k kpis|class="kpis|tbk/.test(hd))}<section class="lcard"><div class="tools"><a class="btn p" href="${K.home}/new">＋ ${t('newX',{x:pick(K.one)})}</a><input type="search" id="rq" data-k="${k}" value="${esc(s.q)}" placeholder="${esc(t('filterHint'))}" aria-label="${esc(t('filterHint'))}"><button class="btn" data-act="rArc" data-v="${k}" aria-pressed="${s.arc}">🗄️ ${t('archived')}</button></div>
+  return `${sumBox(k,rows(k),!!count(s),s.arc,/class="k kpis|class="kpis|tbk/.test(hd)||k==='car'&&(localStorage.getItem('j1.view.car')||'who')==='who')}<section class="lcard"><div class="tools"><a class="btn p" href="${K.home}/new">＋ ${t('newX',{x:pick(K.one)})}</a><input type="search" id="rq" data-k="${k}" value="${esc(s.q)}" placeholder="${esc(t('filterHint'))}" aria-label="${esc(t('filterHint'))}"><button class="btn" data-act="rArc" data-v="${k}" aria-pressed="${s.arc}">🗄️ ${t('archived')}</button></div>
+   ${k==='person'&&!s.arc&&(s.mk||twinMap().size)?`<p class="info np">👥 ${t('dupN',{n:twinMap().size})} <button class="btn sm" data-act="rMk" aria-pressed="${s.mk}">${t(s.mk?'dupEnd':'dupOnly')}</button></p>`:''}
    ${D.map(d=>`<p class="info np">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/new${d.tok?'/'+esc(d.tok):''}">${t('draftGo')}</a></p>`).join('')}
    ${tags.length&&!K.noTags?`<div class="seg chipsf">${tags.map(x=>`<button data-act="rTag" data-v="${k}:${esc(x.id)}" aria-pressed="${s.tag===x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
+   ${(()=>{const P=(K.pickf||[]).map(f=>[f,picks(k,f)]).filter(x=>x[1].length>1||s.p[x[0]]);return P.length?`<div class="row start pkf">${P.map(([f,O])=>{const l=pick(fieldsOf(k)[f].n).replace(/\s*\(.*\)$/,'');return `<select data-change="rPick" data-k="${k}" data-f="${f}" aria-label="${esc(l)}"><option value="">${esc(t('pkAll',{x:l}))}</option>${O.map(([v,x])=>`<option value="${esc(v)}" ${s.p[f]===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`}).join('')}</div>`:''})()}
    ${K.dates?`<div class="range"><label>${t('from')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" id="rfrom" data-change="rDate" data-k="${k}" value="${s.from?dateText(s.from):''}"></label><label>${t('to')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" id="rto" data-change="rDate" data-k="${k}" value="${s.to?dateText(s.to):''}"></label></div>`:''}</section>
    ${hd}<div id="rl">${body(k)}</div>`;
 }
-const redo=k=>{const e=$('#rl');if(e)e.innerHTML=body(k);const m=$('#sm');if(m)m.outerHTML=sumBox(k,rows(k),!!count(st(k)),st(k).arc)};
+const redo=k=>{const e=$('#rl');if(e){e.innerHTML=body(k);paintThumbs()}const m=$('#sm');if(m)m.outerHTML=sumBox(k,rows(k),!!count(st(k)),st(k).arc)};
 document.addEventListener('input',e=>{if(e.target.id==='rq'){const k=e.target.dataset.k;st(k).q=e.target.value;st(k).n=60;redo(k)}});
 changes.rDate=i=>{const v=pDate(i.value);if(v===null){i.classList.add('bad');return}st(i.dataset.k)[i.id==='rfrom'?'from':'to']=v;redo(i.dataset.k)};
+changes.rPick=i=>{const s=st(i.dataset.k);s.p[i.dataset.f]=i.value;s.n=60;data.redraw()};
+const setS=(k,v)=>{st(k).s=v;v?localStorage.setItem('j1.sort.'+k,v):localStorage.removeItem('j1.sort.'+k);redo(k)};
+/* نفس العمود: تصاعدي، تنازلي، وبعدها الترتيب العادي */
+actions.rSort=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1),s=st(k).s;setS(k,s.slice(1)!==x?'a'+x:s[0]==='a'?'d'+x:'')};
+actions.rSortD=k=>{const s=st(k).s;setS(k,(s[0]==='d'?'a':'d')+s.slice(1))};
+changes.rSortS=i=>setS(i.dataset.k,i.value?'a'+i.value:'');
+actions.rMk=()=>{st('person').mk=!st('person').mk;st('person').n=60;data.redraw()};
 actions.rView=v=>{const i=v.indexOf(':');localStorage.setItem('j1.view.'+v.slice(0,i),v.slice(i+1));data.redraw()};
 actions.rTag=v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);st(k).tag=st(k).tag===x?'':x;data.redraw()};
-actions.rClear=k=>{Object.assign(st(k),{q:'',tag:'',from:'',to:''});$('#rq').value='';data.redraw()};
+actions.rClear=k=>{Object.assign(st(k),{q:'',tag:'',from:'',to:'',p:{}});$('#rq').value='';data.redraw()};
 actions.rArc=k=>{st(k).arc=!st(k).arc;data.redraw()};
 /* الطباعة: النافذة الموحّدة (repwin.js)، بنفس الفلتر اللي على القائمة */
 actions.rPrint=k=>{const s=st(k),ff=KINDS[k].filter&&fieldsOf(k)[KINDS[k].filter];listRep(k,rows(k),{from:s.from,to:s.to,note:[s.tag&&ff?showField(ff,ff.t==='tags'?[s.tag]:s.tag):'',s.q?'🔍 '+s.q:'',s.arc?t('archived'):''].filter(Boolean).join(' · ')})};
@@ -107,7 +136,11 @@ export function reminders(){
 /* ---- المحذوفات وسجل التعديلات ---- */
 export function trashPage(){
   const M=30*864e5,shown=Object.keys(KINDS).filter(k=>KINDS[k].sections&&!heldKind(k)),D=shown.flatMap(k=>data.deleted(k).filter(r=>!r.wiped).map(r=>({k,r}))).filter(x=>Date.now()-x.r._t<M).sort((a,b)=>b.r._t-a.r._t);
-  const E=data.recent(40).filter(o=>shown.includes(o.k.split('/')[0]));
-  return `<section class="panel"><h2>🗑 ${t('trashTitle')}</h2><p class="mut">${t('trashText')}</p>${D.length?`<ul class="devs">${D.map(({k,r})=>`<li>${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a><small class="mut">${t('daysLeft',{n:Math.max(1,Math.ceil((M-Date.now()+r._t)/864e5))})}</small><button class="btn" data-act="rBack" data-v="${k}/${esc(r.id)}">↩ ${t('restoreIt')}</button></li>`).join('')}</ul>`:`<p class="none">${t('trashNone')}</p>`}</section>
+  const E=data.recent(80).filter(o=>shown.includes(o.k.split('/')[0])&&!data.get(...cut(o.k))?.wiped).slice(0,40);
+  return `<section class="panel"><h2>🗑 ${t('trashTitle')}</h2><p class="mut">${t('trashText')}</p>${D.length?`<p class="row start np"><button class="btn" data-act="rPuAll">🧹 ${t('puAll')} (${D.length})</button></p>`:''}${D.length?`<ul class="devs">${D.map(({k,r})=>`<li>${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a><small class="mut">${t('daysLeft',{n:Math.max(1,Math.ceil((M-Date.now()+r._t)/864e5))})}</small><button class="btn" data-act="rBack" data-v="${k}/${esc(r.id)}">↩ ${t('restoreIt')}</button><button class="btn" data-act="rPu" data-v="${k}/${esc(r.id)}">🗑 ${t('puOne')}</button></li>`).join('')}</ul>`:`<p class="none">${t('trashNone')}</p>`}</section>
    <section class="panel"><h2>🕘 ${t('logTitle')}</h2>${E.length?`<ul class="hist">${E.map(o=>{const [k,id]=cut(o.k),r=data.get(k,id);return `<li><small>${when(o.t)} · ${esc(data.deviceName(o.d))}</small><div>${KINDS[k].icon} <a href="${KINDS[k].home}/${esc(id)}">${esc(titleOf(k,r))}</a>: ${Object.keys(o.f).map(f=>esc(fieldName(k,f))).join(t('comma'))}</div></li>`}).join('')}</ul>`:`<p class="none">${t('logNone')}</p>`}</section>`;
 }
+/* حذف نهائي من المحذوفات: السجل بيختفي وما بيرجع ينعرض ولا ينسترجع */
+const binned=()=>Object.keys(KINDS).filter(k=>KINDS[k].sections&&!heldKind(k)).flatMap(k=>data.deleted(k).filter(r=>!r.wiped).map(r=>[k,r.id,{_del:true,wiped:'x'}]));
+actions.rPu=async v=>{const [k,id]=cut(v),r=data.get(k,id);if(!r?._del||!await ask(t('puAsk',{x:titleOf(k,r)}),'🗑 '+t('puOne'),t('cancel')))return;await data.save(k,id,{_del:true,wiped:'x'});toast(t('puDone'));data.redraw()};
+actions.rPuAll=async()=>{const W=binned();if(!W.length||!await ask(t('puAllAsk',{n:W.length}),'🗑 '+t('puAll'),t('cancel')))return;await data.saveAll(W);toast(t('puDone'));data.redraw()};

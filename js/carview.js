@@ -1,0 +1,54 @@
+/* سياراتك: كرت لكل سيارة، كلفتها الكاملة (شراء + مصاريف من الحسابات + مصاريف بلا حساب)، التجديدات والتقويم والتقرير. وسيارات المحل بشكل الجدول القديم */
+import {KINDS,fieldsOf,today} from './kinds.js';
+import * as data from './data.js';
+import {titleOf,dateText,moneyText,showField} from './fields.js';
+import {carRen} from './assets.js';
+import {convert} from './fx.js';
+import {openRep,kbox} from './repwin.js';
+import {prefs} from './prefs.js';
+import {lgHas} from './lg.js';
+import {leftOf} from './cmp.js';
+import {esc,actions,toast} from './ui.js';
+const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del);
+const mt=(n,c)=>`<bdi dir="ltr">${esc(moneyText({n:Math.round(n),c})+' '+c)}</bdi>`,mtx=(n,c)=>moneyText({n:Math.round(n),c})+' '+c;
+/* ---- حساب السيارة بعملة شرائها. اللي ما إله سعر صرف بينعد لحاله وما بينجمع غلط ---- */
+export function carSum(r){
+  const R=[...live('tx').filter(x=>x.car===r.id&&x.amount?.n&&x.type!=='in'&&x.type!=='move').map(x=>({k:'tx',id:x.id,date:x.date||'',item:x.item?showField(fieldsOf('tx').item,x.item):'',desc:x.memo||'',a:x.amount,by:x.from?titleOf('acct',data.get('acct',x.from)):''})),
+    ...live('cexp').filter(x=>x.car===r.id&&x.amount?.n&&!x._arc).map(x=>({k:'cexp',id:x.id,date:x.date||'',item:x.item||'',desc:x.desc||'',a:x.amount,by:x.by||T('بلا حساب','No account')}))].sort((a,b)=>b.date.localeCompare(a.date));
+  const c=r.buyPrice?.c||r.salePrice?.c||R[0]?.a.c||'AED',by=new Map();let miss=0,exp=0;
+  const cv=(m,d)=>{if(!m?.n)return 0;const v=convert(m.n,m.c,c,d||today());if(v==null){miss++;return 0}return v};
+  const buy=cv(r.buyPrice,r.buyDate);for(const x of R){const v=cv(x.a,x.date);exp+=v;const k=x.item||T('متفرقات','Other');by.set(k,(by.get(k)||0)+v)}
+  const sold=r.status==='sold',sale=sold?cv(r.salePrice,r.saleDate):0,tot=buy+exp,net=tot-sale,end=sold?r.saleDate:today(),yrs=r.buyDate&&end&&end>r.buyDate?Math.max(1/12,(Date.parse(end)-Date.parse(r.buyDate))/(365.25*864e5)):0;
+  return {R,c,by:[...by].sort((a,b)=>b[1]-a[1]),buy,exp,tot,sale,net,sold,yrs,per:yrs?net/yrs:0,miss}}
+const ren=x=>`<span class="cvr ${x.n<=7?'bad':x.n<=30?'warn':''}"><b>${esc(x.l)}</b> <bdi>${esc(dateText(x.d))}</bdi> · ${x.n<0?T(`منتهي من ${-x.n} يوم`,`${-x.n} days ago`):x.n===0?T('اليوم','Today'):T(`بعد ${x.n} يوم`,`in ${x.n} days`)}</span>`;
+const missNote=n=>n?`<p class="late">⚠️ ${T(`${n} مبلغ ما إله سعر صرف مسجّل، فما انحسب بالمجموع.`,`${n} amounts have no exchange rate and are left out.`)}</p>`:'';
+const phot=r=>{const p=(r.files||[]).find(x=>x.t==='image');return p?`<img class="cvp r${p.r||0}" alt="" data-th="${esc(p.i)}" data-g="${esc(p.g)}">`:'<span class="cvp no" aria-hidden="true">🚗</span>'};
+const st=r=>showField(fieldsOf('car').status,r.status||'use');
+KINDS.car.gview={i:'🚗',n:()=>T('بالتفاصيل','Detailed'),html(R,ui){
+  const arc=R.some(r=>r._arc),old=arc?[]:live('car').filter(r=>r._arc&&r.status==='sold'&&!R.includes(r)),ord={use:0,off:1,sold:2},A=[...R].sort((a,b)=>(ord[a.status||'use']-ord[b.status||'use'])||titleOf('car',a).localeCompare(titleOf('car',b)));
+  const card=r=>{const s=carSum(r),N=carRen(r);return `<article class="cvc ${s.sold?'sold':''}"><a class="cvm" href="${KINDS.car.home}/${esc(r.id)}">${phot(r)}<span class="cvb"><b>${esc(titleOf('car',r))}</b><small>${esc(st(r))}</small><small>${[r.cls,r.model,r.year,r.color].filter(Boolean).map(esc).join(' · ')}</small>${r.plate?`<bdi class="cvpl">${esc([r.plate,r.plateSrc].filter(Boolean).join(' · '))}</bdi>`:''}<small>${s.sold?T('صافي التكلفة','Net cost')+' '+mt(s.net,s.c):T('المصاريف','Expenses')+' '+mt(s.exp,s.c)+(s.yrs?' · '+T('بالسنة','a year')+' '+mt(s.per,s.c):'')}</small></span></a>${N.length?`<div class="cvrs">${N.map(ren).join('')}</div>`:''}<div class="row np">${ui.ck(r)}${ui.btns(r)}</div></article>`};
+  const mine=A.filter(r=>r.status!=='sold'),gone=[...A.filter(r=>r.status==='sold'),...old],ex=new Map();for(const r of mine){const s=carSum(r);ex.set(s.c,(ex.get(s.c)||0)+s.exp)}
+  return `<div class="k kpis"><div><small>🚗 ${T('عندي','Mine')}</small><b>${mine.length}</b></div><div><small>⚪ ${T('انباعت','Sold')}</small><b>${gone.length}</b></div><div><small>⏰ ${T('تجديدات خلال 30 يوم','Renewals within 30 days')}</small><b>${mine.flatMap(carRen).filter(x=>x.n<=30).length}</b></div><div><small>🔧 ${T('مصاريف اللي عندي','Expenses of mine')}</small><b>${[...ex].filter(x=>x[1]).map(([c,n])=>mt(n,c)).join('<br>')||'—'}</b></div></div>
+   <p class="row start np"><a class="btn sm" href="${KINDS.cexp.home}/new">＋ ${T('مصروف بلا حساب','Expense, no account')}</a>${mine.some(r=>carRen(r).length)?`<button class="btn sm" data-act="cvIcs" data-v="">📅 ${T('كل التجديدات للتقويم','All renewals to calendar')}</button>`:''}</p>
+   ${mine.length?`<h3>🚗 ${T('السيارات اللي عندي','My cars')}</h3><div class="cvg">${mine.map(card).join('')}</div>`:''}${gone.length?`<h3>⚪ ${T('انباعت','Sold')}</h3><div class="cvg">${gone.map(card).join('')}</div>`:''}`}};
+const bars=(s)=>s.by.length?`<div class="cvbs">${s.by.map(([k,n])=>`<div><span>${esc(k)}</span><progress max="${Math.max(1,s.by[0][1])}" value="${Math.max(0,n)}" aria-label="${esc(k)}"></progress>${mt(n,s.c)}</div>`).join('')}</div>`:'';
+const rowsT=(s,ln)=>`<div class="tw"><table class="stmt"><thead><tr><th>${T('التاريخ','Date')}</th><th>${T('البند','Item')}</th><th>${T('البيان','Description')}</th><th class="num">${T('المبلغ','Amount')}</th><th>${T('الدفع','Paid by')}</th></tr></thead><tbody>${s.R.map(x=>`<tr><td>${ln?`<a href="${KINDS[x.k].home}/${esc(x.id)}">${esc(x.date?dateText(x.date):'—')}</a>`:esc(x.date?dateText(x.date):'—')}</td><td>${esc(x.item)}</td><td>${esc(x.desc)}</td><td class="num">${mt(x.a.n,x.a.c)}</td><td>${esc(x.by)}</td></tr>`).join('')}</tbody></table></div>`;
+const facts=(r,s)=>[[T('سعر الشراء','Purchase price'),mtx(s.buy,s.c)],[T('المصاريف','Expenses'),mtx(s.exp,s.c)],[T('التكلفة الكاملة','Total cost'),mtx(s.tot,s.c)],...(s.sold?[[T('سعر البيع','Sale price'),mtx(s.sale,s.c)],[T('صافي التكلفة','Net cost'),mtx(s.net,s.c)]]:[]),...(s.yrs?[[T('مدة الملكية','Owned for'),T(`${s.yrs.toFixed(1)} سنة`,`${s.yrs.toFixed(1)} years`)],[T('بالسنة','Per year'),mtx(s.per,s.c)]]:[])];
+KINDS.car.top=r=>{const s=carSum(r),N=carRen(r);return `<p class="row start np"><a class="btn" href="${KINDS.tx.home}/new/type:out,car:${esc(r.id)}">＋ ${T('مصروف من حساب','Expense from an account')}</a><a class="btn" href="${KINDS.cexp.home}/new/car:${esc(r.id)}">＋ ${T('مصروف بلا حساب','Expense, no account')}</a><button class="btn" data-act="cvRep" data-v="${esc(r.id)}">🖨 ${T('كشف السيارة','Car statement')}</button>${N.length?`<button class="btn" data-act="cvIcs" data-v="${esc(r.id)}">📅 ${T('تذكير بالتقويم','Calendar reminder')}</button>`:''}</p>
+  ${N.length?`<section class="panel"><h2>⏰ ${T('مواعيد التجديد','Renewal dates')}</h2><div class="cvrs">${N.map(ren).join('')}</div></section>`:''}
+  <section class="panel"><h2>💰 ${T('شو كلّفتك','What it cost you')}</h2><div class="k kpis">${facts(r,s).map(([l,v])=>`<div><small>${esc(l)}</small><b><bdi>${esc(v)}</bdi></b></div>`).join('')}</div>${missNote(s.miss)}${bars(s)}</section>
+  <section class="panel"><h2>🧾 ${T('المصاريف','Expenses')} (${s.R.length})</h2>${s.R.length?rowsT(s,1):`<p class="mut">${T('ما في مصاريف مربوطة فيها لسا.','No expenses linked yet.')}</p>`}</section>`};
+actions.cvRep=id=>{const r=data.get('car',id);if(!r)return;openRep({icon:'🚗',title:T('كشف سيارة','Car statement')+' – '+titleOf('car',r),sub:[r.model,r.year,r.plate].filter(Boolean).join(' · '),build:()=>{const s=carSum(r);return {html:kbox(facts(r,s))+missNote(s.miss)+(s.by.length?`<h3>${T('حسب البند','By item')}</h3><div class="tw"><table class="stmt"><tbody>${s.by.map(([k,n])=>`<tr><td>${esc(k)}</td><td class="num">${mt(n,s.c)}</td></tr>`).join('')}</tbody></table></div><h3>${T('المصاريف','Expenses')}</h3>${rowsT(s)}`:'')}}})};
+/* موعد لكل تجديد بتقويم الجوال: تنبيه قبل أسبوع وقبل يوم، حتى لو الموقع مسكّر */
+export function ics(L){const d8=d=>d.replace(/-/g,''),nx=d=>new Date(Date.parse(d)+864e5).toISOString().slice(0,10),c=s=>String(s).replace(/[\r\n]+/g,' ').replace(/([\\,;])/g,'\\$1'),at=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jourish One//AR','CALSCALE:GREGORIAN',...L.flatMap((r,i)=>carRen(r).flatMap((x,j)=>['BEGIN:VEVENT',`UID:${r.id}-${j}-${d8(x.d)}@jourish-one`,'DTSTAMP:'+at,'DTSTART;VALUE=DATE:'+d8(x.d),'DTEND;VALUE=DATE:'+d8(nx(x.d)),'SUMMARY:'+c(`${T('انتهاء','Expiry')}: ${x.l} – ${titleOf('car',r)}`),...['7','1'].flatMap(n=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+c(x.l),`TRIGGER:-P${n}D`,'END:VALARM']),'END:VEVENT'])),'END:VCALENDAR',''].join('\r\n')}
+actions.cvIcs=id=>{const L=(id?[data.get('car',id)]:live('car').filter(r=>!r._arc)).filter(r=>r&&carRen(r).length);if(!L.length)return toast(T('ما في تواريخ تجديد مسجّلة','No renewal dates'));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics(L)],{type:'text/calendar'}));a.download='car-renewals.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(T('نزل ملف التقويم. افتحه وبيذكّرك قبل أسبوع وقبل يوم.','Calendar file saved. Open it to add the reminders.'))};
+KINDS.cexp.name=r=>[r.car?titleOf('car',data.get('car',r.car)):'',r.item||r.desc].filter(Boolean).join(' · ')||'?';
+KINDS.cexp.badge=r=>r.amount?.c?mtx(r.amount.n,r.amount.c):'';
+/* ---- سيارات المحل: أعمدة الجدول القديم ---- */
+KINDS.scar.xcols=()=>{const x=f=>r=>r[f]||'';return [{l:'#',v:x('no')},{l:'Lot',v:x('lot')},{l:T('الحاوية','Container'),v:x('cont')},{l:T('السعر بالدولار','Price in USD'),v:r=>r.usd?String(r.usd)+' $':'',n:1},{l:T('الكلفة','Cost'),m:r=>r.cost||null,n:1},{l:T('الحالة','Status'),v:x('st')},{l:T('سعر البيع','Sold for'),m:r=>r.sold||null,n:1},{l:T('البيع والمشتري','Sale & buyer'),v:r=>[r.sd&&dateText(r.sd),r.buyer].filter(Boolean).join(' · ')},{l:T('ملاحظات','Notes'),v:x('memo'),last:1,w:1}]};
+KINDS.scar.badge=r=>r.cost?.c&&r.sold?.c===r.cost.c?(r.sold.n>=r.cost.n?'📈 ':'📉 ')+mtx(r.sold.n-r.cost.n,r.cost.c):'';
+/* ---- لسا في فرق عن الشاشة القديمة؟ سطر واحد فوق القائمة ---- */
+const OLDP={doc:['docs','#/docs/papers/old'],car:['cars','#/property/cars/old'],cexp:['cars','#/property/cars/old'],scar:['shop','#/shop/cars/old']};
+for(const k in OLDP){const h=KINDS[k].head,[key,u]=OLDP[k];KINDS[k].head=()=>{const n=lgHas(key)?leftOf(k):0;return (h?h():'')+(lgHas(key)?`<p class="info np">${n?`↔ ${T(`${n} سجل فيه فرق أو ناقص عن الشاشة القديمة.`,`${n} records differ from the old screen.`)} <button class="btn sm p" data-act="cmGo" data-v="${k}">${T('راجعهم','Review')}</button>`:`✅ ${T('كل اللي بالشاشة القديمة موجود هون.','Everything in the old screen is here.')}`} <a class="btn sm" href="${u}">📖 ${k==='scar'?T('شاشة المحل القديمة','Old shop screen'):T('الشاشة القديمة','Old screen')}</a></p>`:'')}}
