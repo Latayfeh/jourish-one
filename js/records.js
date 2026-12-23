@@ -31,8 +31,8 @@ const picks=(k,f)=>{const F=fieldsOf(k)[f],M=new Map();for(const r of data.list(
 const has=r=>k=>Array.isArray(r[k])?r[k]:r[k]?[r[k]]:[];
 function rows(k){
   const K=KINDS[k],s=st(k),F=fieldsOf(k),w=norm(s.q);
-  const mk=s.mk&&k==='person'?twinMap():null;
-  return sorted(k,data.list(k).filter(r=>!!r._arc===s.arc&&(!mk||mk.has(r.id))&&Object.keys(s.p).every(f=>!s.p[f]||String(r[f]??'')===s.p[f])&&(!K.only||K.only(r))&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
+  const mk=s.mk&&k==='person'?twinMap():null,/* فلتر محسوب من صفحة ثانية (الإحصائيات) */fl=s.p['~']&&K.flt?.(s.p['~'])||(()=>true);
+  return sorted(k,data.list(k).filter(r=>!!r._arc===s.arc&&(!mk||mk.has(r.id))&&Object.keys(s.p).every(f=>!s.p[f]||(f==='~'?fl(r):String(r[f]??'')===s.p[f]))&&(!K.only||K.only(r))&&(!s.tag||has(r)(K.filter).includes(s.tag))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
     .sort((a,b)=>K.asc?titleOf(k,a).localeCompare(titleOf(k,b)):K.sort?String(b[K.sort]||'').localeCompare(String(a[K.sort]||''))||b._t-a._t:b._t-a._t));
 }
 /* صورة السطر: صورة الشخص، شعار الجهة أو البنك، وإلا رمز النوع */
