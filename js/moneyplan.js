@@ -131,7 +131,7 @@ export function planHold(S,{line,say,put,A,pid,rowOid}){
    one('landp','landp',v=>[v.date,v.desc].filter(Boolean).join(' · '),(v,o)=>opt({date:v.date,desc:v.desc,amount:mon(v.amt,v.cur),src:v.src,cat:v.cat,memo:v.memo}));
    one('mat','mat',v=>[v.who?.name,v.inv].filter(Boolean).join(' · ')||v.date,(v,o)=>opt({ty:v.ty,who:who(v.who),date:v.date,inv:v.inv,amount:mon(v.amt,v.cur),items:v.items,memo:v.memo}));
    one('est','est',v=>v.item,(v,o)=>{const st=RM.get(v.stage);if(v.stage&&!st){o.bad=true;say(o,'aNoStage')}return opt({stage:st,item:v.item,amount:mon(v.amt,v.cur),memo:v.memo})});
-   one('vbill','vbill',v=>[v.who?.name,v.memo].filter(Boolean).join(' · ')||v.date,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{f:'who',x:v.who?.name||'—'})}return opt({who:w,date:v.date,owed:mon(v.owed,v.cur),paid:mon(v.paid,v.cur),tx:tx(v,o),memo:v.memo})})}
+   one('vbill','vbill',v=>[v.who?.name,v.memo].filter(Boolean).join(' · ')||v.date,(v,o)=>{const w=who(v.who);if(!w){o.bad=true;say(o,'iLinkNone',{f:'who',x:v.who?.name||'—'})}return opt({who:w,date:v.date,/* القديم بيكتب الخصم والتسوية بالسالب، والمصاري اللي رجّعها المعلم دفعة بالسالب */...(v.owed<0?{disc:mon(v.owed,v.cur)}:{owed:mon(v.paid<0?(v.owed||0)-v.paid:v.owed,v.cur)}),paid:v.paid<0?null:mon(v.paid,v.cur),tx:tx(v,o),memo:v.memo})})}
   planDeps(S,{line,say,put,A});return RM;
 }
 function planDeps(S,{line,say,put,A}){
