@@ -26,7 +26,7 @@ function events(g){const E=[],tx=()=>{const f=funding();return live('tx').filter
   if(g==='shop'){const F=KINDS.shop.sections[0].f,cn=(f,c)=>F[f].o.find(o=>o[0]===c)?.[1][prefs.lang==='en'?1:0]||T('بدون تصنيف','No category');for(const x of live('shop')){if(!x.amount?.n||!x.date||x.us||!['in','out','sal'].includes(x.type)||['dep','jrep'].includes(x.cout))continue;const i=x.type==='in';add(x,{i,k:i?cn('cin',x.cin):x.type==='sal'||x.cout==='sal'?T('رواتب','Salaries'):cn('cout',x.cout),w:x.party||'',h:KINDS.shop.home+'/'+x.id})}}
   if(g==='prop'){const pp=id=>id?KINDS.prop.home+'/'+id:'',pr=id=>id&&data.get('prop',id)?titleOf('prop',data.get('prop',id)):'';for(const x of tx())if(x.lease||x.prop){const l=x.lease&&data.get('lease',x.lease);add(x,{i:x.type==='in',k:pr(x.prop||l?.prop)||T('غير محدد','Not set'),kh:pp(x.prop||l?.prop),w:l?pn(l.tenant):pn(x.who),wh:ph(l?l.tenant:x.who),h:KINDS.tx.home+'/'+x.id})}
     for(const x of live('rentp'))if(x.amount?.n&&x.date&&!x.tx){const l=data.get('lease',x.lease);add(x,{i:true,k:pr(l?.prop)||T('غير محدد','Not set'),kh:pp(l?.prop),w:l?pn(l.tenant):'',wh:ph(l?.tenant),h:KINDS.rentp.home+'/'+x.id})}
-    for(const x of live('pcost'))if(x.amount?.n&&x.date)add(x,{i:x.dir==='in',k:pr(x.prop)||T('غير محدد','Not set'),kh:pp(x.prop),w:'',h:KINDS.pcost.home+'/'+x.id})}
+    for(const x of live('pcost'))if(x.amount?.n&&x.date)add(x,{i:x.dir==='in',k:pr(x.prop)||T('غير محدد','Not set'),kh:pp(x.prop),w:pn(data.get('lease',x.lease)?.tenant),wh:ph(data.get('lease',x.lease)?.tenant),h:KINDS.pcost.home+'/'+x.id})}
   return E}
 /* كل السنوات أو فترة مختارة: شهر بشهر لحد 12 شهر، وأطول من هيك سنة بسنة */
 const wide=()=>S.p==='all'||S.p==='x';

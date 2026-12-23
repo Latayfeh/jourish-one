@@ -19,7 +19,8 @@ export function srcRow(s,x){const f=s.endsWith('!'),q=f?s.slice(0,-1):s,m=q[0],i
 export function srcRows(p){const S=p?.src||[];if(!S.length)return [];const O=[];for(const x of live('tx')){if(x._arc||x.lease||(x.prop&&(x.prop!==p.id||x.type!=='ppl')))continue;for(const s of S){const d=srcRow(s,x);if(d){O.push({x,d,s});break}}}return O}
 /* كل الدفعات: {prop, unit, lease, date, amount, h} */
 /* الإيراد القديم (pcost: مسحوب من إكسل أو مكتوب بالإيد) بيطلع بشاشة الإيجارات. حساب العقار بيعدّه لحاله، فبياخد pays() بلاه */
-const old=()=>live('pcost').filter(x=>x.dir==='in'&&x.prop&&x.amount?.n).map(x=>({prop:x.prop,unit:'',lease:'',who:'',date:x.date,amount:x.amount,how:'📌 '+(x.memo||x.cat||T('مبلغ قديم','Old amount')),old:1,h:KINDS.pcost.home+'/'+x.id})),all=()=>[...pays(),...old()];
+const lsOf=(id,p)=>{const l=id&&data.get('lease',id);return l&&!l._del&&l.prop===p?{unit:l.unit||'',lease:l.id,who:l.tenant||''}:null};
+export const old=()=>live('pcost').filter(x=>x.dir==='in'&&x.prop&&x.amount?.n).map(x=>({prop:x.prop,...(lsOf(x.lease,x.prop)||{unit:'',lease:'',who:''}),date:x.date,amount:x.amount,how:'📌 '+(x.memo||x.cat||T('مبلغ قديم','Old amount')),old:1,h:KINDS.pcost.home+'/'+x.id})),all=()=>[...pays(),...old()];
 export function pays(){
   const LS=new Map(live('lease').map(l=>[l.id,l])),X=[],IN=live('tx').filter(x=>x.type==='in'&&x.amount?.n&&(LS.has(x.lease)||x.prop)),seen=new Set(IN.map(x=>x.id)),used=new Set();
   for(const x of IN){const l=LS.get(x.lease);X.push({prop:l?.prop||x.prop||'',unit:l?.unit||'',lease:l?.id||'',who:l?.tenant||x.who,date:x.date,amount:x.amount,how:x.to?titleOf('acct',data.get('acct',x.to)):'',h:KINDS.tx.home+'/'+x.id})}
@@ -28,7 +29,7 @@ export function pays(){
     X.push({prop:l.prop,unit:l.unit||'',lease:l.id,who:l.tenant,date:p.date,amount:p.amount,how:[p.how,p.by].filter(Boolean).join(' · '),h:KINDS.rentp.home+'/'+p.id})}
   for(const p of live('prop'))if(p.src?.length){const H=X.filter(y=>y.prop===p.id),U=new Set();
     for(const {x,d} of srcRows(p)){if(d!=='in')continue;const tw=H.find(y=>!U.has(y)&&y.amount.c===x.amount.c&&y.amount.n===x.amount.n&&near(y.date,x.date));if(tw){U.add(tw);continue}
-      X.push({prop:p.id,unit:'',lease:'',who:x.person||x.who,date:x.date,amount:x.amount,how:x.memo||'',memo:x.memo||'',src:1,h:KINDS.tx.home+'/'+x.id})}}
+      X.push({prop:p.id,...(lsOf(x.rl,p.id)||{unit:'',lease:'',who:x.person||x.who}),date:x.date,amount:x.amount,how:x.memo||'',memo:x.memo||'',src:1,h:KINDS.tx.home+'/'+x.id})}}
   return X.filter(x=>x.prop);
 }
 /* المجموع بالدينار + كل عملة أصلية لحالها. العملة اللي ما إلها سعر بتضل لحالها وبنقول عنها */
@@ -45,7 +46,7 @@ function units(P){
   return G;
 }
 const TY=[['flat','🏢',['الشقق والبيوت','Flats & houses']],['shop','🏪',['المحلات','Shops']],['other','🔖',['أملاك ثانية','Other property']]],url=k=>HOME+'/'+encodeURIComponent(k);
-RENT.pays=pays;
+RENT.pays=()=>[...pays(),...old().filter(x=>x.lease)];
 let Y='';actions.rnY=v=>{Y=v;data.redraw()};
 const inY=x=>!Y||(x.date||'').startsWith(Y),years=P=>[...new Set(P.map(x=>(x.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
 const chips=P=>{const L=years(P);if(Y&&!L.includes(Y))L.push(Y);return `<div class="seg chipsf np">${[['',T('كل السنين','All years')],...L.map(y=>[y,y])].map(([v,l])=>`<button data-act="rnY" data-v="${v}" aria-pressed="${Y===v}">${l}</button>`).join('')}</div>`};

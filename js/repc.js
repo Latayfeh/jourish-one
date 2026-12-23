@@ -1,7 +1,8 @@
 /* مركز التقارير لكل الموقع: واجهة (بحث، مفضلة، آخر تقارير، أقسام)، وتقرير مفتوح بفلتر واحد و«شو يطلع» وورقة موحّدة.
    الحسابات نفسها بـ reports.js وwealth.js وdaily.js؛ هون بس الترتيب والعرض */
 import {held,heldKind,heldRep} from './seclock.js';
-import {rentsOf,leaseName} from './trace.js';
+import {rentsOf} from './trace.js';
+import {tenSecs,tenIds} from './tenant.js';
 import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead} from './reports.js';
 import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
@@ -62,9 +63,9 @@ export function fullSecs(pid){
   const h=herOf(pid);if(h)L.push(['her','🗺️ '+T('حصصه من الأراضي (الوضع الحالي)','Land shares (current)'),h]);
   for(const k in KINDS){const K=KINDS[k];if(SKIP.has(k)||!K.sections||heldLock(k))continue;const ff=Object.entries(fieldsOf(k)).filter(([,x])=>x.t==='person').map(x=>x[0]);if(!ff.length)continue;
     const r=live(k).filter(x=>!x._arc&&ff.some(f=>x[f]===pid)&&(K.dates!=='date'||inRange(x.date||'')));if(r.length)L.push([k,K.icon+' '+esc(secName(k)),listHtml(k,r,{},[])])}
-  {const q=rentsOf(pid),Y=q.pay.filter(x=>inRange(x.date||'')),Z=q.tx.filter(x=>inRange(x.date||''));
-    if(q.L.size){L.push(['lsn','🏘️ '+T('الشقق والمحلات المستأجرة','Rented units'),tbl([T('العقار والوحدة','Property & unit'),T('من','From'),T('إلى','To'),T('الدفعة','Payment'),T('مدفوع لغاية','Paid until'),T('الحالة','Status')],[...q.L].map(i=>data.get('lease',i)).map(l=>`<tr><td><b>${esc(leaseName(l))}</b></td><td>${esc(l.start?dateText(l.start):'')}</td><td>${esc(l.end?dateText(l.end):'')}</td>${n2(l.rent?.n,l.rent?.c)}<td>${esc(l.paid?dateText(l.paid):'')}</td><td>${l.status==='off'?T('منتهي','Ended'):T('ساري','Active')}</td></tr>`))]);
-      if(Y.length)L.push(['rpay','💵 '+T('دفعات الإيجار','Rent payments'),listHtml('rentp',Y,{},[])]);if(Z.length)L.push(['rtx','💰 '+T('حركات على عقوده','Entries on their leases'),listHtml('tx',Z,{},[])])}}
+  {const q=rentsOf(pid),Z=q.tx.filter(x=>x.type!=='in'&&inRange(x.date||''));
+    if(q.L.size){L.push(['lsn','🔑 '+T('كشف الإيجار','Rent statement'),tenSecs(pid,R).map(x=>x[2]).join('')]);
+      if(Z.length)L.push(['rtx','💰 '+T('حركات على عقوده','Entries on their leases'),listHtml('tx',Z,{},[])])}}
   return L}
 const SEC={doc:['الوثائق','Documents'],lease:['عقود الإيجار','Leases'],event:['المناسبات','Occasions'],edu:['التعليم','Education'],note:['المذكرات','Notes'],remit:['الحوالات','Remittances'],trip:['السفرات','Trips'],recur:['الدفعات المتكررة','Recurring payments'],dep:['الودائع','Deposits'],prop:['العقارات','Properties'],car:['السيارات','Cars'],diwan:['ديوان العائلة','Family diwan'],val:['المقتنيات','Valuables']},secName=k=>pick(SEC[k]||KINDS[k].one);
 /* ملف الشهر: أهم تقارير الفترة ورا بعض */
@@ -84,7 +85,7 @@ const mgList=()=>CAT().map(([i,n,L])=>[i,n,L.filter(x=>x.k!=='mega'&&x.k!=='mfil
 const pfOf=k=>Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(f=>f[0]);
 const mgWho=x=>{const o=x.o||'';return o.includes('a')?'acct':o.includes('p')?'pid':o.includes('s')?'sup':x.kind&&x.kind!=='person'&&pfOf(x.kind).length?'k':''};
 function megaCtl(){const G=mgList(),on=new Set(MG.on),cache={};const P=x=>{const w=mgWho(x);if(!w)return '';const v=MG.w[x.k]||'';if(w==='acct')return opt('',T('اختار الحساب…','Pick an account…'))+live('acct').filter(a=>!a._arc).sort(byT('acct')).map(a=>opt(a.id,an(a.id)+' · '+(a.coin||''),a.id===v)).join('');
-    const ids=w==='sup'?buildPeople().map(p=>p.id):w==='k'?[...new Set(live(x.kind).flatMap(r=>pfOf(x.kind).map(f=>r[f])))]:[...(cache[x.ttl?'t':x.k]||=busy(x))];return opt('',w==='pid'?T('اختار الشخص…','Pick a person…'):T('الكل','Everyone'))+ids.map(i=>data.get('person',i)).filter(p=>p&&!p._del).sort(byT('person')).map(p=>opt(p.id,titleOf('person',p),p.id===v)).join('')};
+    const ids=w==='sup'?buildPeople().map(p=>p.id):w==='k'?[...new Set(live(x.kind).flatMap(r=>pfOf(x.kind).map(f=>r[f])))]:[...(cache[x.ttl&&x.k!=='ten'?'t':x.k]||=busy(x))];return opt('',w==='pid'?T('اختار الشخص…','Pick a person…'):T('الكل','Everyone'))+ids.map(i=>data.get('person',i)).filter(p=>p&&!p._del).sort(byT('person')).map(p=>opt(p.id,titleOf('person',p),p.id===v)).join('')};
   return `<details class="np" id="mgd" ${MGO||!MG.on.length?'open':''}><summary><b>☑️ ${T('اختار شو بدك بالتقرير','Choose what goes in')}</b> <span class="badge">${MG.on.length}</span></summary><p class="mut">${T('علّم التقارير اللي بدك إياها، وجنب كل واحد اختار الشخص أو الحساب. الفترة من فوق بتنطبق على الكل.','Tick the reports and pick a person or account beside each. The period above applies to all.')}</p>
    <label class="fld"><span>${T('نفس الشخص لكل اللي بيقبل','Same person for all that accept one')}</span><select data-change="mgAll">${opt('',T('— اختار —','— pick —'))+live('person').filter(p=>!p._arc).sort(byT('person')).map(p=>opt(p.id,titleOf('person',p))).join('')}</select></label>
    <div class="mgl">${G.map(([i,n,L])=>`<fieldset><legend>${i} ${esc(n)}</legend>${L.map(x=>`<div class="mgr"><label class="chk"><input type="checkbox" data-change="mgChk" value="${esc(x.k)}" ${on.has(x.k)?'checked':''}> ${x.i} ${esc(x.n)}</label>${on.has(x.k)&&mgWho(x)?`<select data-change="mgWho" data-k="${esc(x.k)}" aria-label="${esc(T('لمين: ','For: ')+x.n)}">${P(x)}</select>`:''}</div>`).join('')}</fieldset>`).join('')}</div><p class="row start"><button class="btn" data-act="mgNone">🧹 ${T('شيل الكل','Clear all')}</button></p></details>`}
@@ -133,6 +134,7 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   lgHas('mort')&&ol('mort','🕊️',T('سجل الوفيات','Memorial record'),T('مع الأعمار والتواريخ','With ages and dates'),'#/people/deaths/old',()=>LA.mtRep()),
   lgHas('will')&&ol('will','🖋️',T('الوصية','Will'),T('الوثيقة الكاملة','The full document'),'#/docs/will',()=>LA.wlDocRep())]],
  ['🏘️',T('الأملاك والإرث','Property & inheritance'),[
+  {k:'ten',i:'🔑',n:T('كشف حساب مستأجر','Tenant statement'),d:T('كل عقد: المطلوب والمدفوع والباقي','Each contract: due, paid and left'),o:'pd',ttl:id=>T('كشف حساب مستأجر: ','Tenant statement: ')+pn(id),s:()=>tenSecs(R.pid,R)},
   lst('prop','🏢',T('العقارات','Properties'),T('المساحة والقيمة والمكان','Area, value and location')),lst('lease','📜',T('عقود الإيجار','Leases'),T('المستأجرين والأقساط','Tenants and rent')),lst('rentp','💵',T('دفعات الإيجار','Rent payments'),T('حسب التاريخ','By date')),lst('pval','📐',T('تقييم العقارات','Valuations'),T('القيمة حسب التاريخ','Value over time')),
   lst('car','🚗',T('السيارات','Cars'),T('الترخيص والتأمين','Registration and insurance')),lst('gua','🧾',T('الضمانات والشيكات','Guarantees & cheques'),T('المبالغ والاستحقاق','Amounts and due dates')),
   ...(H?[ol('hl','🗺️',T('قسمة الأراضي','Land division'),T('كل القطع وأصحابها','All plots and owners'),her,()=>LA.repHer('lands')),ol('hp','👥',T('الحصص حسب الأشخاص','Shares by person'),T('حصة كل واحد بالتفصيل','Each person in detail'),her,()=>LA.herTblPrint()),ol('hd','📜',T('الحجج','Deeds'),T('الحجج والأوراق العقارية','Property deeds'),'#/property/hdeeds',()=>LA.repHer('deeds')),ol('hf','👨‍👩‍👧',T('أفراد القسمة','Family in division'),T('الأسماء والجنسيات','Names and nationalities'),'#/property/heirs',()=>LA.repHer('fam'))]:[lst('hland','🗺️',T('أراضي الإرث','Inherited plots'),T('القطع والحصص','Plots and shares')),lst('hdeed','📜',T('الحجج','Deeds'),T('الحجج والأوراق','Property deeds'))])]],
@@ -177,7 +179,7 @@ HOOK.full=r=>`<div class="row start np"><button class="btn" data-act="openRep" d
 /* ---- الفلتر ---- */
 const sel=(l,ch,o)=>`<label class="fld"><span>${l}</span><select data-change="${ch}">${o}</select></label>`,opt=(v,n,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(n)}</option>`;
 /* القائمة العادية: اللي إلهم شغل بس. كشف المتعامل = إله حركات، والكشف الكامل = عايش وإله أي سجل */
-function busy(x){if(x.ttl)return new Set([...conIds(),...live('person').filter(p=>isWorker(p.id)).map(p=>p.id)]);const S=new Set();if(x.k==='party'){for(const r of live('tx'))for(const f of ['person','who','via'])if(r[f])S.add(r[f]);return S}
+function busy(x){if(x.k==='ten')return tenIds();if(x.ttl)return new Set([...conIds(),...live('person').filter(p=>isWorker(p.id)).map(p=>p.id)]);const S=new Set();if(x.k==='party'){for(const r of live('tx'))for(const f of ['person','who','via'])if(r[f])S.add(r[f]);return S}
   for(const k in KINDS){if(!KINDS[k].sections||['person','marriage','heir','lgcy'].includes(k))continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(f=>f[0]);if(F.length)for(const r of live(k))for(const f of F)if(r[f])S.add(r[f])}
   for(const p of live('person'))if(isDead(p))S.delete(p.id);return S}
 const allChk=n=>`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="all" ${R.all?'checked':''}> 👥 ${T('كل الأشخاص مع المتوفين','Everyone, including the deceased')}${n?` (${n})`:''}</label>`;

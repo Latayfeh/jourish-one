@@ -37,7 +37,7 @@ import {journalBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,shopReport,shopYr,inheritBody} from './daily.js';
-import {parties} from './trace.js';
+import {parties} from './trace.js';import './tenant.js';
 import {statBody,homeStat,statHome,hasStat} from './stats.js';
 export const view={arrange:false};
 const ready=data.ready;

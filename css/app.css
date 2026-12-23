@@ -967,3 +967,5 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 :root[data-theme=dark] #main .pos:not(.paper *){color:#5fd39a}:root[data-theme=dark] #main .neg:not(.paper *){color:#ff9a8d}
 .smb .rk{margin-bottom:10px}.rkl small{color:inherit!important}
 .sts .smcols.arm{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.sts .st2>.foldbar{display:none}.stb input[type=date]{min-height:42px;width:auto}
+/* كشف المستأجر */
+.tnc{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}.tnc h3{margin:0 0 4px}.tnr{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.tnr small{display:block}.tnr select{width:100%;min-height:40px}#tnl{max-height:55vh;overflow:auto}@media(max-width:600px){.tnr{grid-template-columns:24px minmax(0,1fr)}.tnr select{grid-column:2}}
