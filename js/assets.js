@@ -5,12 +5,20 @@ import {moneyText,titleOf,dateText} from './fields.js';
 import {t} from './i18n.js';
 import {esc,toast,ask,actions} from './ui.js';
 import {newId} from './crypto.js';
+import {prefs} from './prefs.js';
+import {$,forms,pDate} from './ui.js';
+const T=(a,e)=>prefs.lang==='en'?e:a;
+/* الدفعات بيعبّيها rents.js، لأنه بيتحمّل بعد هالملف */
+export const RENT={pays:()=>[]};
 const days=d=>d?Math.round((Date.parse(d)-Date.parse(today()))/864e5):null;
 const mt=m=>m?.c?moneyText(m)+' '+m.c:'';
 export const addMonths=(d,n)=>{const [y,m,x]=d.split('-').map(Number),e=new Date(Date.UTC(y,m-1+n,1)),last=new Date(Date.UTC(e.getUTCFullYear(),e.getUTCMonth()+1,0)).getUTCDate();return e.toISOString().slice(0,8)+String(Math.min(x,last)).padStart(2,'0')};
 /* ---- العقد ---- */
 KINDS.lease.name=r=>[titleOf('prop',data.get('prop',r.prop)),r.unit,titleOf('person',data.get('person',r.tenant))].filter(Boolean).join(' · ')||'?';
-export function leaseState(r){if(r.status==='off')return '';const n=days(r.end);if(n!=null&&n<0)return 'ended';if(r.paid&&r.paid<today()||!r.paid&&r.start&&r.start<=today())return 'due';if(n!=null&&n<=30)return 'ends';return ''}
+/* مدفوع لغاية: المكتوب بالعقد، أو اللي بتغطيه الدفعات المربوطة فيه من أوله (بعملة الإيجار)، الأبعد منهم */
+let LP=null;const linked=()=>{if(!LP){LP=new Map();for(const x of RENT.pays())if(x.lease&&x.amount)(LP.get(x.lease)||LP.set(x.lease,[]).get(x.lease)).push(x);queueMicrotask(()=>{LP=null})}return LP};
+export function covered(r){let c='';if(r.start&&r.rent?.n){const s=(linked().get(r.id)||[]).reduce((n,x)=>n+(x.amount.c===r.rent.c?x.amount.n:0),0),n=Math.floor(s/r.rent.n+.02);if(n>0)c=addMonths(r.start,n*(+r.every||12))}return [r.paid||'',c].sort().pop()}
+export function leaseState(r){if(r.status==='off')return '';const n=days(r.end),c=covered(r);if(n!=null&&n<0)return 'ended';if(c&&c<today()||!c&&r.start&&r.start<=today())return 'due';if(n!=null&&n<=30)return 'ends';return ''}
 KINDS.lease.badge=r=>{const s=leaseState(r);return [r.rent?mt(r.rent):'',s==='due'?'⏰ '+t('lsDue'):s==='ends'?'⏳ '+t('lsEnds',{n:days(r.end)}):s==='ended'?t('lsEnded'):''].filter(Boolean).join(' · ')};
 KINDS.lease.head=()=>{const n=data.list('lease').filter(r=>!r._arc&&leaseState(r)&&leaseState(r)!=='ended').length;return n?`<p class="info warnbox">⏰ ${t('lsDueN',{n})}</p>`:''};
 const payList=L=>L.length?`<ul class="plain">${L.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a> <span class="num" dir="ltr">${esc(mt(x.amount))}</span></li>`).join('')}</ul>`:`<p class="mut">${t('lsNoPay')}</p>`;
@@ -23,9 +31,19 @@ actions.leaseRenew=async v=>{const r=data.get('lease',v);if(!r||r.status==='off'
   for(const f of ['prop','unit','tenant','area','use','rent','every','acct','deposit'])if(r[f]!==undefined&&r[f]!=='')o[f]=r[f];
   await data.saveAll([['lease',id,{...o,status:'on',start,end:day(addMonths(start,len),-1),prev:r.id}],['lease',r.id,{status:'off'}]]);toast(t('lsRenewed'));location.hash=KINDS.lease.home+'/'+id+'/edit'};
 actions.leasePay=async v=>{const r=data.get('lease',v);if(!r)return;if(!r.acct||!data.get('acct',r.acct)){toast(t('lsNoAcct'));return}
-  const d=addMonths(r.paid||r.start||today(),+r.every||12);
+  const d=addMonths(covered(r)||r.start||today(),+r.every||12);
   if(!await ask(t('lsPayAsk',{x:mt(r.rent),a:titleOf('acct',data.get('acct',r.acct)),d:dateText(d)}),'💰 '+t('lsPay'),t('cancel')))return;
   await data.saveAll([['tx',newId(),{type:'in',date:today(),amount:{...r.rent},to:r.acct,lease:r.id,...(r.tenant?{who:r.tenant}:{}),memo:t('lsPayMemo',{x:KINDS.lease.name(r)})}],['lease',r.id,{paid:d}]]);toast(t('saved'));data.redraw()};
+/* تنبيه الرئيسية: المتأخر، واللي موعده خلال أسبوع. العقد اللي ما إله ولا دفعة ولا «مدفوع لغاية» بينجمع بسطر واحد، لأنه ممكن بس مش مكتوب */
+export function rentDue(now=today()){const L=[],NO=[];for(const r of data.list('lease')){if(r._del||r._arc||r.status==='off'||!r.rent?.n||r.end&&r.end<now)continue;const c=covered(r);if(!c){if(r.start&&r.start<now)NO.push(r);continue}
+    if(r.end&&c>=r.end)continue;const d=Math.round((Date.parse(c)-Date.parse(now))/864e5);if(d>7)continue;let k=0,x=c;while(x<=now&&(!r.end||x<r.end)&&k<600)x=addMonths(c,++k*(+r.every||12));L.push({r,at:c,d,k:Math.max(1,k)})}
+  return {L:L.sort((a,b)=>a.at.localeCompare(b.at)),NO}}
+export function rentAlert(){const {L,NO}=rentDue();if(!L.length&&!NO.length)return '';const n=L.filter(x=>x.d<0).length;
+  return `<section class="panel remind" data-op="1"><h2>🏠 ${T('إيجارات','Rent')} ${n?`<span class="num">${n}</span>`:''}</h2>${L.length?`<ul class="plain cl">${L.map(({r,at,d,k})=>`<li class="${d<0?'late':''}"><span><a href="${KINDS.lease.home}/${esc(r.id)}"><b>${esc(KINDS.lease.name(r))}</b></a> · <b dir="ltr">${esc(mt({n:r.rent.n*k,c:r.rent.c}))}</b>${k>1?` (${T(`${k} دفعات`,`${k} payments`)})`:''} · ${esc(dateText(at))} (${d<0?T(`متأخر ${-d} يوم`,`${-d} days late`):d?T(`بعد ${d} يوم`,`in ${d} days`):T('اليوم','today')})</span> <span class="row np"><button class="btn sm p" data-act="leasePay" data-v="${esc(r.id)}">💰 ${T('قبضت دفعة','Got a payment')}</button><button class="btn sm" data-act="leaseTill" data-v="${esc(r.id)}">📅 ${T('مدفوع لغاية…','Paid until…')}</button></span></li>`).join('')}</ul>`:''}${NO.length?`<details><summary>${T(`${NO.length} عقود مش مكتوب لأي تاريخ مدفوعة`,`${NO.length} leases without a paid-until date`)}</summary><ul class="plain cl">${NO.map(r=>`<li><a href="${KINDS.lease.home}/${esc(r.id)}">${esc(KINDS.lease.name(r))}</a> <button class="btn sm" data-act="leaseTill" data-v="${esc(r.id)}">📅 ${T('مدفوع لغاية…','Paid until…')}</button></li>`).join('')}</ul></details>`:''}</section>`}
+let TL='';
+actions.leaseTill=id=>{const r=data.get('lease',id);if(!r)return;TL=id;const d=$('#dlg'),h=T('مدفوع لغاية أي تاريخ؟','Paid until which date?');d.className='edit';d.setAttribute('aria-label',h);
+  d.innerHTML=`<div class="dh"><b>📅 ${h}</b><button class="ib" type="button" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div><form data-form="leaseTill" novalidate><p><b>${esc(KINDS.lease.name(r))}</b></p><p class="mut">${T('اكتب آخر يوم مغطّى بالدفعات. ما بتتسجّل حركة، ولا بيتغيّر رصيد.','Enter the last day covered by payments. No move is recorded and no balance changes.')}</p><div class="f"><label for="ltd">${T('التاريخ','Date')}</label><input id="ltd" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${esc(covered(r)?dateText(covered(r)):'')}"></div><p class="err" id="lte" role="alert"></p><div class="row"><button class="btn p">💾 ${t('save')}</button></div></form>`;if(!d.open)d.showModal();$('#ltd').focus()};
+forms.leaseTill=async()=>{const r=data.get('lease',TL),v=pDate($('#ltd').value);if(!r)return;if(!v){$('#lte').textContent=T('اكتب التاريخ يوم/شهر/سنة','Use dd/mm/yyyy');return}const was=r.paid||'';await data.save('lease',TL,{paid:v});$('#dlg').close();const id=TL;toast(T('✓ انحفظ','✓ Saved'),{label:t('undo'),fn:async()=>{await data.save('lease',id,{paid:was});data.redraw()}});data.redraw()};
 /* ---- العقار ---- */
 /* آخر تقييم بتاريخه بيغلب على القيمة المكتوبة */
 export const propVals=id=>data.list('pval').filter(x=>x.prop===id&&!x._del&&x.amount).sort((a,b)=>String(b.date).localeCompare(String(a.date)));

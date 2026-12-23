@@ -7,6 +7,7 @@ import {flag} from './money.js';
 import {maskNum} from './papers.js';
 import {lgHas} from './lg.js';
 import {box} from './cmp.js';
+import {dpBtn} from './docpdf.js';
 import {pick} from './i18n.js';
 import {prefs} from './prefs.js';
 import {$,esc,norm,actions,forms,pDate,toast} from './ui.js';
@@ -25,7 +26,7 @@ D.gview={n:()=>T('حسب الشخص','By person'),html(R,ui){
   const bar=`<div class="row start np"><button class="btn sm" data-act="dvAll" data-v="1">▾ ${T('افتح الكل','Open all')}</button><button class="btn sm" data-act="dvAll" data-v="">▸ ${T('سكّر الكل','Close all')}</button><button class="btn sm" data-act="dvMany" data-v="">📑 ${T('عدة وثائق لشخص','Several documents')}</button></div>`;
   return bar+L.map(({k,A,p,n,w})=>{const C=new Map();for(const d of A)(C.get(d.country||'')||C.set(d.country||'',[]).get(d.country||'')).push(d);
     const inner=[...C].sort((a,b)=>!a[0]-!b[0]||dn('region',a[0]||'XX').localeCompare(dn('region',b[0]||'XX'))).map(([c,Q])=>`<h3 class="dvc">${c?flag(c)+esc(dn('region',c)):T('بلا دولة','No country')} <small class="mut">(${Q.length})</small></h3><ul class="plain cl">${Q.sort((a,b)=>type(a.type).localeCompare(type(b.type))).map(d=>`<li class="dvr">${ui.ck(d)}<a href="${D.home}/${esc(d.id)}"><b>${esc(type(d.type))}</b></a>${D.cover(d,d.num)||`<span class="mut">${T('بلا رقم','No number')}</span>`}${expBox(d)}<span class="ra np">${ui.btns(d)}</span></li>`).join('')}</ul>`).join('');
-    return box('dv-'+k,p?face(p):'',esc(n),A.length,'',`${w?`<p class="late">⚠️ ${T(`${w} بدها تجديد`,`${w} to renew`)}</p>`:''}${p?`<div class="row start np"><a class="btn sm" href="${D.home}/new/person:${esc(p.id)}">＋ ${T('وثيقة','Document')}</a><button class="btn sm" data-act="dvMany" data-v="${esc(p.id)}">📑 ${T('عدة وثائق','Several')}</button><a class="btn sm" href="${KINDS.person.home}/${esc(p.id)}">👤 ${T('ملفه','Profile')}</a></div>`:''}${inner}`,L.length<=4||w)}).join('')}};
+    return box('dv-'+k,p?face(p):'',esc(n),A.length,'',`${w?`<p class="late">⚠️ ${T(`${w} بدها تجديد`,`${w} to renew`)}</p>`:''}${p?`<div class="row start np"><a class="btn sm" href="${D.home}/new/person:${esc(p.id)}">＋ ${T('وثيقة','Document')}</a><button class="btn sm" data-act="dvMany" data-v="${esc(p.id)}">📑 ${T('عدة وثائق','Several')}</button><a class="btn sm" href="${KINDS.person.home}/${esc(p.id)}">👤 ${T('ملفه','Profile')}</a>${dpBtn(p.id)}</div>`:''}${inner}`,L.length<=4||w)}).join('')}};
 actions.dvAll=v=>document.querySelectorAll('#main [data-bx^="dv-"]').forEach(d=>{d.open=!!v});
 /* ---- عدة وثائق مرة وحدة ---- */
 let busy=false;

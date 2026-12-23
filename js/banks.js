@@ -6,7 +6,7 @@
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {me} from './vault.js';
-import {moneyText,dateText,titleOf} from './fields.js';
+import {moneyText,dateText,titleOf,items,item,itemName} from './fields.js';
 import {newId} from './crypto.js';
 import {HOME,flag,effect,balances,isCard,isShut} from './money.js';
 import {convert} from './fx.js';
@@ -125,14 +125,17 @@ actions.cdSubs=async id=>{const a=A(id),L=loose(a);if(!L.length||!await ask(T(`$
 {const o=KINDS.acct.top;KINDS.acct.top=r=>{const L=loose(r);return (L.length?`<p class="info np">💳 ${T('في بطاقات من نفس البنك بلا كشف خاص:','Cards of the same bank without their own statement:')} <b>${esc(L.map(x=>x.name).join('، '))}</b> <button class="btn sm" data-act="cdSubs" data-v="${esc(r.id)}">🔗 ${T('كشفهم واحد مع هالبطاقة','Same statement as this card')}</button></p>`:'')+(o?o(r):'')}}
 data.onStart.push(async()=>{const S=new Map(),W=[],M={},all=data.list('tx');for(const r of all.filter(r=>r.nn).sort((a,b)=>(a._t||0)-(b._t||0)||a.id.localeCompare(b.id))){if(!S.has(r.nn)){S.set(r.nn,1);continue}const p=r.nn.replace(/\d+$/,'');M[p]=(M[p]??top1(p,all))+1;W.push(['tx',r.id,{nn:p+p2(M[p])}])}if(W.length)await data.saveAll(W)});
 /* ---- الاختيار خطوة خطوة ---- */
-const H=new Map(),MW=mv=>[['xfer','🏦',T('بنك / تحويل','Bank transfer')],['card','💳',T('بطاقة','Card')],['cash','💵',T('كاش','Cash')],...(mv?[]:[['chq','🧾',T('شيك','Cheque')]]),['cus','💼',T('عهدة','Custody')],['wallet','👛',T('محفظة','Wallet')]],inW=(a,m)=>wayOf(a)===(m==='chq'?'xfer':m),needB=m=>['xfer','chq','card'].includes(m);
+const H=new Map(),MW=mv=>[['xfer','🏦',T('بنك / تحويل','Bank transfer')],['card','💳',T('بطاقة','Card')],['cash','💵',T('كاش','Cash')],...(mv?[]:[['chq','🧾',T('شيك','Cheque')],...items('pay').map(r=>['p:'+r.id,'🔹',esc(itemName(r))])]),['cus','💼',T('عهدة','Custody')],['wallet','👛',T('محفظة','Wallet')]],baseW=m=>m==='chq'?'xfer':m?.startsWith('p:')?item(m.slice(2))?.on||'xfer':m,needB=m=>['xfer','card'].includes(baseW(m));
+export const inW=(a,m)=>wayOf(a)===baseW(m);
+/* طريقة من قائمة المستخدم: بتنحفظ pmx، والشيك pm */
+export const pmSet=v=>({pm:v==='chq'?'chq':'',pmx:v?.startsWith('p:')?v.slice(2):''});
 const row=(l,h)=>`<div class="apr" role="group" aria-label="${esc(l)}"><small>${esc(l)}</small><div>${h}</div></div>`;
 /* h: {key,cc,ccs?,sel,move,pm,st,set,setCc,setPm,draw} */
 export function steps(h){
   H.set(h.key,h);const s=h.st;if(s.cc!==h.cc){s.cc=h.cc;s.m=s.b='';s.open=false}
   const a=A(h.sel),B=balances(),btn=(k,v,l,on)=>`<button type="button" data-act="apS" data-v="${esc([h.key,k,v].join('~'))}" aria-pressed="${!!on}">${l}</button>`;
-  if(a&&!s.open)return `<div class="aps1"><span>${flag(a.country)}<bdi dir="ltr">${esc(line(a))}</bdi>${h.pm==='chq'?' · 🧾 '+T('شيك','Cheque'):''}</span><b class="num ${(B.get(a.id)||0)<0?'late':''}" dir="ltr">${esc(mt(B.get(a.id)||0,a.coin))}</b>${btn('open','1',T('غيّر','Change'))}</div>`;
-  const L=live().filter(x=>(x.country||'')===h.cc),W=MW(h.move).filter(m=>L.some(x=>inW(x,m[0]))),m=s.m||(a&&L.includes(a)?(h.pm==='chq'&&wayOf(a)==='xfer'?'chq':wayOf(a)):W.length===1?W[0][0]:''),C=L.filter(x=>m&&inW(x,m)),BK=new Map();for(const x of C)BK.set(bKey(x),x);
+  if(a&&!s.open)return `<div class="aps1"><span>${flag(a.country)}<bdi dir="ltr">${esc(line(a))}</bdi>${h.pm==='chq'?' · 🧾 '+T('شيك','Cheque'):h.pm&&!h.move?' · 🔹 '+esc(itemName(item(h.pm.slice(2)))):''}</span><b class="num ${(B.get(a.id)||0)<0?'late':''}" dir="ltr">${esc(mt(B.get(a.id)||0,a.coin))}</b>${btn('open','1',T('غيّر','Change'))}</div>`;
+  const L=live().filter(x=>(x.country||'')===h.cc),W=MW(h.move).filter(m=>L.some(x=>inW(x,m[0]))),m=s.m||(a&&L.includes(a)?(h.pm&&!h.move&&inW(a,h.pm)?h.pm:wayOf(a)):W.length===1?W[0][0]:''),C=L.filter(x=>m&&inW(x,m)),BK=new Map();for(const x of C)BK.set(bKey(x),x);
   const b=needB(m)?s.b||(a&&C.includes(a)?bKey(a):BK.size===1?[...BK.keys()][0]:''):'',Z=needB(m)?C.filter(x=>bKey(x)===b):C;let o='';
   if(h.ccs?.length>1)o+=row(T('الدولة','Country'),h.ccs.map(c=>btn('cc',c,flag(c)+esc(cN(c)),c===h.cc)).join(''));
   if(!L.length)return o+`<p class="mut">${T('ما في حسابات بهالدولة.','No accounts in this country.')}</p>`;
@@ -147,7 +150,7 @@ actions.apS=v=>{
   else if(k==='cc'){s.open=true;h.setCc(x);s.cc=x;s.m=s.b='';s.open=true;h.draw()}
   else if(k==='a'){s.open=false;s.m=s.b='';h.set(x)}
   else{
-    if(k==='m'){s.m=x;s.b='';h.setPm(x==='chq'?'chq':'')}else s.b=x;
+    if(k==='m'){s.m=x;s.b='';h.setPm(x==='chq'||x.startsWith('p:')?x:'')}else s.b=x;
     const m=s.m||(A(h.sel)?wayOf(A(h.sel)):'xfer');s.m=m;const C=live().filter(a=>(a.country||'')===h.cc&&inW(a,m)),K=[...new Set(C.map(bKey))];if(needB(m)&&!s.b&&K.length===1)s.b=K[0];
     const Z=needB(m)?C.filter(a=>s.b&&bKey(a)===s.b):C,one=Z.length===1?Z[0]:k==='b'||needB(m)&&s.b?Z.find(a=>bDef(bk(a))===a.id):null;
     if(one){s.open=false;s.m=s.b='';h.set(one.id)}else{s.open=true;h.set('')}
@@ -156,7 +159,7 @@ actions.apS=v=>{
 };
 /* بشاشات الإدخال العادية */
 STEP.html=(S,f)=>{S.ap||={};const mv=S.kind==='tx'&&S.raw.type==='move',key='f:'+f,rm=S.kind==='remit';
-  return steps({key,cc:ccFor(S,f),...(rm?{ccs:countries()}:{}),sel:S.raw[f],move:mv||S.kind!=='tx'&&S.kind!=='jd',pm:S.raw.pm,st:S.ap[f]||={},set:v=>putField(f,v),setCc:c=>{if(rm)putField(f==='toAcc'?'toCc':'fromCc',c)},setPm:v=>{if('pm' in S.raw&&S.raw.pm!==v)putField('pm',v)},draw:()=>STEP.paint(S)})};
+  return steps({key,cc:ccFor(S,f),...(rm?{ccs:countries()}:{}),sel:S.raw[f],move:mv||S.kind!=='tx'&&S.kind!=='jd',pm:S.raw.pm||(S.raw.pmx?'p:'+S.raw.pmx:''),st:S.ap[f]||={},set:v=>putField(f,v),setCc:c=>{if(rm)putField(f==='toAcc'?'toCc':'fromCc',c)},setPm:v=>{const P=pmSet(v);for(const k in P)if(k in S.raw&&(S.raw[k]||'')!==P[k])putField(k,P[k])},draw:()=>STEP.paint(S)})};
 /* وصف العملية بين حسابين، من نوعهم */
 export const moveName=(a,b)=>{const x=A(a),y=A(b);if(!x||!y)return '';const p=wayOf(x),q=wayOf(y);return q==='card'&&y.sub!=='prepaid'?'💳 '+T('سداد بطاقة','Card payment'):q==='card'?'💳 '+T('تعبئة بطاقة','Card top-up'):p!=='cash'&&q==='cash'?'🏧 '+T('سحب كاش','Cash withdrawal'):p==='cash'&&q==='xfer'?'🏦 '+T('إيداع بالبنك','Bank deposit'):p==='cash'&&q==='cash'?'💱 '+T('صرف عملة','Cash exchange'):'🔁 '+T('تحويل بين حساباتي','Transfer between my accounts')};
 /* صندوق الدولة: سحب، إيداع، صرف، قبض */

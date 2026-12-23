@@ -2,7 +2,7 @@
 const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
 const mtAr=c=>/[؀-ۿ]/.test(c);
 let LIB=null;
-const loadPdf=()=>LIB||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{LIB=null;no(new Error('pdflib'))};document.head.append(s)});
+export const loadPdf=()=>LIB||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{LIB=null;no(new Error('pdflib'))};document.head.append(s)});
 /* اسم الصنف من مكان كل حرف بالورقة: العربي من اليمين لليسار، والأرقام واللاتيني من اليسار. المسافة = فراغ حقيقي بين حرفين */
 const FLIP={'(':')',')':'(','[':']',']':'[','<':'>','>':'<'},flip=s=>[...s].reverse().map(c=>FLIP[c]||c).join('');
 export function nameOf(its){
