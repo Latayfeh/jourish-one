@@ -26,7 +26,7 @@ export function listen(){document.addEventListener('change',e=>{const el=e.targe
   if(b&&actions[b.dataset.act]){e.preventDefault();actions[b.dataset.act](b.dataset.v,b)}
 })}
 
-actions.hintT=k=>{const off=localStorage.getItem('j1.hint.'+k)==='0';localStorage.setItem('j1.hint.'+k,off?'1':'0');const b=document.querySelector('.hintb');if(b){b.classList.toggle('off',!off);b.querySelector('.hx').textContent=off?'✕':'ℹ️'}};
+actions.hintT=k=>{const off=localStorage.getItem('j1.hint.'+k)==='0';localStorage.setItem('j1.hint.'+k,off?'1':'0');const b=document.querySelector('.hintb');if(b){b.classList.toggle('off',!off);b.querySelector('.hbx').textContent=off?'✕':'ℹ️'}};
 
 /* خانة تاريخ نصية يوم/شهر/سنة (.dtx): الشحطات لحالها، وبتنحسب بس لما تكمل */
 export const pDate=v=>{v=v.trim();if(!v)return '';const m=v.match(/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})$/);if(!m)return null;const [d,mo,y]=[+m[1],+m[2],+m[3]],x=new Date(Date.UTC(y,mo-1,d));return x.getUTCDate()===d&&x.getUTCMonth()===mo-1&&y>1900?x.toISOString().slice(0,10):null};

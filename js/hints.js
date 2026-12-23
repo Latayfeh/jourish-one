@@ -59,4 +59,4 @@ const H={
  'settings/import':['استيراد بيانات من ملفات إكسل.','Import from Excel.'],
  'settings/trash':['المحذوفات: أي شي حذفته بترجعه من هون، وسجل كل تعديل.','Deleted items and history.']};
 export function hint(){const k=location.hash.replace(/^#\//,'').split('/').slice(0,2).join('/'),h=H[k];if(!h)return '';const en=document.documentElement.lang==='en'?1:0,off=localStorage.getItem('j1.hint.'+k)==='0';
-  return `<div class="hintb np ${off?'off':''}" data-k="${k}"><button class="hx" data-act="hintT" data-v="${k}" aria-label="${en?'Toggle':'شرح الصفحة'}">${off?'ℹ️':'✕'}</button><p>💡 ${h[en]}</p></div>`}
+  return `<div class="hintb np ${off?'off':''}" data-k="${k}"><button class="hbx" data-act="hintT" data-v="${k}" aria-label="${en?'Toggle':'شرح الصفحة'}">${off?'ℹ️':'✕'}</button><p>💡 ${h[en]}</p></div>`}
