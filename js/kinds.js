@@ -248,8 +248,9 @@ export const KINDS={
       budget:{t:'money',n:['المقدّر (الميزانية)','Estimate (budget)']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       files:{t:'files',n:['صور ومخططات','Photos & plans'],wide:1}}}]},
-  cost:{g:'main',home:'#/building/costs',icon:'🧾',one:['مصروف بناء','Building cost'],title:'item',sort:'date',dates:'date',filter:'part',find:['item','memo'],sections:[
+  cost:{g:'main',home:'#/building/costs',icon:'🧾',one:['مصروف بناء','Building cost'],title:'item',sort:'date',dates:'date',filter:'part',find:['nn','item','memo'],sections:[
     {icon:'🧾',n:['المصروف','Cost'],f:{
+      nn:{t:'text',quiet:1,n:['رقم القيد','Entry no.']},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:()=>today()},
       stage:{t:'rec',of:'stage',n:['المرحلة','Stage'],req:1},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
@@ -292,8 +293,9 @@ export const KINDS={
       mv:{t:'rec',of:'tx',n:['انسجلت حركة بالحسابات','Recorded in accounts'],when:v=>!!v.mv},
       tx:{t:'rec',of:'tx',n:['الإيداع بالبنك (إذا وصلت)','Bank deposit (if received)']},
       memo:{t:'long',n:['التفاصيل','Details'],ar:1,wide:1}}}]},
-  vbill:{g:'main',home:'#/building/workers',icon:'👷',one:['سطر كشف معلم','Contractor statement line'],title:'memo',sort:'date',dates:'date',find:['memo'],sections:[
+  vbill:{g:'main',home:'#/building/workers',icon:'👷',one:['سطر كشف معلم','Contractor statement line'],title:'memo',sort:'date',dates:'date',find:['nn','memo'],sections:[
     {icon:'👷',n:['الكشف','Statement'],f:{
+      nn:{t:'text',quiet:1,n:['رقم القيد','Entry no.']},
       who:{t:'person',n:['المعلم أو المورّد','Contractor or supplier'],req:1},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:()=>today()},
       owed:{t:'money',n:['إله (فاتورة أو مستحق)','Owed to them (bill)']},

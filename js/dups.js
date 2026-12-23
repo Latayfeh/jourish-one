@@ -44,7 +44,7 @@ export function dupsBody(){
   ${BR.length?`<h3>🔗 ${T('روابط لشي محذوف','Links to deleted records')} (${BR.length})</h3>${fixable?`<p><button class="btn" data-act="dpLinks">🔧 ${T('صلّح اللي معروف وين راح','Repair the known ones')} (${fixable})</button></p>`:''}<details><summary>${T('اعرضهم','Show')}</summary><ul class="plain ck">${BR.slice(0,200).map(b=>`<li><a href="${KINDS[b.k].home}/${esc(b.r.id)}/edit">✏️ ${KINDS[b.k].icon} ${esc(info(b.k,b.r))}</a> — ${esc(pick(fieldsOf(b.k)[b.f].n))}${b.to?' → '+esc(titleOf(b.c,data.get(b.c,b.to))):''}</li>`).join('')}</ul></details>`:`<p>✅ ${T('كل الروابط سليمة.','All links are fine.')}</p>`}
   <p class="np"><a class="btn" href="#/settings/clean">👥 ${T('أشخاص وحسابات مكررة','Duplicate people and accounts')}</a></p></section>`}
 /* اللي بيأشّر على المكرر بيصير يأشّر على اللي بيضل، والفاضي والمرفقات بينتقلوا */
-async function clean(L){
+export async function clean(L){
   const W=[],UN=[],put=(k,id,p)=>{const x=data.get(k,id);W.push([k,id,p]);UN.unshift([k,id,Object.fromEntries(Object.keys(p).map(f=>[f,x[f]??(f[0]==='_'?false:Array.isArray(p[f])?[]:'')]))])};
   const ok=L.filter(d=>!recShut(d.k,d.gone.id)),shut=L.length-ok.length,to=new Map(ok.map(d=>[d.k+'/'+d.gone.id,d.keep.id]));
   for(const k in KINDS){if(!KINDS[k].sections)continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='rec');if(F.length)for(const r of data.list(k)){const p={};for(const [f,d] of F){const n=r[f]&&to.get(d.of+'/'+r[f]);if(n)p[f]=n}if(Object.keys(p).length)put(k,r.id,p)}}

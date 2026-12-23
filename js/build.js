@@ -1,4 +1,5 @@
 /* البناء: المراحل ومصاريفها، لمين، المعلمين وكشوفهم، والاتفاقات */
+import {dupBox,numBtn} from './bnum.js';
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,dateText} from './fields.js';
@@ -28,6 +29,7 @@ KINDS.stage.top=r=>{const C=costsOf(r.id),T=sumC(C),B=r.budget?.n||0,I=new Map()
    ${ws.length?`<h3>${t('stWho')}</h3><ul class="plain">${ws.map(([p,v])=>`<li><a href="${KINDS.person.home}/${esc(p)}">${esc(titleOf('person',data.get('person',p)))}</a> · <bdi>${ils(v)}</bdi> · ${t('vbLeft')}: <bdi>${ils(vBal(p,r.id))}</bdi></li>`).join('')}</ul>`:''}
    ${C.length?`<h3>${t('stLast')}</h3><ul class="plain">${C.slice().sort((a,b)=>String(b.date).localeCompare(a.date)).slice(0,15).map(c=>`<li><a href="${KINDS.cost.home}/${esc(c.id)}">${esc(dateText(c.date))} · ${esc(c.item||c.memo||'—')}</a> · <bdi>${ils(c.amount?.n||0)}</bdi></li>`).join('')}</ul>`:''}</section>`};
 KINDS.cost.name=r=>[r.item||r.memo||'—',titleOf('stage',data.get('stage',r.stage))].filter(Boolean).join(' · ');
+KINDS.cost.head=()=>numBtn();
 KINDS.cost.badge=r=>r.amount?moneyText(r.amount)+' '+r.amount.c:'';
 /* كشف المعلم: إله − دفعتله، بكل المراحل أو بمرحلة */
 const vRows=(p,st)=>L('vbill').filter(x=>x.who===p&&(!st||kids(st).includes(x.stage)));
@@ -37,7 +39,7 @@ KINDS.remit.name=r=>[r.toWho||r.toBank,[r.fromCc,r.toCc].filter(Boolean).join(' 
 KINDS.remit.head=()=>{const n=L('remit').filter(r=>r.status==='doing'||r.status==='held').length;return (n?`<p class="info warnbox">⏳ ${t('rmPend',{n})}</p>`:'')+`<p class="mut">${t('rmNote')}</p>`};
 KINDS.vbill.badge=r=>[r.owed?.n?'+'+moneyText(r.owed):'',r.disc?.n?'➖ '+moneyText(r.disc):'',r.paid?.n?(r.ret?'↩️ ':'')+'−'+moneyText(r.paid):''].filter(Boolean).join(' ');
 KINDS.vbill.name=r=>[titleOf('person',data.get('person',r.who)),r.memo].filter(Boolean).join(' · ');
-KINDS.vbill.head=()=>{const P=supBals();return fixBox()+bar()+(P.length?`<section class="panel"><h2>👷 ${t('vbAll')}</h2>${conTable(P.map(x=>x.w))}</section>`:'')};
+KINDS.vbill.head=()=>{const P=supBals();return fixBox()+bar()+dupBox()+numBtn()+(P.length?`<section class="panel"><h2>👷 ${t('vbAll')}</h2>${conTable(P.map(x=>x.w))}</section>`:'')};
 const est=x=>(+x.qE||0)*(+x.pE||0),act=x=>(+x.qA||0)*(+x.pA||0);
 KINDS.deal.badge=r=>[est(r)?t('dlEst')+' '+ils(est(r)*100):'',act(r)?t('dlAct')+' '+ils(act(r)*100):'',r.disc?'➖ '+ils(r.disc*100):''].filter(Boolean).join(' · ');
 KINDS.deal.name=r=>[r.name,titleOf('person',data.get('person',r.who))].filter(Boolean).join(' · ');
@@ -50,5 +52,5 @@ KINDS.person.top=r=>{const V=L('tx').filter(x=>x.via===r.id).sort((a,b)=>(b.date
 const pTop=KINDS.person.top;
 KINDS.person.top=r=>{const R=vRows(r.id),D=L('deal').filter(x=>x.who===r.id);const ST=supOf(r.id);const X=conOf(r.id);if(!R.length&&!D.length&&!ST)return (pTop?pTop(r):'')+(isWorker(r.id)?`<section class="panel"><h2>👷 ${t('vbOf')}</h2><p class="row start np">${acts(r.id,'')}</p></section>`:'');
   const S=new Map();for(const x of R){const k=x.stage||'';const v=S.get(k)||{o:0,d:0};v.o+=vo(x);v.d+=vd(x);S.set(k,v)}if(ST){S.clear();S.set('',{o:ST.o,d:ST.d})}
-  return (pTop?pTop(r):'')+`<section class="panel"><h2>👷 ${t('vbOf')}: ${ils(vBal(r.id))}</h2><p class="row start np">${acts(r.id,'')}</p>${ST?`<p>${stNote(ST)}</p>`:`<div class="kpis">${[['vbOwed',X.own+X.disc],['vbDisc',X.disc],['vbPaid',X.paid],[X.bal<0?'vbOver':'vbLeft',Math.abs(X.bal)]].map(([l,n])=>`<div><small>${t(l)}</small><b><bdi>${ils(n)}</bdi></b></div>`).join('')}</div>${bothBox(r.id,X)}`}${ST||!D.length?`<div class="tw"><table class="mt"><thead><tr><th>${t('stOne')}</th><th>${t('vbOwed')}</th><th>${t('vbPaid')}</th><th>${t('vbLeft')}</th></tr></thead><tbody>${[...S].map(([k,v])=>`<tr><td>${k?esc(titleOf('stage',data.get('stage',k))):t('stAny')}</td><td><bdi>${ils(v.o)}</bdi></td><td><bdi>${ils(v.d)}</bdi></td><td><bdi>${ils(v.o-v.d)}</bdi></td></tr>`).join('')}</tbody></table></div>`:''}
+  return (pTop?pTop(r):'')+`<section class="panel"><h2>👷 ${t('vbOf')}: ${ils(vBal(r.id))}</h2><p class="row start np">${acts(r.id,'')}</p>${ST?`<p>${stNote(ST)}</p>`:`<div class="kpis">${[['vbOwed',X.own+X.disc],['vbDisc',X.disc],['vbPaid',X.paid],[X.bal<0?'vbOver':'vbLeft',Math.abs(X.bal)]].map(([l,n])=>`<div><small>${t(l)}</small><b><bdi>${ils(n)}</bdi></b></div>`).join('')}</div>${bothBox(r.id,X)}`}${dupBox([r.id])}${ST||!D.length?`<div class="tw"><table class="mt"><thead><tr><th>${t('stOne')}</th><th>${t('vbOwed')}</th><th>${t('vbPaid')}</th><th>${t('vbLeft')}</th></tr></thead><tbody>${[...S].map(([k,v])=>`<tr><td>${k?esc(titleOf('stage',data.get('stage',k))):t('stAny')}</td><td><bdi>${ils(v.o)}</bdi></td><td><bdi>${ils(v.d)}</bdi></td><td><bdi>${ils(v.o-v.d)}</bdi></td></tr>`).join('')}</tbody></table></div>`:''}
    ${D.length?`<h3>🤝 ${t('dlOf')}</h3><ul class="plain">${D.map(x=>`<li><a href="${KINDS.deal.home}/${esc(x.id)}">${esc(x.name)}</a> ${esc(KINDS.deal.badge(x))}</li>`).join('')}</ul>`:''}<p><a class="btn" href="${KINDS.vbill.home}/new">＋ ${t('vbAdd')}</a></p></section>`};

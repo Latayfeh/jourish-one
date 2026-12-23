@@ -16,6 +16,11 @@ export const hooks={faces:()=>0,ready:async()=>{}};const pf=()=>localStorage.get
 const D=()=>{let d=document.getElementById('rep');if(!d){d=document.createElement('dialog');d.id='rep';d.className='repw';document.body.append(d);d.addEventListener('close',()=>{W=null;d.innerHTML=''});d.addEventListener('click',e=>{if(e.target===d)d.close()})}return d};
 export const closeRep=()=>{const d=document.getElementById('rep');if(d?.open)d.close()};
 addEventListener('hashchange',closeRep);
+/* تعديل سطر من التقرير: بعد الحفظ أو الرجوع بيفتح نفس التقرير */
+let hold=null;
+export const park=edit=>{const d=document.getElementById('rep');hold=d?.open&&W?{W,O:{...O},back:location.hash,edit}:null};
+export const redrawRep=()=>{if(document.getElementById('rep')?.open&&W)draw()};
+addEventListener('hashchange',()=>{const h=hold;if(!h||location.hash===h.edit)return;hold=null;if(location.hash===h.back)setTimeout(()=>{if(location.hash!==h.back)return;W=h.W;Object.assign(O,h.O);draw()},120)});
 const mt=v=>v?moneyText(v)+' '+v.c:'';
 const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`};
 /* ---- الورقة: راس + مربعات أرقام + جسم + توقيع ---- */
@@ -76,7 +81,7 @@ export function columns(k,R){
     if(!['money','date'].includes(F[K.title]?.t))txt(pick(K.one),r=>titleOf(k,r),{w:1,b:1});
     if(k==='acct'){const B=balances();for(const f of ['country','bank','type'])txt(pick(F[f].n),sh(f));mon(T('الرصيد','Balance'),r=>r.coin?{n:B.get(r.id)||0,c:r.coin}:null)}
     else{
-      const skip=new Set([K.title,K.dates]),L=[...(K.cols||[]),...Object.keys(F)].filter((f,i,A)=>F[f]&&A.indexOf(f)===i&&!skip.has(f));
+      if(K.num&&F.nn&&R.some(K.num.v))txt(K.num.l(),K.num.v,{b:1});const skip=new Set([K.title,K.dates,'nn',...(K.num&&F.nn?['tx']:[])]),L=[...(K.cols||[]),...Object.keys(F)].filter((f,i,A)=>F[f]&&A.indexOf(f)===i&&!skip.has(f));
       for(const f of L){const x=F[f],l=pick(x.n).replace(/\s*\(.*\)$/,'');if(['files','time'].includes(x.t)||f==='json'||f==='at')continue;
         if(x.t==='money')mon(l,r=>r[f]?.c&&(!x.when||x.when(r))?r[f]:null,{no:NOSUM.test(f)});else txt(l,sh(f),{f,w:x.t==='long',last:x.t==='long',n:['int','number'].includes(x.t)})}
       if(K.badge&&!['doc','car','trip','note'].includes(k))txt(T('الخلاصة','Summary'),r=>K.badge(r),{n:1});
@@ -96,7 +101,7 @@ export function groupsOf(k,R){
 /* جسم أي قائمة: مربعات، جدول، وتجميع إذا مطلوب (نافذة الطباعة ومركز التقارير) */
 export function listHtml(k,L,o,groups){
   const F=fieldsOf(k),dt=KINDS[k].dates,C=columns(k,L),H=`<thead><tr><th class="n">#</th>${C.map(c=>`<th class="${c.n?'n':''}">${esc(c.l)}</th>`).join('')}</tr></thead>`,M=C.filter(c=>c.m&&!c.no);
-    const row=(r,i)=>`<tr><td class="n i">${i+1}</td>${C.map(c=>{const v=c.m?mt(c.m(r)):c.v(r)||'';return `<td class="${c.n?'n':''} ${c.c||''} ${c.d?'d':''} ${c.w?'w':''}">${c.b?`<b>${esc(v)}</b>`:esc(c.w&&v.length>220?v.slice(0,220)+'…':v)}</td>`}).join('')}</tr>`;
+    const row=(r,i)=>`<tr><td class="n i"><a href="${KINDS[k].home}/${esc(r.id)}">${i+1}</a></td>${C.map(c=>{const v=c.m?mt(c.m(r)):c.v(r)||'';return `<td class="${c.n?'n':''} ${c.c||''} ${c.d?'d':''} ${c.w?'w':''}">${c.b?`<b>${esc(v)}</b>`:esc(c.w&&v.length>220?v.slice(0,220)+'…':v)}</td>`}).join('')}</tr>`;
     const tot=(R,l)=>M.length?`<tr><td></td><td>${esc(l)}</td>${C.slice(1).map(c=>sumCell(R,c)).join('')}</tr>`:'';
     const box=kbox([[T('العدد','Count'),String(L.length)],...M.flatMap(c=>sums(L,c).map(([x,n])=>[c.l+' · '+x,mt({n:Math.round(n),c:x}),c.c]))].slice(0,9));
     if(!o.grp)return box+`<table>${H}<tbody>${L.map(row).join('')}</tbody>${M.length?`<tfoot>${tot(L,T('المجموع','Total'))}</tfoot>`:''}</table>`;
@@ -112,7 +117,7 @@ export function listRep(k,R,{note='',from='',to=''}={}){
   if(dt&&!from&&!to&&R.length>400){const y=today().slice(0,4);if(R.some(r=>String(r[dt]).startsWith(y)))w={from:y+'-01-01',to:y+'-12-31',note:T(`القائمة كلها ${R.length} سطر، فبلّشنا بهالسنة. للباقي اكبس «الكل».`,`${R.length} rows in total; showing this year. Press All for the rest.`)}}
   const C0=columns(k,A);
   openRep({icon:K.icon,title:title(k),sub:note,dates:!!dt,from:w.from||from,to:w.to||to,note:w.note,groups:groupsOf(k,A),land:C0.length>7,build:o=>{
-    const L=dt?A.filter(r=>(!o.from||r[dt]>=o.from)&&(!o.to||r[dt]<=o.to)):A,g=o.grp&&W.groups.find(x=>x[0]===o.grp);
+    A=A.map(r=>data.get(k,r.id)||r).filter(r=>!r._del);const L=dt?A.filter(r=>(!o.from||r[dt]>=o.from)&&(!o.to||r[dt]<=o.to)):A,g=o.grp&&W.groups.find(x=>x[0]===o.grp);
     return {sub:g?T('حسب ','By ')+g[1]:'',html:listHtml(k,L,o,W.groups)}}});
 }
 const title=k=>document.querySelector('.banner h1')?.textContent||pick(KINDS[k].one);

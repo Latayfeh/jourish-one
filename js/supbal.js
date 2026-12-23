@@ -18,19 +18,21 @@ export const dealV=x=>{const q=+x.qA||+x.qE||0,p=+x.pA||+x.pE||0,gross=Math.roun
 /* حساب معلم (بلا كشف مورّد مستورد): الاتفاق − الخصم + فواتيره − المرتجع، ناقص دفعاته.
    الدفعة الوحدة ممكن تكون بكشفه وبمصاريف البناء: بتنحسب مرة. وإذا إله اتفاق، فواتيره ما بتنضاف إلا إذا قلت إنها زيادة (billAdd).
    S = مراحل معيّنة بس (Set) */
+/* رقم القيد: رقم الحركة المربوطة، وإلا رقمه الخاص. pk = دفعة وحدة مسجّلة بأكثر من مكان، قالها المستخدم بإيده */
+export const noOf=r=>(r?.tx&&data.get('tx',r.tx)?.nn)||r?.nn||'';
 const dd=(a,b)=>Math.abs(Date.parse(a||0)-Date.parse(b||0))/864e5;
 export function conOf(p,S){
   const ok=r=>r.who===p&&(!S||S.has(r.stage)),deals=live('deal').filter(ok),V=live('vbill').filter(ok),I=m=>m?.n&&m.c===C,sum=(L,f)=>L.reduce((n,x)=>n+f(x),0);
   const bills=V.filter(x=>I(x.owed)),rets=V.filter(x=>x.ret&&I(x.paid)),discs=V.filter(x=>I(x.disc)),pv=V.filter(x=>!x.ret&&I(x.paid)),G=new Map(),used=new Set(),tx=new Set(pv.map(x=>x.tx).filter(Boolean));
-  for(const c of live('cost'))if(ok(c)&&I(c.amount)){const e=/^home:e:([^:]+):/.exec(c.oid||''),k=c.tx?'t'+c.tx:e?'e'+e[1]:'c'+c.id,g=G.get(k)||G.set(k,{n:0,date:c.date||'',tx:c.tx||'',memo:[c.item,c.memo].filter(Boolean).join(' · '),c}).get(k);g.n+=c.amount.n}
+  for(const c of live('cost'))if(ok(c)&&I(c.amount)){const e=/^home:e:([^:]+):/.exec(c.oid||''),k=c.tx?'t'+c.tx:c.pk?'p'+c.pk:e?'e'+e[1]:'c'+c.id,g=G.get(k)||G.set(k,{n:0,cs:[],pk:c.pk||'',date:c.date||'',tx:c.tx||'',memo:[c.item,c.memo].filter(Boolean).join(' · '),c}).get(k);g.n+=c.amount.n;g.cs.push(c);if(c.pk)g.pk=c.pk}
   const pays=pv.map(x=>({n:x.paid.n,date:x.date||'',tx:x.tx||'',memo:x.memo||'',x}));
-  for(const g of [...G.values()].sort((a,b)=>!!b.tx-!!a.tx)){if(g.tx&&tx.has(g.tx))continue;const m=pays.find(y=>y.x&&!used.has(y.x.id)&&y.n===g.n&&dd(y.date,g.date)<=3&&!(y.tx&&g.tx)&&!(y.tx&&G.has('t'+y.tx)));if(m){used.add(m.x.id);continue}pays.push(g)}
+  for(const g of [...G.values()].sort((a,b)=>!!b.tx-!!a.tx)){if(g.tx&&tx.has(g.tx))continue;const sm=g.pk&&pays.find(y=>y.x?.pk===g.pk);if(sm){used.add(sm.x.id);sm.g=g;continue}const m=pays.find(y=>y.x&&!used.has(y.x.id)&&y.n===g.n&&dd(y.date,g.date)<=3&&!(y.tx&&g.tx)&&!(y.tx&&G.has('t'+y.tx)));if(m){used.add(m.x.id);m.g=g;continue}pays.push(g)}
   pays.sort((a,b)=>a.date.localeCompare(b.date));
   const gross=sum(deals,x=>dealV(x).gross),ddisc=sum(deals,x=>dealV(x).disc),vdisc=sum(discs,x=>x.disc.n),bill=sum(bills,x=>x.owed.n),ret=sum(rets,x=>x.paid.n),both=gross>0&&bill>0,add=!!data.get('person',p)?.billAdd,count=!both||add,own=gross-ddisc-vdisc+(count?bill:0)-ret,paid=sum(pays,x=>x.n);
   return {deals,bills,rets,discs,pays,gross,ddisc,vdisc,disc:ddisc+vdisc,bill,ret,both,add,count,own,paid,bal:own-paid}}
 export function supOf(p){
   const o=lastOf(p);if(!o?.bal)return null;const M=matLedger(p),S={inv:0,pay:0,ret:0,rcv:0};let last='';for(const r of M.rows){S[r.ty||'inv']+=r.amount?.n||0;if((r.date||'')>last)last=r.date}
-  if(!M.rows.length)return null;const A=live('vbill').filter(x=>x.who===p&&(x.date||'')>last);
+  if(!M.rows.length)return null;const PK=new Set(M.rows.map(r=>r.pk).filter(Boolean)),A=live('vbill').filter(x=>x.who===p&&(x.date||'')>last&&!(x.pk&&PK.has(x.pk)));
   return {o:(M.open?.n||0)+S.inv+S.pay-S.ret+A.reduce((n,x)=>n+vo(x),0),d:S.rcv+A.reduce((n,x)=>n+vd(x),0),ret:S.ret,last,after:A.length,from:M.open?.date||''}}
 /* [{w,o,d,l,st}] الأكبر باقي أول */
 export function supBals(){

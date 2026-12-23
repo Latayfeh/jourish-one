@@ -117,6 +117,7 @@ async function save(again){
   const now={};if(!first){for(const f in s.F)if(visible(f))now[f]=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);const bad={...checkRec(s.kind,now,s.id),...checkTx(s.kind,now,s.id)};for(const f in bad){err(f,new Bad(bad[f]));first||=f}}
   if(first){const i=$('#'+fid(first));(i.matches('input,textarea,button')?i:$('button',i)).focus({preventScroll:true});i.closest('.fld').scrollIntoView({block:'center'});return toast(t('fixFields'))}
   if(s.kind==='tx'){const q=confirmTx(now,s.id);if(q){s.busy=true;const ok=await ask(q,t('saveIt'),t('cancel'));s.busy=false;if(!ok||S!==s)return}}
+  if(KINDS[s.kind].sure){s.busy=true;const ok=await KINDS[s.kind].sure(now,s.id);s.busy=false;if(!ok||S!==s)return}
   const id=s.id||newId(),home=KINDS[s.kind].home;let A={};s.busy=true;
   try{
     const ids=Object.keys(vals).filter(f=>s.F[f].t==='files').flatMap(f=>(vals[f]||[]).map(x=>x.i));if(ids.length)await data.files().keep(ids);
