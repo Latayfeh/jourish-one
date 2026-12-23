@@ -408,6 +408,7 @@ export const KINDS={
       dir:{t:'select',n:['شو هو؟','What is it?'],def:()=>'out',o:[['out',['🧾 مصروف على العقار','🧾 Expense']],['in',['💰 إيراد من العقار','💰 Income']]]},
       date:{t:'date',n:['التاريخ (أو آخر الفترة)','Date (or end of period)'],req:1,def:today},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
+      cat:{t:'text',n:['البند (صيانة، مسقفات، إيجار…)','Item (repairs, taxes, rent…)'],ar:1},
       memo:{t:'long',n:['البيان','Details'],ar:1,wide:1},
       files:{t:'files',n:['الإيصالات','Receipts'],wide:1}}}]},
   pval:{g:'main',home:'#/property/pvals',icon:'📐',one:['تقييم','Valuation'],title:'prop',sort:'date',dates:'date',find:['by','memo'],sections:[

@@ -3,7 +3,7 @@
 import {prefs} from './prefs.js';
 import {toast,actions} from './ui.js';
 import {t} from './i18n.js';
-const T=(a,e)=>prefs.lang==='en'?e:a,NO=/^(login|fresh|iPw|spSave|fxSave|fxPs|memo|letter|letterq|shownName)$/;
+const T=(a,e)=>prefs.lang==='en'?e:a,NO=/^(login|fresh|iPw|spSave|fxSave|fxPs|memo|letter|letterq|shownName|pxSave)$/;
 const FLD='input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=button],[type=submit],[type=password],[type=color],[type=range]),select,textarea';
 const fields=b=>[...b.querySelectorAll(FLD)].filter(e=>!e.disabled&&!e.readOnly&&(e.tagName!=='SELECT'||[...e.options].some(o=>o.value==='')));
 const fire=e=>{e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))};
