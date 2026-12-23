@@ -46,7 +46,7 @@ export function titleOf(k,r){
 }
 export function options(f,q=''){
   const w=norm(q);let L;
-  if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!r.g||r.g===f.g)).map(r=>({v:r.id,l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.en,r.phone,r.code].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
+  if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!r.g||r.g===f.g)).map(r=>({v:r.id,l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.nick,r.aka,r.full,r.en,r.phone,r.code].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='country')L=enabled('country',COUNTRIES).map(c=>({v:c,l:dn('region',c),i:flag(c),s:c}));
   else if(f.t==='rec'&&f.of==='tx'){const U=f.free?new Set([...data.list('vbill'),...data.list('cost').filter(c=>c.who)].filter(r=>!r._del).map(r=>r.tx)):new Set();L=data.list('tx').filter(r=>!r._arc&&!U.has(r.id)).sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).map(r=>({v:r.id,l:txLine(r),s:[r.date,r.memo,r.chq,r.amount&&String(r.amount.n/10**decimals(r.amount.c))].join(' ')}))}
   else if(f.t==='rec')L=data.list(f.of).filter(r=>!r._arc).map(r=>({v:r.id,l:titleOf(f.of,r),s:titleOf(f.of,r)})).sort((a,b)=>a.l.localeCompare(b.l));

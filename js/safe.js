@@ -6,6 +6,7 @@ import {t} from './i18n.js';
 import {esc,actions,toast,$} from './ui.js';
 import {checkPw,me} from './vault.js';
 import {lastSafe} from './oldmoney.js';
+import {safeTools} from './safeprint.js';
 
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc);
 let OPEN=false,P='';
@@ -26,9 +27,7 @@ export function safeBody(){
   if(!p)return top+`<p class="none">${t('sfNoPages')}</p>`+oldCmp();
   const c=p.open?.c||'AED',M=live('smove').filter(m=>m.page===p.id).sort((a,b)=>(a.date||'').localeCompare(b.date||''));let run=p.open?.n||0;
   const rows=M.map(m=>{const v=(m.type==='out'?-1:1)*(m.amount?.n||0);run+=v;return `<tr><td><a href="${KINDS.smove.home}/${esc(m.id)}">${esc(m.date?dateText(m.date):'')}</a></td><td>${esc([m.desc,m.party].filter(Boolean).join(' · '))}</td><td>${esc(m.cat||'')}</td><td class="num pos" dir="ltr">${v>0?esc(moneyText({n:v,c})):''}</td><td class="num neg" dir="ltr">${v<0?esc(moneyText({n:-v,c})):''}</td><td class="num" dir="ltr">${esc(moneyText({n:run,c}))}</td></tr>`}).reverse().join('');
-  return top+`<div class="k kpis np">${pg.map(x=>`<button class="${x.id===p.id?'main':''}" data-act="sfPg" data-v="${esc(x.id)}"><small>🔐 ${esc(x.name)}</small><b dir="ltr">${esc(mm(bal(x),x.open?.c||'AED'))}</b></button>`).join('')}</div>
-   <article class="paper" id="paper" data-title="${esc(p.name)}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>🔐 ${esc(p.name)} · ${esc(c)}</b> <a class="np" href="${KINDS.spage.home}/${esc(p.id)}">✏️</a></div></div><div><b dir="ltr">${esc(mm(bal(p),c))}</b></div></div>
-   <div class="tw"><table class="stmt"><thead><tr><th>${t('shDt')}</th><th>${t('shDesc')}</th><th>${t('shKind')}</th><th class="num">${t('sfIn')}</th><th class="num">${t('sfOut')}</th><th class="num">${t('sfRun')}</th></tr></thead><tbody>${rows}<tr><td>${esc(p.openDate?dateText(p.openDate):'')}</td><td>${t('sfOpenBal')}</td><td></td><td></td><td></td><td class="num" dir="ltr">${esc(moneyText({n:p.open?.n||0,c}))}</td></tr></tbody></table></div></article>
-   <p class="np"><button class="btn" data-act="rpPrint">🖨 ${t('print')}</button></p>`+oldCmp()}
+  return top+`<div class="k kpis np">${pg.map(x=>`<button class="${x.id===p.id?'main':''}" data-act="sfPg" data-v="${esc(x.id)}"><small>🔐 ${esc(x.name)}</small><b dir="ltr">${esc(mm(bal(x),x.open?.c||'AED'))}</b></button>`).join('')}</div>`+safeTools(p,pg)+`<article class="paper" id="paper" data-title="${esc(p.name)}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>🔐 ${esc(p.name)} · ${esc(c)}</b> <a class="np" href="${KINDS.spage.home}/${esc(p.id)}">✏️</a></div></div><div><b dir="ltr">${esc(mm(bal(p),c))}</b></div></div>
+   <div class="tw"><table class="stmt"><thead><tr><th>${t('shDt')}</th><th>${t('shDesc')}</th><th>${t('shKind')}</th><th class="num">${t('sfIn')}</th><th class="num">${t('sfOut')}</th><th class="num">${t('sfRun')}</th></tr></thead><tbody>${rows}<tr><td>${esc(p.openDate?dateText(p.openDate):'')}</td><td>${t('sfOpenBal')}</td><td></td><td></td><td></td><td class="num" dir="ltr">${esc(moneyText({n:p.open?.n||0,c}))}</td></tr></tbody></table></div></article>`+oldCmp()}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sfpw'){e.preventDefault();actions.sfUnlock()}});
 KINDS.spage.locked=KINDS.smove.locked=KINDS.gua.locked=()=>!OPEN;

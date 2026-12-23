@@ -194,6 +194,7 @@ async function addFiles(f,list){
   const p=$('#'+fid(f)+'_p');if(p&&!s.adding)p.textContent=bad;if(bad)toast(bad);
 }
 async function fileOp(f,op,id){
+  if(op==='net'){const q=[S.raw[KINDS[S.kind].title],S.raw.model,S.kind==='logo'||f==='logo'?'logo '+(S.raw.bankEn||S.raw.bank||''):''].filter(x=>typeof x==='string'&&x).join(' ').trim();if(!q)return toast(t('netName'));window.open('https://www.google.com/search?udm=2&q='+encodeURIComponent(q),'_blank','noopener');return toast(t('netHint'))}
   if(op==='paste')try{const A=[];for(const c of await navigator.clipboard.read())for(const y of c.types)if(y.startsWith('image/')){A.push(new File([await c.getType(y)],'paste.'+y.slice(6)));break}return A.length?addFiles(f,A):toast(t('pasteNone'))}catch{return toast(t('pasteKeys'))}
   const L=[...S.raw[f]],i=L.findIndex(x=>x.i===id),s=S;if(i<0)return;
   if(op==='view')return openViewer(L,i);

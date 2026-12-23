@@ -66,9 +66,9 @@ export function columns(k,R){
   const K=KINDS[k],F=fieldsOf(k),C=[],txt=(l,f,o={})=>C.push({l,v:f,...o}),mon=(l,f,o={})=>C.push({l,m:f,n:1,...o});
   const sh=f=>r=>isEmpty(r[f])||(F[f].when&&!F[f].when(r))?'':showField(F[f],r[f]);
   if(k==='tx'){
-    txt(T('التاريخ','Date'),sh('date'),{d:1});txt(T('البيان','Description'),r=>r.memo?cleanMemo(r.memo):r.type==='move'?T('تحويل بين حساباتي','Transfer'):'',{w:1});txt(T('البند','Item'),sh('item'));
+    if(R.some(r=>r.nn))txt(T('رقم القيد','Entry no.'),r=>r.nn||'',{b:1});txt(T('التاريخ','Date'),sh('date'),{d:1});txt(T('البيان','Description'),r=>r.memo?cleanMemo(r.memo):r.type==='move'?T('تحويل بين حساباتي','Transfer'):'',{w:1});txt(T('البند','Item'),sh('item'));
     txt(T('الشخص','Person'),r=>[r.person,r.who].filter(Boolean).map(id=>titleOf('person',data.get('person',id))).join('، '));
-    txt(T('الحساب','Account'),r=>[r.from,r.to].filter(Boolean).map(id=>titleOf('acct',data.get('acct',id))).join(' ← '));
+    {const a=id=>titleOf('acct',data.get('acct',id)),L=r=>[r.from,r.to].filter(Boolean);txt(T('الحساب','Account'),r=>L(r).map(id=>'\u2068'+a(id)+'\u2069').join(' ← '),{c:'acl',h:r=>L(r).map((id,i)=>`<span>${r.type==='move'?`<i aria-hidden="true">${i?'↙':'↗'}</i>`:''}<bdi>${esc(a(id))}</bdi></span>`).join('')})}
     mon(T('قبض','In'),r=>r.type==='in'||(r.type==='ppl'&&r.dir==='take')?r.amount:null,{c:'pos'});mon(T('صرف','Out'),r=>r.type==='out'||(r.type==='ppl'&&r.dir!=='take')?r.amount:null,{c:'neg'});mon(T('تحويل','Moved'),r=>r.type==='move'?r.amount:null);
   }else if(K.xcols){for(const c of K.xcols())C.push(c)
   }else{

@@ -110,6 +110,14 @@ export function oldNums(){const all=data.list('tx').filter(r=>!r._del),M={};for(
   return all.filter(r=>!r.nn&&/^\d{4}-\d\d-\d\d$/.test(r.date||'')).sort((a,b)=>a.date.localeCompare(b.date)||(a._t||0)-(b._t||0)||a.id.localeCompare(b.id)).map(r=>{const p=pfx(r.date);M[p]=(M[p]||0)+1;return ['tx',r.id,{nn:p+p2(M[p])}]})}
 let nBusy=false;
 actions.txNums=async()=>{const W=oldNums();if(!W.length||nBusy||!await ask(T(`رح ينعطى رقم لـ${W.length} حركة قديمة حسب تاريخها، مثل ${W[0][2].nn}. المبالغ والأرصدة ما بتتغيّر.`,`${W.length} older entries get a number from their date, like ${W[0][2].nn}. Amounts do not change.`),T('رقّمهم','Number them'),t('cancel')))return;nBusy=true;toast(T('⏳ عم نرقّم…','⏳ Numbering…'));try{await data.saveAll(W);toast(T(`✓ ${W.length} حركة صار إلها رقم`,`✓ ${W.length} numbered`),{label:t('undo'),fn:async()=>{await data.saveAll(W.map(([k,i])=>[k,i,{nn:''}]));data.redraw()}});data.redraw()}catch(e){toast('⛔ '+(e?.message||e))}finally{nBusy=false}};
+/* جدول الحركات: رقم القيد أول عمود، بعده نوع الحركة، والمبلغ والحساب والشخص كل واحد بعموده */
+KINDS.tx.num={l:()=>T('رقم القيد','No.'),v:r=>r.nn||''};
+KINDS.tx.lead={l:()=>T('الحركة','Move'),v:r=>({out:T('💸 صرف','💸 Out'),in:T('💰 قبض','💰 In'),move:T('🔁 تحويل','🔁 Transfer'),ppl:r.dir==='take'?T('🤝 أخذت منه','🤝 Took'):T('🤝 أعطيته','🤝 Gave')}[r.type]||''),
+ cols:(C,R)=>{const M=C.filter(c=>c.m),i=C.indexOf(M[0]);if(!M.length)return C;const mt=(n,c,s='')=>s+moneyText({n,c})+' '+c,k=r=>r.type==='in'||(r.type==='ppl'&&r.dir==='take')?'pos':r.type==='move'?'':'neg',sg={pos:'+',neg:'−','':''};
+  const A={l:T('المبلغ','Amount'),n:1,m:r=>r.amount,no:1,h:r=>r.amount?`<b class="${k(r)}" dir="ltr">${esc(mt(r.amount.n,r.amount.c,sg[k(r)]))}</b>${r.type==='move'&&r.got?.c?`<br><small dir="ltr">= ${esc(mt(r.got.n,r.got.c))}</small>`:''}`:'',
+   foot:L=>['pos','neg'].map(x=>{const S=new Map();for(const r of L)if(r.amount&&k(r)===x)S.set(r.amount.c,(S.get(r.amount.c)||0)+r.amount.n);return [...S].map(([c,n])=>`<span class="${x}">${esc(mt(n,c,sg[x]))}</span>`).join('<br>')}).filter(Boolean).join('<br>')};
+  const E=C.slice(0,i).filter(c=>!c.b),Z=C.slice(i).filter(c=>!c.m);return innerWidth<700?[A,...E,...Z]:[...E,A,...Z]}};
+KINDS.person.num={l:()=>T('الكود','Code'),v:r=>r.code||''};
 setTimeout(()=>{const o=KINDS.tx.head;KINDS.tx.head=(...a)=>{const n=data.list('tx').reduce((n,r)=>n+(!r._del&&!r.nn&&r.date?1:0),0);return (o?o(...a):'')+(n?`<p class="np"><button class="btn" data-act="txNums">🔢 ${T(`رقّم الحركات القديمة (${n})`,`Number older entries (${n})`)}</button></p>`:'')}});
 /* بطاقات نفس البنك بلا كشف خاص فيها: ممكن تكون تابعة للرئيسية */
 export const loose=a=>credit(a)&&!mainOf(a)&&a.stDay?live().filter(x=>x.id!==a.id&&credit(x)&&!mainOf(x)&&!subsOf(x).length&&!x.stDay&&x.coin===a.coin&&bk(x)===bk(a)):[];

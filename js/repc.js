@@ -1,6 +1,7 @@
 /* مركز التقارير لكل الموقع: واجهة (بحث، مفضلة، آخر تقارير، أقسام)، وتقرير مفتوح بفلتر واحد و«شو يطلع» وورقة موحّدة.
    الحسابات نفسها بـ reports.js وwealth.js وdaily.js؛ هون بس الترتيب والعرض */
 import {held,heldKind,heldRep} from './seclock.js';
+import {rentsOf,leaseName} from './trace.js';
 import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead} from './reports.js';
 import {KINDS,fieldsOf,today} from './kinds.js';
 import * as data from './data.js';
@@ -61,6 +62,9 @@ export function fullSecs(pid){
   const h=herOf(pid);if(h)L.push(['her','🗺️ '+T('حصصه من الأراضي (الوضع الحالي)','Land shares (current)'),h]);
   for(const k in KINDS){const K=KINDS[k];if(SKIP.has(k)||!K.sections||heldLock(k))continue;const ff=Object.entries(fieldsOf(k)).filter(([,x])=>x.t==='person').map(x=>x[0]);if(!ff.length)continue;
     const r=live(k).filter(x=>!x._arc&&ff.some(f=>x[f]===pid)&&(K.dates!=='date'||inRange(x.date||'')));if(r.length)L.push([k,K.icon+' '+esc(secName(k)),listHtml(k,r,{},[])])}
+  {const q=rentsOf(pid),Y=q.pay.filter(x=>inRange(x.date||'')),Z=q.tx.filter(x=>inRange(x.date||''));
+    if(q.L.size){L.push(['lsn','🏘️ '+T('الشقق والمحلات المستأجرة','Rented units'),tbl([T('العقار والوحدة','Property & unit'),T('من','From'),T('إلى','To'),T('الدفعة','Payment'),T('مدفوع لغاية','Paid until'),T('الحالة','Status')],[...q.L].map(i=>data.get('lease',i)).map(l=>`<tr><td><b>${esc(leaseName(l))}</b></td><td>${esc(l.start?dateText(l.start):'')}</td><td>${esc(l.end?dateText(l.end):'')}</td>${n2(l.rent?.n,l.rent?.c)}<td>${esc(l.paid?dateText(l.paid):'')}</td><td>${l.status==='off'?T('منتهي','Ended'):T('ساري','Active')}</td></tr>`))]);
+      if(Y.length)L.push(['rpay','💵 '+T('دفعات الإيجار','Rent payments'),listHtml('rentp',Y,{},[])]);if(Z.length)L.push(['rtx','💰 '+T('حركات على عقوده','Entries on their leases'),listHtml('tx',Z,{},[])])}}
   return L}
 const SEC={doc:['الوثائق','Documents'],lease:['عقود الإيجار','Leases'],event:['المناسبات','Occasions'],edu:['التعليم','Education'],note:['المذكرات','Notes'],remit:['الحوالات','Remittances'],trip:['السفرات','Trips'],recur:['الدفعات المتكررة','Recurring payments'],dep:['الودائع','Deposits'],prop:['العقارات','Properties'],car:['السيارات','Cars'],diwan:['ديوان العائلة','Family diwan'],val:['المقتنيات','Valuables']},secName=k=>pick(SEC[k]||KINDS[k].one);
 /* ملف الشهر: أهم تقارير الفترة ورا بعض */
@@ -74,6 +78,26 @@ function shopPer(){const S=shopIn();if(!S.length)return '';const F=KINDS.shop.se
   for(const x of S){const i=x.type==='in',o=x.type==='out'||x.type==='sal';if(!i&&!o)continue;const k=x.amount.c+(x.us?'|us':''),y=C[k]||(C[k]={i:new Map(),o:new Map()});addTo(i?y.i:y.o,i?cn('cin',x.cin):cn('cout',isSal(x)?'sal':x.cout),x.amount.n)}
   return Object.entries(C).sort((a,b)=>a[0].includes('|')-b[0].includes('|')).map(([ck,y])=>{const [c,us]=ck.split('|'),I=sumM(y.i),O=sumM(y.o),r=(M,t)=>tbl([T('التصنيف','Category'),T('المبلغ','Amount'),'%'],[...M].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td>${n2(n,c)}<td class="n">${t?Math.round(n/t*100):0}%</td></tr>`),`<tr><td>${T('المجموع','Total')}</td>${n2(t,c)}<td></td></tr>`);
     return (us?`<h2>${T('حساب أمريكا','USA account')}</h2>`:'')+kb([[T('الربح أو الخسارة','Profit / loss'),m(I-O,c),I-O<0?'neg':'pos'],['💰 '+T('الإيرادات','Income'),m(I,c)],['💸 '+T('المصاريف','Expenses'),m(O,c)]])+`<h3>💰 ${T('الإيرادات','Income')}</h3>${r(y.i,I)}<h3>💸 ${T('المصاريف','Expenses')}</h3>${r(y.o,O)}`}).join('')}
+/* ---- التقرير الشامل: أي تقارير بورقة وحدة، ولكل واحد الشخص أو الحساب تبعه ---- */
+let MG=LS('j1.mega',{on:[],w:{}}),MGO=false;const mSave=()=>put('j1.mega',MG);
+const mgList=()=>CAT().map(([i,n,L])=>[i,n,L.filter(x=>x.k!=='mega'&&x.k!=='mfile'&&!x.h&&(x.s||x.e||x.f0||x.kind||BODY[x.k]||x.k==='cmp'))]).filter(g=>g[2].length);
+const pfOf=k=>Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(f=>f[0]);
+const mgWho=x=>{const o=x.o||'';return o.includes('a')?'acct':o.includes('p')?'pid':o.includes('s')?'sup':x.kind&&x.kind!=='person'&&pfOf(x.kind).length?'k':''};
+function megaCtl(){const G=mgList(),on=new Set(MG.on),cache={};const P=x=>{const w=mgWho(x);if(!w)return '';const v=MG.w[x.k]||'';if(w==='acct')return opt('',T('اختار الحساب…','Pick an account…'))+live('acct').filter(a=>!a._arc).sort(byT('acct')).map(a=>opt(a.id,an(a.id)+' · '+(a.coin||''),a.id===v)).join('');
+    const ids=w==='sup'?buildPeople().map(p=>p.id):w==='k'?[...new Set(live(x.kind).flatMap(r=>pfOf(x.kind).map(f=>r[f])))]:[...(cache[x.ttl?'t':x.k]||=busy(x))];return opt('',w==='pid'?T('اختار الشخص…','Pick a person…'):T('الكل','Everyone'))+ids.map(i=>data.get('person',i)).filter(p=>p&&!p._del).sort(byT('person')).map(p=>opt(p.id,titleOf('person',p),p.id===v)).join('')};
+  return `<details class="np" id="mgd" ${MGO||!MG.on.length?'open':''}><summary><b>☑️ ${T('اختار شو بدك بالتقرير','Choose what goes in')}</b> <span class="badge">${MG.on.length}</span></summary><p class="mut">${T('علّم التقارير اللي بدك إياها، وجنب كل واحد اختار الشخص أو الحساب. الفترة من فوق بتنطبق على الكل.','Tick the reports and pick a person or account beside each. The period above applies to all.')}</p>
+   <label class="fld"><span>${T('نفس الشخص لكل اللي بيقبل','Same person for all that accept one')}</span><select data-change="mgAll">${opt('',T('— اختار —','— pick —'))+live('person').filter(p=>!p._arc).sort(byT('person')).map(p=>opt(p.id,titleOf('person',p))).join('')}</select></label>
+   <div class="mgl">${G.map(([i,n,L])=>`<fieldset><legend>${i} ${esc(n)}</legend>${L.map(x=>`<div class="mgr"><label class="chk"><input type="checkbox" data-change="mgChk" value="${esc(x.k)}" ${on.has(x.k)?'checked':''}> ${x.i} ${esc(x.n)}</label>${on.has(x.k)&&mgWho(x)?`<select data-change="mgWho" data-k="${esc(x.k)}" aria-label="${esc(T('لمين: ','For: ')+x.n)}">${P(x)}</select>`:''}</div>`).join('')}</fieldset>`).join('')}</div><p class="row start"><button class="btn" data-act="mgNone">🧹 ${T('شيل الكل','Clear all')}</button></p></details>`}
+function megaSecs(){const L=[],keep={acct:R.acct,pid:R.pid,sup:R.sup,stg:R.stg,k:R.k,grp:R.grp,cur:R.cur,sum:R.sum};
+  for(const [,,G] of mgList())for(const x of G){if(!MG.on.includes(x.k))continue;const w=mgWho(x),v=MG.w[x.k]||'';Object.assign(R,{acct:'',pid:'',sup:'',stg:'',grp:'',cur:'',[w]:v,k:x.k});let h='';
+    try{h=(w==='acct'||w==='pid')&&!v?`<p class="mut">👆 ${T('اختار الشخص أو الحساب لهالتقرير من فوق.','Pick the person or account for this one above.')}</p>`:bodyOf(x,w==='k'&&v?r=>pfOf(x.kind).some(f=>r[f]===v):null).html}catch(e){console.error('mega',x.k,e);h=`<p>⚠ ${T('هالتقرير ما طلع.','This report failed.')}</p>`}finally{Object.assign(R,keep);delete R.undefined;delete R['']}
+    L.push(['m:'+x.k,`${x.i} ${esc(x.n)}${v?' – '+esc(w==='acct'?an(v):pn(v)):''}`,`<div class="pgc">${h}</div>`])}
+  return L.length?L:[['none','☑️ '+T('التقرير فاضي','Empty report'),`<p>${T('علّم التقارير اللي بدك إياها من فوق.','Tick the reports you want above.')}</p>`]]}
+changes.mgChk=i=>{MGO=true;const S=new Set(MG.on);i.checked?S.add(i.value):S.delete(i.value);MG.on=[...S];mSave();data.redraw()};
+changes.mgWho=i=>{MGO=true;MG.w={...MG.w,[i.dataset.k]:i.value};mSave();data.redraw()};
+changes.mgAll=i=>{MGO=true;if(!i.value)return;for(const [,,L] of mgList())for(const x of L)if(['pid','sup','k'].includes(mgWho(x))&&MG.on.includes(x.k))MG.w={...MG.w,[x.k]:i.value};mSave();data.redraw()};
+actions.mgNone=()=>{MGO=true;MG={on:[],w:{}};mSave();data.redraw()};
+document.addEventListener('toggle',e=>{if(e.target?.id==='mgd'&&e.target.isConnected)MGO=e.target.open},true);
 /* مقارنة فترتين */
 function other(){const f=new Date((R.from||today())+'T00:00:00Z'),e=new Date((R.to||today())+'T00:00:00Z'),Y=f.getUTCFullYear(),M=f.getUTCMonth(),y2=e.getUTCFullYear(),m2=e.getUTCMonth(),full=f.getUTCDate()===1&&new Date(e.getTime()+864e5).getUTCDate()===1;
   if(R.vs==='ly')return [iso(Y-1,M,f.getUTCDate()),full?iso(y2-1,m2+1,0):iso(y2-1,m2,e.getUTCDate())];if(full){const n=(y2-Y)*12+m2-M+1;return [iso(Y,M-n,1),iso(Y,M,0)]}const d=Math.round((e-f)/864e5)+1;return [new Date(f-d*864e5).toISOString().slice(0,10),new Date(f-864e5).toISOString().slice(0,10)]}
@@ -87,6 +111,7 @@ function cmp(){if(!R.from||!R.to)return `<p>${T('حدد من وإلى، أو ا�
 const lst=(k,i,n,d)=>live(k).some(r=>!r._arc)?{k:'l:'+k,i,n,d,kind:k,o:KINDS[k].dates?'dg':'g'}:null,go=(k,i,n,d,h)=>({k,i,n,d,h}),ol=(k,i,n,d,h,f)=>({k,i,n,d,h,f});
 const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
  ['💰',T('المصاريف والدخل','Income & expenses'),[
+  {k:'mega',i:'📚',n:T('التقرير الشامل','Combined report'),d:T('علّم كل اللي بدك إياه بورقة وحدة','Tick anything, print it as one'),o:'d',s:megaSecs},
   {k:'period',i:'📅',n:T('تقرير الفترة','Period report'),d:T('شو دخل وشو انصرف حسب البند','Income and expenses by item'),o:'dc'},
   {k:'cmp',i:'⚖️',n:T('مقارنة فترتين','Compare two periods'),d:T('كل بند مع الفرق والنسبة','Each item with the change'),o:'dcv'},
   {k:'items',i:'🗂️',n:T('البنود شهر بشهر','Items by month'),d:T('12 شهر جنب بعض','Twelve months side by side'),o:'yc'},
@@ -137,7 +162,7 @@ actions.rcFav=v=>open(favs()[+v]);actions.rcRec=v=>open(recent()[+v]);
 actions.rcSave=async()=>{const s=state(),L=favs(),i=L.findIndex(f=>same(f,s));if(i>=0)L.splice(i,1);else L.unshift(s);await data.save('user',me().id,{rfav:JSON.stringify(L.slice(0,24))});toast(i>=0?T('انشال من المفضلة','Removed from favourites'):T('⭐ انحفظ بالمفضلة','⭐ Saved to favourites'))};
 /* ---- فتح تقرير ---- */
 actions.rpK=v=>{if(!v){R.k='';data.redraw();return scrollTo(0,0)}const x=find(v);if(!x)return;if(x.h&&!x.f){location.hash=x.h;return}if(x.f)return oldRep(x);
-  if((v==='mfile'||v==='cmp')&&!R.from)setQ('m');if(x.kind&&KINDS[x.kind].dates!=='date')setQ('');R.k=v;R.grp='';R.sum=false;R.w=false;data.redraw();scrollTo(0,0);setTimeout(()=>document.querySelector('.rpnav [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}),60)};
+  if((v==='mfile'||v==='cmp'||v==='mega')&&!R.from)setQ('m');if(x.kind&&KINDS[x.kind].dates!=='date')setQ('');R.k=v;R.grp='';R.sum=false;R.w=false;data.redraw();scrollTo(0,0);setTimeout(()=>document.querySelector('.rpnav [aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}),60)};
 /* تقارير الشاشات المقفولة: بنفتح الشاشة، وإذا مقفولة بنستنى لحد ما تنفتح */
 function oldRep(x){if(location.hash!==x.h)location.hash=x.h;let n=0,said=false;const tick=()=>{if(location.hash!==x.h||n++>600)return;const pg=document.getElementById('lgpage'),lock=pg?.querySelector('.hlock');if(pg&&pg.children.length&&!lock&&document.getElementById('lgmodal')&&LA.repPrint){try{x.f()}catch(e){console.warn('rep',e);toast(T('التقرير ما انفتح','Could not open the report'))}return}
   if(lock&&!said){said=true;toast(T('🔒 افتح القسم، والتقرير بيطلع لحاله','🔒 Unlock the section and the report opens'))}setTimeout(tick,200)};setTimeout(tick,200)}
@@ -174,12 +199,15 @@ function shape(b){const H=new Set(HIDE[R.k]||[]),cols=[];for(const tb of b.query
     const off=N.map((n,i)=>i&&H.has(n)?i:-1).filter(i=>i>=0);if(off.length)for(const r of tb.rows){let p=0;for(const c of [...r.cells]){const s=c.colSpan,k=off.filter(i=>i>=p&&i<p+s).length;p+=s;if(k>=s)c.remove();else if(k)c.colSpan=s-k}}
     if(R.sum&&!R.grp&&tb.tFoot&&tb.tBodies[0]?.rows.length>1)tb.tBodies[0].replaceChildren()}return cols}
 function embed(html){const d=document.createElement('div');d.innerHTML=html;const ctl=[...d.children].filter(x=>x.matches('.panel.np,.seg.np')).map(x=>x.outerHTML).join(''),c=clean(d),p=c.querySelector('.paper');p?.querySelector('.hd')?.remove();return {ctl,html:`<div class="pgc">${p?p.innerHTML:c.innerHTML}</div>`}}
-function view(x){
+function bodyOf(x,only){
   let html='',ctl='',S=[],grps=[];const o=x.o||'';
   const hk=heldRep(x);if(hk)html=`<p class="rcp">🔒 ${T('هالقسم مقفول برقم سري.','This section has a PIN.')} <a href="#/${hk}">${T('افتحه','Open it')}</a></p>`;
   else if(o.includes('p')&&!R.pid)html=x.k==='party'?BODY.party():`<p class="rcp">👆 ${T('اختار الشخص من فوق.','Pick a person above.')}</p>`;
-  else if(x.kind){const K=KINDS[x.kind];if(heldLock(x.kind))html=`<p class="rcp">🔒 ${T('هالقسم مقفول.','This section is locked.')} <a href="${K.home}">${T('افتحه','Open it')}</a></p>`;else{const dt=K.dates,L=live(x.kind).filter(r=>!r._arc&&(x.kind!=='person'||R.all||!isDead(r))&&(!K.only||K.only(r))&&(!dt||(!R.from&&!R.to)||(r[dt]&&inRange(r[dt])))).sort((a,b)=>dt?String(a[dt]||'').localeCompare(String(b[dt]||'')):titleOf(x.kind,a).localeCompare(titleOf(x.kind,b),'ar'));grps=groupsOf(x.kind,L);html=L.length?listHtml(x.kind,L,{grp:grps.some(g=>g[0]===R.grp)?R.grp:'',sum:R.sum},grps):NONE()}}
+  else if(x.kind){const K=KINDS[x.kind];if(heldLock(x.kind))html=`<p class="rcp">🔒 ${T('هالقسم مقفول.','This section is locked.')} <a href="${K.home}">${T('افتحه','Open it')}</a></p>`;else{const dt=K.dates,L=live(x.kind).filter(r=>!r._arc&&(!only||only(r))&&(x.kind!=='person'||R.all||!isDead(r))&&(!K.only||K.only(r))&&(!dt||(!R.from&&!R.to)||(r[dt]&&inRange(r[dt])))).sort((a,b)=>dt?String(a[dt]||'').localeCompare(String(b[dt]||'')):titleOf(x.kind,a).localeCompare(titleOf(x.kind,b),'ar'));grps=groupsOf(x.kind,L);html=L.length?listHtml(x.kind,L,{grp:grps.some(g=>g[0]===R.grp)?R.grp:'',sum:R.sum},grps):NONE()}}
   else if(x.s){S=x.s();html=secs(S,x.k)}else if(x.e){const e=embed(x.e());html=e.html;ctl=e.ctl}else html=x.f0?x.f0():x.k==='cmp'?cmp():BODY[x.k]();
+  return {html,ctl,S,grps}}
+function view(x){
+  const o=x.o||'';let {html,ctl,S,grps}=bodyOf(x);if(x.k==='mega')ctl=megaCtl();
   const d=document.createElement('div');d.innerHTML=html;const cols=shape(d),H=o.includes('p')&&R.pid,per=o.includes('d')?perTxt():o.includes('y')?R.yr:dateText(today()),sub=[o.includes('c')&&R.cur,o.includes('s')&&[R.sup&&pn(R.sup),R.stg&&data.get('stage',R.stg)?.name].filter(Boolean).join(' · '),o.includes('a')&&an(R.acct),per].filter(Boolean).join(' · '),
    ttl=H&&x.ttl?x.ttl(R.pid):H&&x.k==='full'&&isWorker(R.pid)?conTitle(R.pid,hasDeal(R.pid)):x.n+(H?' – '+pn(R.pid):o.includes('a')&&R.acct?' – '+an(R.acct):''),n=new Date(),p=v=>String(v).padStart(2,'0');keepRec(x);
   const art=document.createElement('div');art.innerHTML=`<article class="paper ${R.land?'land':''}" id="paper" data-rk="${esc(x.k)}" data-title="${esc(ttl)}"><div class="hd"><div><h1></h1><div><b>${x.i} ${esc(ttl)}</b></div><div>${esc(sub)}</div></div><div>${T('تاريخ الطباعة','Printed')}: <span dir="ltr">${p(n.getDate())}/${p(n.getMonth()+1)}/${n.getFullYear()}</span></div></div>${d.innerHTML}${R.sig||R.sig2?`<div class="sig">${R.sig?`<div class="sg0">${T('التوقيع','Signature')}</div>`:''}${R.sig2?`<div>${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div>${T('التاريخ','Date')}</div></div>`:''}</article>`;
@@ -193,7 +221,7 @@ function results(q){const w=norm(q);if(w.length<2)return '';const has=s=>norm(s|
 document.addEventListener('input',e=>{if(e.target.id!=='rcq')return;const r=$('#rcres');r.innerHTML=results(e.target.value);$('#rchome').hidden=!!r.innerHTML});
 export function reportsBody(){
   const x=R.k&&find(R.k);if(!x){const F=favs(),C=recent();
-    return `${quickHead()}<section class="panel np rcs"><input type="search" id="rcq" autocomplete="off" placeholder="${T('اكتب اسم تقرير أو شخص أو حساب…','Type a report, person or account…')}" aria-label="${T('بحث بالتقارير','Search reports')}"><div id="rcres" role="status"></div><div class="row start rcq"><a class="btn" href="#/reports/stats">📊 ${T('الإحصائيات','Statistics')}</a><a class="btn" href="#/reports/month">🗓 ${T('روتين الشهر','Month routine')}</a><a class="btn" href="#/reports/checks">🔎 ${T('النواقص والتكرار','Gaps & duplicates')}</a></div></section><div id="rchome">
+    return `${quickHead()}<section class="panel np rcs"><input type="search" id="rcq" autocomplete="off" placeholder="${T('اكتب اسم تقرير أو شخص أو حساب…','Type a report, person or account…')}" aria-label="${T('بحث بالتقارير','Search reports')}"><div id="rcres" role="status"></div><div class="row start rcq"><a class="btn" href="#/reports/stats">📊 ${T('الإحصائيات','Statistics')}</a><a class="btn" href="#/reports/month">🗓 ${T('روتين الشهر','Month routine')}</a><a class="btn" href="#/reports/checks">🔎 ${T('النواقص والتكرار','Gaps & duplicates')}</a><button class="btn p" data-act="rpK" data-v="mega">📚 ${T('التقرير الشامل','Combined report')}</button></div></section><div id="rchome">
     ${F.length?`<section class="panel"><h2>⭐ ${T('المفضلة','Favourites')}</h2><div class="rcfs">${F.map((s,i)=>shot(s,i,'rcFav')).join('')}</div></section>`:''}${C.length?`<section class="panel"><h2>🕘 ${T('آخر تقارير فتحتها','Recent reports')}</h2><div class="rcfs">${C.map((s,i)=>shot(s,i,'rcRec')).join('')}</div></section>`:''}
     <div class="rcg">${CAT().map(([i,n,L])=>`<section class="panel"><h2>${i} ${esc(n)}</h2><div class="rcl">${L.map(x=>`<button data-act="rpK" data-v="${esc(x.k)}"><i>${x.i}</i><span><b>${esc(x.n)}</b><small>${esc(x.d)}</small></span></button>`).join('')}</div></section>`).join('')}</div></div>`}
   const v=view(x),nav=`<aside class="rpnav np"><button data-act="rpK" data-v="">↩ ${T('كل التقارير','All reports')}</button>${CAT().map(([i,n,L])=>{const on=L.some(y=>y.k===x.k);return on?`<div class="rpg"><small>${i} ${esc(n)}</small>${L.filter(y=>!y.h).map(y=>`<button data-act="rpK" data-v="${esc(y.k)}" aria-pressed="${y.k===x.k}">${y.i} ${esc(y.n)}</button>`).join('')}</div>`:''}).join('')}</aside>`;

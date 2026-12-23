@@ -16,6 +16,7 @@ const may=(a,b)=>!dif(a.fa,b.fa)&&!dif(a.mo,b.mo)&&!dif(a.g,b.g)&&!dif(yr(a),yr(
 export function twins(){
   const M=new Map(),N=new Map(),put=(k,r)=>{const L=M.get(k)||M.set(k,[]).get(k);if(!L.includes(r))L.push(r)},P=people();
   for(const r of P){const k=norm(r.name||'');if(k){put(k,r);N.set(k,r)}}
+  for(const r of P)for(const x of String(r.aka||'').split(/[,،]/)){const n=norm(x);if(n&&N.has(n)&&N.get(n)!==r)put(n,r)}
   for(const r of P){const n=norm(r.nick||''),f=String(r.phone||'').replace(/\D/g,'').slice(-9);if(n&&N.has(n)&&n!==norm(r.name||''))put(n,r);if(f.length>7)put('#'+f,r)}
   const seen=new Set();return [...M.values()].filter(G=>G.length>1).map(G=>G.filter(a=>G.some(b=>a!==b&&may(a,b)))).filter(G=>{const k=G.map(r=>r.id).sort().join();if(G.length<2||seen.has(k))return false;seen.add(k);return true});
 }
@@ -29,7 +30,7 @@ export async function merge(keep,gone){
   for(const k in KINDS){if(!KINDS[k].sections)continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(([n])=>n);if(!F.length)continue;
     for(const r of data.list(k)){if(r._del)continue;const p={};for(const f of F)if(r[f]===gone)p[f]=keep;if(Object.keys(p).length)W.push([k,r.id,p])}}
   const fill={};for(const f in fieldsOf('person'))if((A[f]===undefined||A[f]===''||(Array.isArray(A[f])&&!A[f].length))&&B[f]!==undefined&&B[f]!=='')fill[f]=B[f];
-  if(B.memo&&A.memo&&B.memo!==A.memo)fill.memo=A.memo+'\n'+B.memo;if(B.roles?.length)fill.roles=[...new Set([...(A.roles||[]),...B.roles])];
+  if(B.memo&&A.memo&&B.memo!==A.memo)fill.memo=A.memo+'\n'+B.memo;{const has=norm([A.name,A.nick,A.aka].join(' | ')),X=[B.name,B.nick].filter(x=>x&&!has.includes(norm(x)));if(X.length)fill.aka=[A.aka||fill.aka,...X].filter(Boolean).join('، ')}if(B.roles?.length)fill.roles=[...new Set([...(A.roles||[]),...B.roles])];
   if(B.oid){if(!A.oid)fill.oid=B.oid;fill.oids=[...new Set([...(A.oids||[]),...(B.oids||[]),B.oid])]}
   W.push(...srcTo('p',keep,gone));W.push(['person',keep,fill],['person',gone,{_del:true,mergedInto:keep}]);
   const un=W.map(([k,id,p])=>{const x=data.get(k,id);return [k,id,Object.fromEntries(Object.keys(p).map(f=>[f,x[f]??(f[0]==='_'?false:Array.isArray(p[f])?[]:'')]))]}).reverse();await data.saveAll(W);return un;

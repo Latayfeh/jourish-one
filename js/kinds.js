@@ -32,10 +32,11 @@ export const KINDS={
       repeat:{t:'select',n:['التكرار','Repeat'],when:v=>v.remind,o:[['',['مرة وحدة','Once']],['d',['كل يوم','Daily']],['w',['كل أسبوع','Weekly']],['m',['كل شهر','Monthly']]]},
       done:{t:'yes',n:['تم','Done'],when:v=>v.remind}}},
     {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
-  person:{g:'main',home:'#/people/all',icon:'👤',one:['شخص','Person'],title:'name',titleEn:'en',sort:'name',asc:1,filter:'roles',find:['name','nick','en','phone'],sections:[
+  person:{g:'main',home:'#/people/all',icon:'👤',one:['شخص','Person'],title:'name',titleEn:'en',sort:'name',asc:1,filter:'roles',find:['name','nick','aka','en','phone'],sections:[
     {icon:'👤',n:['الأساسيات','Basics'],f:{
       name:{t:'text',n:['الاسم الكامل','Full name'],req:1,ar:1,dup:1},
       nick:{t:'text',n:['الاسم الشائع أو الكنية','Known as'],ar:1},
+      aka:{t:'text',n:['معروف كمان بـ','Also known as'],h:['أي لقب ثاني بينكتب فيه. أكثر من واحد: بينهم فاصلة','Other names used for them, separated by commas'],ar:1},
       en:{t:'text',n:['الاسم بالإنجليزي','Name in English'],en:1},
       g:{t:'select',n:['الجنس','Gender'],req:1,o:[['m',['ذكر','Male']],['f',['أنثى','Female']]]},
       roles:{t:'flags',n:['شو هالشخص؟','Who is this?'],wide:1,o:[['fam',['👪 عائلة','👪 Family']],['friend',['🙂 صديق','🙂 Friend']],['party',['📇 جهة تعامل','📇 Contact']],['worker',['👷 معلم','👷 Contractor']],['sup',['📦 مورّد','📦 Supplier']],['ten',['🔑 مستأجر','🔑 Tenant']],['cus',['💼 معه عهدة','💼 Holds custody']],['am',['🔐 أمانة عندي (مش شخص)','🔐 Trust with me (not a person)']],['dead',['🕊 متوفى','🕊 Deceased']]]},
@@ -96,6 +97,7 @@ export const KINDS={
       logo:{t:'files',n:['شعار البنك (بيطلع لكل حسابات نفس البنك)','Bank logo (used for all accounts of this bank)'],max:1,when:v=>(v.type==='bank'||v.type==='card')&&(!!v.logo?.length||!KINDS.acct.known?.(v))},
       holder:{t:'person',n:['مع مين؟','Held by'],req:1,when:v=>v.type==='cus'},
       open:{t:'money',n:['الرصيد الافتتاحي','Opening balance'],h:['اللي بالحساب بالبداية. بطاقة الائتمان: 0 إذا مسددة، أو اللي عليك بالسالب مثل -500','What was in it at the start. Credit card: 0 if cleared, or what you owe as a minus, e.g. -500']},
+      keep:{t:'person',n:['مين ماسك هالصندوق؟ (للتتبع بس)','Who keeps this box? (for tracking only)'],when:v=>v.type==='cash'},
       openD:{t:'date',n:['تاريخ الرصيد الافتتاحي','Opening balance date'],when:v=>v.type==='cash'},
       openAed:{t:'money',n:['كان يساوي بالدرهم','Was worth (AED)'],when:v=>v.type==='cash'},
       owner:{t:'person',n:['أمانة لـ (مصاري غيرك عندك: ما بتنحسب بمجموعك، وبتطلع بكشفه الشامل)','Held for (someone else\'s money: not in your totals, shows in their full statement)']},
@@ -280,6 +282,7 @@ export const KINDS={
       toCc:{t:'country',n:['إلى دولة','To country']},
       toBank:{t:'text',opts:'bank',cc:'toCc',n:['البنك المستلم','Receiving bank'],ar:1},
       toWho:{t:'text',n:['المستلم أو الحساب','Recipient or account'],ar:1},
+      toP:{t:'person',n:['المستلم من الأشخاص (بيطلع بملفه)','Recipient as a person (shows in their file)']},
       sent:{t:'money',n:['المبلغ المرسل','Amount sent'],req:1},
       rate:{t:'number',n:['السعر (شيقل لكل وحدة)','Rate (ILS per unit)']},
       got:{t:'money',n:['المبلغ المستلم','Amount received']},
@@ -436,6 +439,7 @@ export const KINDS={
       how:{t:'text',n:['طريقة الدفع','Method'],ar:1},
       ref:{t:'text',n:['رقم الشيك أو المرجع','Cheque / reference']},
       by:{t:'text',n:['مين استلمها','Received by'],ar:1},
+      byP:{t:'person',n:['اللي استلمها من الأشخاص (بيطلع بملفه)','Received by, as a person'],when:v=>!!v.byP||!!v.by},
       tx:{t:'rec',of:'tx',n:['الحركة المربوطة','Linked move']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   landp:{g:'main',home:'#/building/land',icon:'🌱',one:['دفعة من ثمن الأرض','Land payment'],title:'desc',sort:'date',dates:'date',find:['desc','src','cat','memo'],sections:[
