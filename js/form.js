@@ -37,7 +37,7 @@ function open(kind,id,copy,tok=''){
   const blank={};
   for(const f in F){
     const T=TYPES[F[f].t],v=rec&&!(copy&&F[f].t==='date')?rec[f]:undefined;
-    blank[f]=T.raw(F[f].def&&!S.id?F[f].def():undefined);S.raw[f]=v===undefined?structuredClone(blank[f]):T.raw(v);if(links[f])S.raw[f]=links[f];if(tok&&f==='roles'&&kind==='person'&&(links.fa||links.mo))S.raw[f]=['fam'];
+    blank[f]=T.raw(F[f].def&&!S.id?F[f].def():undefined);S.raw[f]=rec&&F[f].from?F[f].from(rec):v===undefined?structuredClone(blank[f]):T.raw(v);if(links[f])S.raw[f]=links[f];if(tok&&f==='roles'&&kind==='person'&&(links.fa||links.mo))S.raw[f]=['fam'];
     S.orig[f]=J(copy?blank[f]:S.raw[f]);if(S.id)S.base[f]=data.heads(kind,S.id,f);
   }
   const d=!copy&&data.draft(key);if(d){for(const f in d.raw)if(F[f])S.raw[f]=d.raw[f];Object.assign(S.loose,d.loose);if(d.base)S.base=d.base;S.from=d.t}
@@ -109,7 +109,7 @@ export function putField(f,v){if(!S||!S.F[f])return;delete S.loose[f];set(f,v);c
 async function save(again){
   if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));const s=S,vals={};let first=null;
   for(const f in s.F){
-    if(!visible(f))continue;let e=null,v;
+    if(!visible(f)){if(s.id&&s.F[f].wipe&&isEmpty(s.raw[f])&&changed(f))vals[f]='';continue}let e=null,v;
     try{if(s.loose[f])throw new Bad(canAdd(s.F[f])?'looseAdd':'loosePick');v=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);if(s.F[f].req&&isEmpty(v))throw new Bad('required')}catch(x){if(!(x instanceof Bad))throw x;e=x}
     err(f,e);if(e){first||=f;continue}
     if(s.id?changed(f):!isEmpty(v))vals[f]=v;
