@@ -10,6 +10,7 @@ import {SUM} from './sumbar.js';
 import {hooks} from './repwin.js';
 import {prefs} from './prefs.js';
 import {esc,norm} from './ui.js';
+export const HOOKW={of:null};
 const T=(a,e)=>prefs.lang==='en'?e:a,key=s=>norm(String(s||'').replace(/[^\p{L}\p{N}\s.'-]/gu,' ')),live=k=>data.list(k).filter(r=>!r._del);
 let IX=null,at=0;
 function index(){if(IX&&Date.now()-at<400)return IX;const P=new Map(),E=new Map();
@@ -17,6 +18,8 @@ function index(){if(IX&&Date.now()-at<400)return IX;const P=new Map(),E=new Map(
   for(const r of live('person'))for(const n of new Set([titleOf('person',r),r.name]))put(P,n,r);
   for(const r of live('semp'))put(E,r.name,r);
   at=Date.now();return IX={P,E}}
+/* الشخص من اسمه المكتوب بالضبط (الاسم المكرر لا) */
+export const byName=s=>index().P.get(key(s))||null;
 /* صورة الموظف: صورته هو، وإلا صورة نفس الشخص من صفحة الأشخاص */
 export const empFace=(r,cls='')=>{if(r.photo?.[0])return face(r,cls);const p=r.who&&data.get('person',r.who)||index().P.get(key(r.name));return face(p&&!p._del?p:{name:r.name},cls)};
 /* ---- الرواتب ---- */
@@ -63,6 +66,9 @@ function dress(){const M=document.getElementById('main');if(!M||!data.ready())re
     const a=document.createElement('template');a.innerHTML=m?empFace(m,'pf'):face(r,'pf');const f=a.content.firstElementChild;f.dataset.pf=1;
     (e.matches('td,dd')?e.prepend(f):e.before(f));n++;
     if(m&&e.closest('td')?.cellIndex===0&&!e.closest('table').querySelector('.paidh')){const p=e.closest('.lgx')?oldPaid(s):paid(m.id);if(p)e.insertAdjacentHTML(e.matches('td')?'beforeend':'afterend',`<small class="psal">${T('مجموع الرواتب: ','Salaries: ')}<bdi dir="ltr">${esc(p)}</bdi></small>`)}}
-  if(n)paintThumbs()}
+  n+=itemFaces(M);
+  if(n||M.querySelector('.rkp img:not([src]),.dnr img:not([src])'))paintThumbs()}
+/* جداول البناء: خانة نصّها بند إله معلم معروف، والسطر ما فيه صورته */
+function itemFaces(M){if(!/^#\/building/.test(location.hash)||!HOOKW.of)return 0;let n=0;for(const e of M.querySelectorAll('td:not(.num)')){if(e.childElementCount||e.dataset.pi||e.closest('.paper'))continue;const s=e.textContent.trim();if(s.length<3||s.length>70||/^[\d\s.,:/-]+$/.test(s))continue;e.dataset.pi=1;if(e.closest('tr').querySelector('.av'))continue;const p=HOOKW.of(s);if(!p?.photo?.[0])continue;const x=document.createElement('template');x.innerHTML=face(p,'pf');e.prepend(x.content.firstElementChild);n++}return n}
 const go=()=>{try{dress()}catch(x){console.warn('faces',x)}};
 new MutationObserver(go).observe(document.getElementById('main'),{childList:true,subtree:true});
