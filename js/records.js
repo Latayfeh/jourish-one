@@ -89,6 +89,8 @@ export function listPage(k){
 const redo=k=>{const e=$('#rl');if(e){e.innerHTML=body(k);paintThumbs()}const m=$('#sm');if(m)m.outerHTML=sumBox(k,rows(k),!!count(st(k)),st(k).arc)};
 document.addEventListener('input',e=>{if(e.target.id==='rq'){const k=e.target.dataset.k;st(k).q=e.target.value;st(k).n=60;redo(k)}});
 changes.rDate=i=>{const v=pDate(i.value);if(v===null){i.classList.add('bad');return}st(i.dataset.k)[i.id==='rfrom'?'from':'to']=v;redo(i.dataset.k)};
+/* k|خانة|قيمة|من|لـ : بتفتح القائمة مفلترة */
+actions.goList=v=>{const [k,f,x,a='',b='']=v.split('|'),s=st(k);Object.assign(s,{q:'',tag:'',from:a,to:b,p:{},arc:false,n:60});if(f==='q')s.q=x;else if(f==='tag')s.tag=x;else if(f)s.p[f]=x;const h=KINDS[k].home;if(location.hash===h)data.redraw();else location.hash=h};
 changes.rPick=i=>{const s=st(i.dataset.k);s.p[i.dataset.f]=i.value;s.n=60;data.redraw()};
 const setS=(k,v)=>{st(k).s=v;v?localStorage.setItem('j1.sort.'+k,v):localStorage.removeItem('j1.sort.'+k);redo(k)};
 /* نفس العمود: تصاعدي، تنازلي، وبعدها الترتيب العادي */

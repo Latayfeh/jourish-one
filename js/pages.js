@@ -38,7 +38,7 @@ import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,shopReport,shopYr,inheritBody} from './daily.js';
 import {parties} from './trace.js';
-import {statBody,homeStat,statHome} from './stats.js';
+import {statBody,homeStat,statHome,hasStat} from './stats.js';
 export const view={arrange:false};
 const ready=data.ready;
 const lk=(g,s)=>held(g.id,s.id)?'<em class="lk1" aria-hidden="true">🔒</em>':'';
@@ -59,9 +59,9 @@ function card(g){
   return `<section class="card c-${g.id} ${open?'open':''}"><h2><button data-act="cardOpen" data-v="${g.id}" aria-expanded="${open}"><i class="ic">${g.icon}</i><span>${esc(pick(g.name))}<small>${secN(g)}</small></span><b class="chev" aria-hidden="true"></b></button></h2>${open?tiles(g):''}</section>`;
 }
 function home(){
-  const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id)),so=ready()&&statHome()&&!view.arrange;
+  const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id)),so=ready()&&statHome()&&hasStat()&&!view.arrange,al=!ready()?'':(held('daily','notes')?'':reminders())+(held('accounts','ss')?'':ssAlert())+(held('daily','journal')?'':jdAlert())+(held('daily','recurring')?'':dueBox())+(held('accounts','banks')?'':cardAlert())+(held('property','leases')?'':rentAlert())+(held('accounts','box')?'':cntAlert());
   return {title:t('home'),live:true,html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
-    ${ready()?(held('daily','notes')?'':reminders())+(held('accounts','ss')?'':ssAlert())+(held('daily','journal')?'':jdAlert())+(held('daily','recurring')?'':dueBox())+(held('accounts','banks')?'':cardAlert())+(held('property','leases')?'':rentAlert())+(held('accounts','box')?'':cntAlert()):''}${ready()?held('accounts','banks')||held('daily','moves')?`<p class="info">🔒 ${t('hsHeld')}</p>`:statHome()?'':homeSum():''}${so?homeStat()+`<details class="panel spl" data-sp="home:cards" ${localStorage.getItem('j1.split.home:cards')==='1'?'open':''}><summary><b>${t('hmCards')}</b></summary>`:''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>${so?'</details>':''}`};
+    ${so?'':al}${so||!ready()?'':held('accounts','banks')||held('daily','moves')?`<p class="info">🔒 ${t('hsHeld')}</p>`:homeSum()}${so?homeStat(al)+`<details class="panel spl" data-sp="home:cards" ${localStorage.getItem('j1.split.home:cards')==='1'?'open':''}><summary><b>${t('hmCards')}</b></summary>`:''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>${so?'</details>':''}`};
 }
 const choice=(k,opts)=>`<div class="seg" role="group" aria-labelledby="l_${k}">${opts.map(([v,l])=>`<button data-act="pref" data-v="${k}:${v}" aria-pressed="${prefs[k]===v}">${esc(l)}</button>`).join('')}</div>`;
 const look=()=>`<section class="panel">

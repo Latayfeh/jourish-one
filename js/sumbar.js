@@ -9,6 +9,7 @@ import {supBals} from './supbal.js';
 import {dueAll} from './daily.js';
 import {columns,groupsOf,sums} from './repwin.js';
 import {prefs} from './prefs.js';
+import {ranks} from './rank.js';
 import {t,pick} from './i18n.js';
 import {esc,actions} from './ui.js';
 const live=k=>data.list(k).filter(r=>!r._del),cur={},mon={},last={};
@@ -80,14 +81,14 @@ function auto(k,R){if(!R.length)return null;const F=fieldsOf(k),M=columns(k,R).f
   return {C,c,figs,title:g?g[1]:'',bars:m&&g?top(G,7).map(([v,n])=>({l:nm(v),n,c})):[]}}
 /* ---- الرسم: SVG بنسب مئوية، لأن الحماية بتمنع الستايل جوّا الصفحة ---- */
 const rtl=()=>prefs.lang==='ar';
-function bars(B,X){const mx=Math.max(...B.map(b=>Math.abs(b.n)));
-  return `<ul class="smbars">${B.map(b=>{const w=Math.max(1,Math.abs(b.n)/mx*100).toFixed(1),v=num(b.n,b.c),neg=b.n<0!==!!X.swap&&X.sign;return `<li title="${esc(b.l+': '+v+(b.x?' · '+b.x:''))}"><span class="sml">${b.h?`<a href="${esc(b.h)}">${esc(b.l)}</a>`:esc(b.l)}${b.x?` <small>${esc(b.x)}</small>`:''}</span><b class="num" dir="ltr">${esc(v)}</b><svg width="100%" height="12" aria-hidden="true"><rect class="${neg?'s2':'s1'}" x="${rtl()?(100-w).toFixed(1):0}%" width="${w}%" height="12" rx="4"/></svg></li>`}).join('')}</ul>`}
+function bars(B,X){return ranks(B.map(b=>({l:b.l,h:b.h,n:b.n,v:num(b.n,b.c),x:b.x,neg:b.n<0!==!!X.swap&&X.sign})))}
 function cols(k,X){const mx=Math.max(1,...X.cols.flatMap(m=>[m.o,m.i])),H=96,sel=X.cols.find(m=>m.m===mon[k])||X.cols.at(-1),h=n=>n?Math.max(2,Math.round(n/mx*H)):0;
   const rc=(n,cl,dx)=>n?`<rect class="${cl}" x="50%" y="${H-h(n)}" width="14" height="${h(n)}" rx="${Math.min(4,h(n)/2)}" transform="translate(${dx},0)"/>`:'';
   return `<div class="smcols">${X.cols.map(m=>{const l=`${mName(m.m)}: ${t('smOut')} ${num(m.o,X.c)} · ${t('smIn')} ${num(m.i,X.c)}`;return `<button type="button" data-act="smM" data-v="${k}:${m.m}" aria-pressed="${m===sel}" title="${esc(l)}" aria-label="${esc(l)}"><svg width="100%" height="${H+1}" aria-hidden="true">${rc(m.o,'s2',-15)}${rc(m.i,'s1',1)}<line x1="0" x2="100%" y1="${H+.5}" y2="${H+.5}"/></svg><bdi dir="ltr">${m.m.slice(5)}/${m.m.slice(2,4)}</bdi></button>`}).join('')}</div>
    <p class="smsel"><b>${esc(mName(sel.m))}</b> <span><i class="k2"></i>${t('smOut')} <bdi>${esc(num(sel.o,X.c))}</bdi></span> <span><i class="k1"></i>${t('smIn')} <bdi>${esc(num(sel.i,X.c))}</bdi></span></p>`}
 const fig=([l,n,c])=>`<small>${esc(l)}</small> <b dir="ltr">${esc(n===null?c:num(n,c))}</b>`;
-const isOpen=k=>localStorage.getItem('j1.sum.'+k)==='1';
+/* المراحل والمعلمين مفتوحين من الأول */
+const isOpen=k=>(localStorage.getItem('j1.sum.'+k)??(k==='stage'||k==='vbill'?'1':'0'))==='1';
 function inner(k){
   const {R,f,own}=last[k],X=SUM[k]?SUM[k](R,f):own?null:auto(k,R);if(!X)return '';const big=!own,more=X.cols||X.bars?.length||X.note||(X.warn||[]).some(Boolean)||X.C.length>1,op=isOpen(k)&&!!more,W=(X.warn||[]).filter(Boolean),others=X.C.length-1;
   const kp=big?`<div class="k kpis">${X.figs.slice(0,5).map(([l,n,c],i)=>`<div class="${i?'':'main'}"><small>${esc(l)}</small><b dir="ltr">${esc(n===null?c:num(n,c))}</b></div>`).join('')}</div>`:'';if(!more)return kp;
@@ -96,7 +97,7 @@ function inner(k){
   return a+`<div class="smb2">${others>0?`<div class="seg smc" role="group" aria-label="${esc(t('rpCoin'))}">${X.C.map(c=>`<button type="button" data-act="smC" data-v="${k}:${esc(c)}" aria-pressed="${c===X.c}">${esc(c)}</button>`).join('')}</div>`:''}
    ${big&&X.figs.length<6?'':`<div class="smk">${X.figs.map(x=>`<div>${fig(x)}</div>`).join('')}</div>`}
    ${X.cols||X.bars?.length?`<h3>${esc(X.title)}</h3>${X.cols?cols(k,X):bars(X.bars,X)}`:''}
-   ${X.sign&&X.bars?.some(b=>b.n<0)?`<p class="smsel">${k==='person'?`<span><i class="k1"></i>${t('smMe')}</span> <span><i class="k2"></i>${t('smThem')}</span>`:k==='vbill'?`<span><i class="k2"></i>${t('vbLeft')}</span> <span><i class="k1"></i>${t('smPlus')}</span>`:`<span><i class="k1"></i>${t('smPos')}</span> <span><i class="k2"></i>${t('smMinus')}</span>`}</p>`:''}
+   ${X.sign&&X.bars?.some(b=>b.n<0)?`<p class="smsel">${k==='person'?`<span><i class="r1"></i>${t('smMe')}</span> <span><i class="r2"></i>${t('smThem')}</span>`:k==='vbill'?`<span><i class="r2"></i>${t('vbLeft')}</span> <span><i class="r1"></i>${t('smPlus')}</span>`:`<span><i class="r1"></i>${t('smPos')}</span> <span><i class="r2"></i>${t('smMinus')}</span>`}</p>`:''}
    ${W.map(([x,h])=>`<p class="info warnbox">⚠ ${h?`<a href="${h}">${esc(x)}</a>`:esc(x)}</p>`).join('')}${X.note?`<p class="mut">${esc(X.note)}</p>`:''}</div>`;
 }
 /* R = سطور القائمة، f = في فلتر شغّال */
