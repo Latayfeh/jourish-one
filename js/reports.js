@@ -7,7 +7,7 @@ import {t} from './i18n.js';
 import {esc,actions,changes,pDate} from './ui.js';
 import {funding} from './funding.js';
 import {effect,balances,personBal,totals,SAVING} from './money.js';
-import {fullRows} from './stmt.js';
+import {fullRows,bldRows} from './stmt.js';
 import {me} from './vault.js';
 import {matLedger,ITM} from './matui.js';
 import {conOf,dealV} from './supbal.js';
@@ -60,12 +60,13 @@ function party(){
   if(!p){const P=live('person').filter(x=>!x._arc).map(x=>({x,b:personBal(x.id)})).filter(r=>r.b.length).sort((u,v)=>titleOf('person',u.x).localeCompare(titleOf('person',v.x)));
     return `<p class="mut">${t('rpPickHint')}</p>`+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],P.map(({x,b})=>`<tr><td><a href="javascript:void 0" data-act="rpPid" data-v="${esc(x.id)}">${esc(titleOf('person',x))}</a></td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`))}
   const A=fullRows(p.id).filter(r=>!R.cur||r.x.amount.c===R.cur),pre=r=>R.from&&String(r.x.date)<R.from,L=A.filter(r=>!pre(r)&&inRange(String(r.x.date))),T={};
-  for(const r of A){if(r.kind==='via')continue;const c=r.x.amount.c,y=T[c]||(T[c]={start:0,give:0,take:0,end:0}),v=(r.kind==='give'?1:-1)*r.x.amount.n;if(pre(r))y.start+=v;else if(inRange(String(r.x.date))){y[r.kind]+=r.x.amount.n}}
+  for(const r of A){if(r.kind==='via'||r.kind==='bld')continue;const c=r.x.amount.c,y=T[c]||(T[c]={start:0,give:0,take:0,end:0}),v=(r.kind==='give'?1:-1)*r.x.amount.n;if(pre(r))y.start+=v;else if(inRange(String(r.x.date))){y[r.kind]+=r.x.amount.n}}
   for(const y of Object.values(T))y.end=y.start+y.give-y.take;
   const lbl=v=>v>0?t('rpOwesMe'):v<0?t('rpIOwe'):t('pEven'),run={...Object.fromEntries(Object.entries(T).map(([c,y])=>[c,y.start]))};
   const rows=[...Object.entries(T).filter(([,y])=>y.start).map(([c,y])=>`<tr class="tot"><td>${esc(dateText(R.from))}</td><td>${t('rbPrev')}</td><td></td><td></td><td class="n"><b>${esc(m(y.start,c))}</b></td></tr>`),
-   ...L.map(r=>{const c=r.x.amount.c,n=r.x.amount.n;if(r.kind!=='via')run[c]=(run[c]||0)+(r.kind==='give'?n:-n);return `<tr><td><a href="${KINDS.tx.home}/${esc(r.x.id)}">${esc(dateText(r.x.date))}</a></td><td>${esc(r.x.memo||r.src||'')}${r.kind==='via'?' <i>('+esc(t('viaTitle'))+')</i>':''}</td>${N(r.kind==='give'?n:0,c,'pos')}${N(r.kind==='take'?n:0,c,'neg')}<td class="n">${r.kind==='via'?'':esc(m(run[c],c))}</td></tr>`})];
-  return Object.entries(T).map(([c,y])=>K([...(y.start?[[t('rbPrev')+' · '+c,m(y.start,c)]]:[]),['📤 '+t('stGive'),m(y.give,c)],['📥 '+t('stTake'),m(y.take,c)],[lbl(y.end),m(Math.abs(y.end),c),y.end<0?'neg':'pos']])).join('')+
+   ...L.map(r=>{const c=r.x.amount.c,n=r.x.amount.n;if(r.kind!=='via'&&r.kind!=='bld')run[c]=(run[c]||0)+(r.kind==='give'?n:-n);return `<tr><td><a href="${KINDS.tx.home}/${esc(r.x.id)}">${esc(dateText(r.x.date))}</a></td><td>${esc(r.x.memo||r.src||'')}${r.kind==='via'?' <i>('+esc(t('viaTitle'))+')</i>':''}${r.kind==='bld'?` <i>(🧱 ${esc(m(n,c))} · ${esc(t('bldPay'))})</i>`:''}</td>${N(r.kind==='give'?n:0,c,'pos')}${N(r.kind==='take'?n:0,c,'neg')}<td class="n">${r.kind==='via'||r.kind==='bld'?'':esc(m(run[c],c))}</td></tr>`})];
+  const bl=R.cur&&R.cur!=='ILS'?[]:bldRows(p.id,A.reduce((s,r)=>s+(r.x.amount.c!=='ILS'?0:r.kind==='give'?r.x.amount.n:r.kind==='take'?-r.x.amount.n:0),0));
+  return (bl.length?K(bl.map(([l,v,c])=>['🧱 '+l,v,c])):'')+Object.entries(T).map(([c,y])=>K([...(y.start?[[t('rbPrev')+' · '+c,m(y.start,c)]]:[]),['📤 '+t('stGive'),m(y.give,c)],['📥 '+t('stTake'),m(y.take,c)],[lbl(y.end),m(Math.abs(y.end),c),y.end<0?'neg':'pos']])).join('')+
    tbl([t('rpDate'),t('rpMemo'),t('stGive'),t('stTake'),t('rpBal')],rows,Object.entries(T).map(([c,y])=>`<tr><td colspan="2">${t('rpTot')} · ${c}</td>${N(y.give,c)}${N(y.take,c)}<td class="n">${esc(m(y.end,c))}</td></tr>`).join(''));
 }
 /* البناء: لكل معلم/مورّد شو إله (اتفاق + فواتير مواد) وشو وصله (دفعات)، والباقي. بفلتر شخص/مرحلة/فترة */

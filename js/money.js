@@ -25,8 +25,10 @@ export const balText=(id,n)=>{const a=A(id);return a?moneyText({n,c:a.coin})+' '
 /* جهات الضمان والتقاعد: مدّخرات، مش «إلك عند الناس» (بيعبّيها lgss.js) */
 export const SAVING={ids:()=>new Set()};
 /* رصيد الشخص: موجب = إلي عنده، سالب = إله عندي. لكل عملة لحالها */
-export function personBal(pid){
-  const M=new Map();for(const r of data.list('tx'))if(r.person===pid&&r.type==='ppl'&&r.amount){const c=r.amount.c;M.set(c,(M.get(c)||0)+(r.dir==='give'?1:-1)*r.amount.n)}
+/* حساب البناء للشخص: supbal بيعبّيها. tx = حركات محسوبة بحساب البناء، bal = الباقي إله بالشيكل (قروش)، has = إله حساب بناء */
+export const BLD={tx:()=>new Set(),bal:()=>0,has:()=>false};
+export function personBal(pid,skip){
+  const M=new Map();for(const r of data.list('tx'))if(r.person===pid&&r.type==='ppl'&&r.amount&&!skip?.has(r.id)){const c=r.amount.c;M.set(c,(M.get(c)||0)+(r.dir==='give'?1:-1)*r.amount.n)}
   return [...M].filter(x=>x[1]);
 }
 /* الشهر المقفول (روتين الشهر) */
@@ -112,7 +114,7 @@ const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;
 KINDS.acct.top=r=>{const n=balances().get(r.id)||0,L=data.list('tx').filter(x=>effect(x).some(e=>e[0]===r.id)).sort(byDate);
   return `<section class="panel"><h2>💰 ${t('balNow')}: <span class="num ${n<0?'late':''}" dir="ltr">${esc(balText(r.id,n))}</span></h2><div class="row start"><a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('newX',{x:pick(KINDS.tx.one)})}</a></div>${txList(L)}</section>`};
 KINDS.person.top=r=>{const B=personBal(r.id),L=data.list('tx').filter(x=>x.person===r.id).sort(byDate);if(!L.length)return '';
-  return `<section class="panel"><h2>🤝 ${t('pBal')}</h2>${B.length?B.map(([c,n])=>`<p><b>${t(n>0?'pOwesMe':'pIOwe')}</b> <span class="num" dir="ltr">${esc(moneyText({n:Math.abs(n),c})+' '+c)}</span></p>`).join(''):`<p class="mut">${t('pEven')}</p>`}${txList(L)}</section>`};
+  return `<section class="panel"><h2>🤝 ${t('pBal')}</h2>${BLD.has(r.id)?`<p class="mut">🧱 ${t('bldTop')}</p>`:B.length?B.map(([c,n])=>`<p><b>${t(n>0?'pOwesMe':'pIOwe')}</b> <span class="num" dir="ltr">${esc(moneyText({n:Math.abs(n),c})+' '+c)}</span></p>`).join(''):`<p class="mut">${t('pEven')}</p>`}${txList(L)}</section>`};
 /* أزرار الدولة والنوع بالمجموع هي نفسها فلتر القائمة تحت (بلا تكرار) */
 KINDS.acct.noTags=true;KINDS.acct.only=a=>!TS.cc||(a.country||'')===TS.cc&&(!TS.ty||tyOf(a)===TS.ty);
 

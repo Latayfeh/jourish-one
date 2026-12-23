@@ -7,7 +7,7 @@ import {moneyText,titleOf,dateText} from './fields.js';
 import {matLedger,lastOf} from './matui.js';
 import {merge} from './clean.js';
 import {prefs} from './prefs.js';
-import {recShut} from './money.js';
+import {recShut,BLD} from './money.js';
 import {t} from './i18n.js';
 import {esc,norm,actions,toast,ask} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del&&!r._arc),C='ILS',mm=n=>moneyText({n:Math.round(n),c:C})+' ₪';
@@ -34,6 +34,12 @@ export function supOf(p){
   const o=lastOf(p);if(!o?.bal)return null;const M=matLedger(p),S={inv:0,pay:0,ret:0,rcv:0};let last='';for(const r of M.rows){S[r.ty||'inv']+=r.amount?.n||0;if((r.date||'')>last)last=r.date}
   if(!M.rows.length)return null;const PK=new Set(M.rows.map(r=>r.pk).filter(Boolean)),A=live('vbill').filter(x=>x.who===p&&(x.date||'')>last&&!(x.pk&&PK.has(x.pk)));
   return {o:(M.open?.n||0)+S.inv+S.pay-S.ret+A.reduce((n,x)=>n+vo(x),0),d:S.rcv+A.reduce((n,x)=>n+vd(x),0),ret:S.ret,last,after:A.length,from:M.open?.date||''}}
+/* رصيد الشخص الواحد = حركاته الخاصة ناقص الباقي إله بالبناء. دفعة البناء بتنحسب بحساب البناء بس.
+   مصروف بناء بلا اتفاق ولا كشف = شروة مدفوعة وخالصة. المورّد اللي إله كشف مستورد: دفعاته لحد آخر الكشف موجودة فيه */
+const bk=p=>live('vbill').some(x=>x.who===p)||live('deal').some(x=>x.who===p&&dealV(x).gross);
+BLD.has=p=>!!supOf(p)||bk(p)||live('cost').some(x=>x.who===p);
+BLD.bal=p=>{const s=supOf(p);return s?s.o-s.d:bk(p)?conOf(p).bal:0};
+BLD.tx=p=>{const S=new Set(['vbill','cost'].flatMap(k=>live(k).filter(x=>x.who===p&&x.tx).map(x=>x.tx))),s=supOf(p);if(s)for(const x of live('tx'))if(x.type==='out'&&x.who===p&&(x.date||'')<=s.last&&(!s.from||(x.date||'')>=s.from))S.add(x.id);return S};
 /* [{w,o,d,l,st}] الأكبر باقي أول */
 export function supBals(){
   const M=new Map();for(const w of new Set([...live('vbill'),...live('deal').filter(x=>dealV(x).gross)].map(x=>x.who)))if(w){const X=conOf(w);M.set(w,{o:X.own,d:X.paid})}
