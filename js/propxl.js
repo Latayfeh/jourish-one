@@ -4,7 +4,7 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {read} from './xlsx.js';
 import {toDate} from './plan.js';
-import {account,hits} from './propacc.js';
+import {account,hits,lumps} from './propacc.js';
 import {moneyText,dateText,decimals,west} from './fields.js';
 import {HOME} from './money.js';
 import {newId} from './crypto.js';
@@ -51,6 +51,7 @@ function table(){const R=X.p.ROWS,k=10**decimals(X.coin);return `<div class="tw"
 function warns(){const r=data.get('prop',X.id),R=X.p.ROWS,W=[],k=10**decimals(X.coin),b=sum(R.filter(o=>o.use==='buy'));
   if(b&&r.buyPrice?.n&&(r.buyPrice.c!==X.coin||r.buyPrice.n!==b))W.push(T(`ثمن الشراء المكتوب بصفحة العقار ${moneyText(r.buyPrice)} ${r.buyPrice.c}، وبالورقة ${mt(b)}. الحساب بيضل على المكتوب بالعقار لحد ما تعدّله.`,`The property page says ${moneyText(r.buyPrice)} ${r.buyPrice.c}, the sheet says ${mt(b)}. The property page figure is used.`));
   const T1=new Map(X.g.C.filter(x=>MON.has(x.use)).map(x=>[sum(R.filter(o=>o.col===x.c)),x.name]));for(const p of data.list('pcost'))if(!p._del&&p.prop===r.id&&p.amount?.c===X.coin&&T1.has(p.amount.n)&&R.filter(o=>o.cat===T1.get(p.amount.n)).length>1)W.push(T(`مسجّل عند العقار مبلغ واحد ${mt(p.amount.n)} = مجموع عمود «${T1.get(p.amount.n)}» كله. احذفه قبل السحب حتى ما ينحسب مرتين.`,`One saved amount ${mt(p.amount.n)} equals the whole “${T1.get(p.amount.n)}” column. Delete it first or it counts twice.`));
+  {const A=account(r);for(const [u,L] of [['in',A.IN],['out',A.OUT]]){const N=R.filter(o=>o.use===u&&!o.old);for(const e of lumps(L,N))W.push(T(`مسجّل عند العقار من قبل ${mt(e.amount.n)} بتاريخ ${dateText(e.date)}، وبيساوي مجموع دفعات سنة ${e.date.slice(0,4)} بالورقة. إذا هو نفسه، شيل ✓ عن دفعات هالسنة حتى ما تنحسب مرتين.`,`Already saved: ${mt(e.amount.n)} on ${dateText(e.date)}, equal to all ${e.date.slice(0,4)} rows in the sheet. If it is the same money, untick that year.`))}}
   if([...X.tot].some(([c,w])=>Math.abs(Math.round(w*k)-sum(R.filter(o=>o.col===c)))>k/100))W.push(T('في مجموع مش مطابق للورقة. راجع الأسطر اللي ما انقرأت أو نوع العمود.','A total differs from the sheet. Check unread rows or the column type.'));
   return W.length?`<div class="info">${W.map(w=>`<p>⚠ ${esc(w)}</p>`).join('')}</div>`:''}
 const tag=o=>o.old?`<small class="late">🔁 ${T('موجود من قبل','Already here')} · ${esc(dateText(o.old.date))}</small>`:o.loose?`<small class="late">🔗 ${T('في حركة زيها مش مربوطة، الأفضل تربطها','A similar unlinked move exists; better link it')} · ${esc(dateText(o.loose.date))}</small>`:o.twice?`<small class="late">⚠ ${T('نفس السطر مكرر بالورقة','Repeated in the sheet')}</small>`:'';
