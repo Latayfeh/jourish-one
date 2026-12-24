@@ -8,6 +8,8 @@ import {me} from './vault.js';
 import {lastShop} from './oldmoney.js';
 import {closeBox} from './shopfix.js';
 
+/* الحساب الشخصي المربوط بصندوق (بيعبّيها shoplink.js) */
+export const LINKED={of:()=>null};
 const live=k=>data.list(k).filter(r=>!r._del&&!r._arc);
 const NOPL=['dep','jrep'];
 const F=()=>KINDS.shop.sections[0].f;
@@ -46,7 +48,7 @@ const txTable=L=>L.length?`<div class="tw"><table class="stmt"><thead><tr><th>${
 const sec=(h,b)=>`<section class="panel"><h3>${h}</h3>${b}</section>`;
 
 function kpis(C){const b=C.bal,it=[[`📍 ${t('shUae')}`,(b[C.cash]||0)+(b[C.bank]||0),1],...live('sbox').filter(x=>x.kind==='bank'||x.kind==='cash'||(x.kind!=='usa'&&Math.abs(b[x.id]||0)>0)).map(x=>[`${pick(KINDS.sbox.sections[0].f.kind.o.find(o=>o[0]===x.kind)?.[1]||['',''] ).split(' ')[0]} ${x.name}`,b[x.id]||0,0,x.id]),...live('sbox').filter(x=>x.kind==='usa').map(x=>[`🌎 ${x.name}`,b[x.id]||0,0,x.id])];
-  return `<div class="k kpis">${it.map(([l,v,m,id])=>`<a ${m?'class="main"':''} href="${id?KINDS.sbox.home+'/'+esc(id):'#/shop/main'}"><small>${esc(l)}</small><b dir="ltr" class="${v<0&&!m?'neg':''}">${esc(mm(v))}</b></a>`).join('')}</div>`}
+  return `<div class="k kpis">${it.map(([l,v,m,id])=>`<a ${m?'class="main"':''} href="${id?KINDS.sbox.home+'/'+esc(id):'#/shop/main'}"><small>${esc(l)}${id&&LINKED.of(id)?' 🔗':''}</small><b dir="ltr" class="${v<0&&!m?'neg':''}">${esc(mm(v))}</b></a>`).join('')}</div>`}
 
 /* المطابقة مع القديم: حساب القديم حرفياً (shCalc) على ملف المحل القديم، ومقارنته بالجديد */
 function oldCalc(s){const txm=new Map(s.tx.map(t=>[t.id,t])),A=s.acc||[],cash=(A.find(a=>a.k==='cash')||{}).id,bank=(A.find(a=>a.k==='bank')||{}).id,ev=[];

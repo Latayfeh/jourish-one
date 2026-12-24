@@ -11,13 +11,19 @@ export const noG=()=>people().filter(r=>!r.g&&!r.org);
 /* مجموعات نفس الاسم، إلا اللي انقال عنها «غيره» */
 /* ما بيكونوا نفس الشخص إذا اختلف الأب أو الميلاد أو الجنس، أو انقال «غيره» */
 const dif=(x,y)=>x&&y&&x!==y,yr=r=>r.dob?r.dob.slice(0,4):r.doby?String(r.doby):'';
-const may=(a,b)=>!dif(a.fa,b.fa)&&!dif(a.mo,b.mo)&&!dif(a.g,b.g)&&!dif(yr(a),yr(b))&&!(a.notDup||[]).includes(b.id)&&!(b.notDup||[]).includes(a.id);
+/* كلمات الاسم بلا فروق الكتابة: «عبد الجليل» = «عبدالجليل»، وأل التعريف والهمزات ما بتفرق */
+export const parts=n=>norm(n).replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/(^|\s)(عبد|ابو|ام|بن|ابن)\s+(?=\S)/g,'$1$2').replace(/[ؤئء]/g,'').split(/\s+/).filter(Boolean).map(w=>w.length>4?w.replace(/^ال/,''):w);
+/* الأب المسجّل مرتين مش أب مختلف: منقارن اسمه كمان */
+const two=id=>{const r=data.get('person',id);return r?parts(r.name||'').slice(0,2).join(' '):id},par=(x,y)=>dif(x,y)&&two(x)!==two(y);
+const may=(a,b)=>!par(a.fa,b.fa)&&!par(a.mo,b.mo)&&!dif(a.g,b.g)&&!dif(yr(a),yr(b))&&!(a.notDup||[]).includes(b.id)&&!(b.notDup||[]).includes(a.id);
 /* نفس الاسم، أو نفس رقم التلفون، أو لقب واحد هو اسم الثاني */
 export function twins(){
   const M=new Map(),N=new Map(),put=(k,r)=>{const L=M.get(k)||M.set(k,[]).get(k);if(!L.includes(r))L.push(r)},P=people();
   for(const r of P){const k=norm(r.name||'');if(k){put(k,r);N.set(k,r)}}
   for(const r of P)for(const x of String(r.aka||'').split(/[,،]/)){const n=norm(x);if(n&&N.has(n)&&N.get(n)!==r)put(n,r)}
   for(const r of P){const n=norm(r.nick||''),f=String(r.phone||'').replace(/\D/g,'').slice(-9);if(n&&N.has(n)&&n!==norm(r.name||''))put(n,r);if(f.length>7)put('#'+f,r)}
+  /* أول ثلاث أسماء نفسها (الاسم والأب والجد)، والباقي مكتوب غير */
+  for(const r of P){if(r.org)continue;for(const k of new Set([r.name,r.nick].map(n=>parts(n||'')).filter(L=>L.length>2).map(L=>'3:'+L.slice(0,3).join(' '))))put(k,r)}
   const seen=new Set();return [...M.values()].filter(G=>G.length>1).map(G=>G.filter(a=>G.some(b=>a!==b&&may(a,b)))).filter(G=>{const k=G.map(r=>r.id).sort().join();if(G.length<2||seen.has(k))return false;seen.add(k);return true});
 }
 /* رقم الشخص ← اسم اللي بيشبهه */

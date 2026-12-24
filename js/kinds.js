@@ -103,6 +103,7 @@ export const KINDS={
       openD:{t:'date',n:['تاريخ الرصيد الافتتاحي','Opening balance date'],when:v=>v.type==='cash'},
       openAed:{t:'money',n:['كان يساوي بالدرهم','Was worth (AED)'],when:v=>v.type==='cash'},
       owner:{t:'person',n:['أمانة لـ (مصاري غيرك عندك: ما بتنحسب بمجموعك، وبتطلع بكشفه الشامل)','Held for (someone else\'s money: not in your totals, shows in their full statement)']},
+      sbox:{t:'rec',of:'sbox',n:['كان حساب للمحل','Was the shop account'],when:v=>!!v.sbox},
       code:{t:'text',n:['رقم الحساب بالشجرة (اختياري)','Account code (optional)'],h:['دولة – بنك – نوع وتسلسل. بيتعبّى بكبسة من شاشة الحسابات','Country – bank – type. Filled from the accounts page']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   tx:{g:'main',home:'#/daily/moves',icon:'💸',one:['حركة','Transaction'],title:'amount',sort:'date',filter:'type',dates:'date',find:['memo','nn','chq'],sections:[
