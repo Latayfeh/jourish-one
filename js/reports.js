@@ -6,13 +6,14 @@ import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,changes,pDate} from './ui.js';
 import {funding} from './funding.js';
-import {effect,balances,netBal,totals,SAVING} from './money.js';
+import {effect,balances,netBal,totals,SAVING,flag} from './money.js';
+import {countries} from './ccbar.js';
 import {fullRows,bldRows} from './stmt.js';
 import {me} from './vault.js';
 import {matLedger,ITM} from './matui.js';
 import {conOf,dealV} from './supbal.js';
 import {kids} from './build.js';
-const R={sup:'',stg:'',k:'',from:'',to:'',acct:'',pid:'',yr:String(new Date().getFullYear()),sig:localStorage.getItem('j1.rsig')!=='0',sig2:localStorage.getItem('j1.rsig2')==='1'};
+const R={cty:'',sup:'',stg:'',k:'',from:'',to:'',acct:'',pid:'',yr:String(new Date().getFullYear()),sig:localStorage.getItem('j1.rsig')!=='0',sig2:localStorage.getItem('j1.rsig2')==='1'};
 const m=(n,c)=>moneyText({n,c})+' '+c,live=k=>data.list(k).filter(r=>!r._del);
 const inRange=d=>(!R.from||d>=R.from)&&(!R.to||d<=R.to);
 const tbl=(H,rows,foot)=>`<table><thead><tr>${H.map(h=>`<th class="${/^\d+$|%/.test(String(h))?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${H.length}">${t('rpNone')}</td></tr>`}</tbody>${foot?`<tfoot>${foot}</tfoot>`:''}</table>`;
@@ -26,7 +27,7 @@ function period(){
      `<h2>💸 ${t('rpOut')}</h2>${tbl([t('rpItem'),t('rpAmt'),'%'],rows(g.out,O),`<tr><td>${t('rpTot')}</td>${N(O,c)}<td></td></tr>`)}<h2>💰 ${t('rpIn')}</h2>${tbl([t('rpItem'),t('rpAmt'),'%'],rows(g.in,I),`<tr><td>${t('rpTot')}</td>${N(I,c)}<td></td></tr>`)}`}).join('')||`<p>${t('rpNone')}</p>`;
 }
 function acct(){
-  const a=data.get('acct',R.acct);if(!a){const B=balances();return `<p class="mut">${t('rpPickHint')}</p>`+tbl([t('rpAcctN'),t('rpCoin'),t('rpBal')],live('acct').filter(x=>!x._arc).sort((u,v)=>(u.name||'').localeCompare(v.name||'')).map(x=>`<tr><td><a href="javascript:void 0" data-act="rpAcct" data-v="${esc(x.id)}">${esc(KINDS.acct.name?.(x)||x.name||'')}</a></td><td>${esc(x.coin||'')}</td><td class="n">${B.has(x.id)?esc(m(B.get(x.id),x.coin)):''}</td></tr>`))}const c=a.coin,L=live('tx').flatMap(x=>effect(x).filter(e=>e[0]===a.id).map(e=>({x,n:e[1]}))).sort((p,q)=>p.x.date<q.x.date?-1:p.x.date>q.x.date?1:0);
+  const a=data.get('acct',R.acct);if(!a){const B=balances();return `<p class="mut">${t('rpPickHint')}</p>`+[...new Set([...countries(),''])].filter(c=>!R.cty||(c||'-')===R.cty).map(c=>[c,live('acct').filter(x=>!x._arc&&(x.country||'')===c)]).filter(g=>g[1].length).map(([c,G])=>`<h2>${flag(c)}${esc(ccName(c))} (${G.length})</h2>`+tbl([t('rpAcctN'),t('rpCoin'),t('rpBal')],G.sort((u,v)=>(u.name||'').localeCompare(v.name||'')).map(x=>`<tr><td><a href="javascript:void 0" data-act="rpAcct" data-v="${esc(x.id)}">${esc(KINDS.acct.name?.(x)||x.name||'')}</a></td><td>${esc(x.coin||'')}</td><td class="n">${B.has(x.id)?esc(m(B.get(x.id),x.coin)):''}</td></tr>`))).join('')}const c=a.coin,L=live('tx').flatMap(x=>effect(x).filter(e=>e[0]===a.id).map(e=>({x,n:e[1]}))).sort((p,q)=>p.x.date<q.x.date?-1:p.x.date>q.x.date?1:0);
   let run=(a.open?.n||0)+L.filter(r=>R.from&&r.x.date<R.from).reduce((s,r)=>s+r.n,0);const start=run;let I=0,O=0;
   const rows=L.filter(r=>inRange(r.x.date)).map(({x,n})=>{run+=n;n>0?I+=n:O-=n;return `<tr><td><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a></td><td>${esc(x.memo||(x.item?itemName(item(x.item)):'')||(x.person?titleOf('person',data.get('person',x.person)):'')||'—')}</td>${N(n>0?n:0,c,'pos')}${N(n<0?-n:0,c,'neg')}<td class="n">${esc(m(run,c))}</td></tr>`});
   if(R.from)rows.unshift(`<tr class="tot"><td>${esc(dateText(R.from))}</td><td>${t('rbPrev')}</td><td></td><td></td><td class="n"><b>${esc(m(start,c))}</b></td></tr>`);

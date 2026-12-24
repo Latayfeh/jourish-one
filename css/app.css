@@ -998,3 +998,4 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .rpbar:has(.fw,.fd){display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.rpbar:has(.fw,.fd)>.fld{flex:0 1 190px;min-width:0;margin:0}.rpbar>.fld.fw{flex:1 1 100%}.rpbar>.fld.fd{flex:0 0 138px}.rpbar .fld>select,.rpbar .fld>input{width:100%}.rpbar .fd input{text-align:center;padding-inline:8px}.rpbar:has(.fw,.fd)>.qbtns{flex:1 1 460px}.rpbar:has(.fw)>.chk{flex:1 1 100%;margin:0}
 @media(max-width:700px){.rpbar>.fld.fw{flex:1 1 100%}.rpbar>.fld.fd{flex:1 1 calc(50% - 8px)}}
 .rpbar .chk input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;flex:none}
+.rpbar:has(.fw)>.rpcc{flex:1 1 100%}.rpbar select optgroup{font-weight:700;color:#7a1f33;background:#f4eef0}.rpbar select option{font-weight:400;color:var(--ink);background:var(--card)}:root[data-theme=dark] .rpbar select optgroup{color:#f0c9d2;background:#2b2227}
