@@ -1,5 +1,5 @@
 /* النواقص والتكرار: فحص الارتباطات والأرقام بعد النقل من القديم. كل مشكلة إلها رابط تصليح */
-import {KINDS} from './kinds.js';
+import {KINDS,isOrg} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,moneyText,dateText} from './fields.js';
 import {t} from './i18n.js';
@@ -11,7 +11,7 @@ let OPEN=localStorage.getItem('j1.chk')||'';
 export function issues(){
   const L=[],add=(g,sev,html)=>L.push({g,sev,html}),PP=live('person'),yr=p=>p.dob?+p.dob.slice(0,4):+p.doby||0;
   /* الأشخاص والارتباطات */
-  for(const p of PP){if(p.org)continue;
+  for(const p of PP){if(isOrg(p))continue;
     if(!p.g)add('ppl',1,`${ln('person',p,P(p))} — ${t('ckNoG')}`);
     const fa=G(p.fa),mo=G(p.mo);
     if(p.fa&&!fa)add('ppl',2,`${ln('person',p,P(p))} — ${t('ckGoneFa')}`);
@@ -54,7 +54,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.tog&&d.ope
 export function statsBody(){
   const PP=live('person'),c=k=>live(k).filter(r=>!r._arc).length,yrs={};for(const x of live('tx'))if(x.date){const y=x.date.slice(0,4);yrs[y]=(yrs[y]||0)+1}
   const box=(i,n,v)=>`<div><small>${i} ${esc(n)}</small><b>${v}</b></div>`;
-  return `<section class="panel"><h2>👥 ${t('ckPpl')}</h2><div class="k kpis">${box('👤',t('rpPplN'),PP.filter(p=>!p.org).length)}${box('🏢',t('stOrgs'),PP.filter(p=>p.org).length)}${box('👨',t('stMale'),PP.filter(p=>p.g==='m').length)}${box('👩',t('stFemale'),PP.filter(p=>p.g==='f').length)}${box('💍',t('stMar'),c('marriage'))}${box('🕊️',t('stDead'),PP.filter(p=>p.dod||p.roles?.includes('dead')).length)}</div></section>
+  return `<section class="panel"><h2>👥 ${t('ckPpl')}</h2><div class="k kpis">${box('👤',t('rpPplN'),PP.filter(p=>!isOrg(p)).length)}${box('🏢',t('stOrgs'),PP.filter(p=>isOrg(p)).length)}${box('👨',t('stMale'),PP.filter(p=>p.g==='m').length)}${box('👩',t('stFemale'),PP.filter(p=>p.g==='f').length)}${box('💍',t('stMar'),c('marriage'))}${box('🕊️',t('stDead'),PP.filter(p=>p.dod||p.roles?.includes('dead')).length)}</div></section>
   <section class="panel"><h2>💰 ${t('stMoney')}</h2><div class="k kpis">${box('🏦',t('rpAcctN'),c('acct'))}${box('💸',t('stTx'),live('tx').length)}${box('📈',t('stDep'),c('dep'))}${box('📊',t('stStock'),c('stock'))}${box('🔁',t('stRecur'),c('recur'))}${box('📨',t('aRemit'),c('remit'))}</div>
    <div class="tw"><table class="stmt"><thead><tr><th>${t('stYear')}</th><th>${t('stTx')}</th></tr></thead><tbody>${Object.entries(yrs).sort((a,b)=>b[0].localeCompare(a[0])).map(([y,n])=>`<tr><td>${y}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table></div></section>
   <section class="panel"><h2>🏘️ ${t('stProp')}</h2><div class="k kpis">${box('🏢',t('stUnits'),c('prop'))}${box('📜',t('stLeases'),c('lease'))}${box('🚗',t('stCars'),c('car'))}${box('🪪',t('stDocs'),c('doc'))}${box('🧱',t('rpStages'),c('stage'))}${box('🎉',t('iEvents'),c('event'))}</div></section>`;

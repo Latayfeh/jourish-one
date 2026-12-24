@@ -5,7 +5,7 @@ import {prefs} from './prefs.js';
 import {esc,norm} from './ui.js';
 import * as data from './data.js';
 import {filesField} from './viewer.js';
-import {KINDS,SEEDS,fieldsOf} from './kinds.js';
+import {KINDS,SEEDS,fieldsOf,isOrg,tpOf,TP} from './kinds.js';
 export class Bad extends Error{constructor(k,v){super(k);this.vars=v}}
 export const west=s=>String(s??'').replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0).replace(/\u066B/g,'.').replace(/\u066C/g,'');
 const loc=()=>prefs.lang==='ar'?'ar':'en',names={};
@@ -46,7 +46,7 @@ export function titleOf(k,r){
 }
 export function options(f,q=''){
   const w=norm(q);let L;
-  if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!r.g||r.g===f.g)).map(r=>({v:r.id,l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.nick,r.aka,r.full,r.en,r.phone,r.code].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
+  if(f.t==='person')L=data.list('person').filter(r=>!r._arc&&r.id!==f.not&&(!f.g||!isOrg(r)&&(!r.g||r.g===f.g))).map(r=>({v:r.id,tp:tpOf(r),l:titleOf('person',r),d:peopleSub(r),s:[r.name,r.nick,r.aka,r.full,r.en,r.phone,r.code].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='country')L=enabled('country',COUNTRIES).map(c=>({v:c,l:dn('region',c),i:flag(c),s:c}));
   else if(f.t==='rec'&&f.of==='tx'){const U=f.free?new Set([...data.list('vbill'),...data.list('cost').filter(c=>c.who)].filter(r=>!r._del).map(r=>r.tx)):new Set();L=data.list('tx').filter(r=>!r._arc&&!U.has(r.id)).sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).map(r=>({v:r.id,l:txLine(r),s:[r.date,r.memo,r.chq,r.amount&&String(r.amount.n/10**decimals(r.amount.c))].join(' ')}))}
   else if(f.t==='rec')L=data.list(f.of).filter(r=>!r._arc).map(r=>({v:r.id,l:titleOf(f.of,r),s:titleOf(f.of,r)})).sort((a,b)=>a.l.localeCompare(b.l));
@@ -54,7 +54,10 @@ export function options(f,q=''){
   else if(f.t==='coin')L=enabled('coin',COINS).map(c=>({v:c,l:c,d:dn('currency',c),s:c}));
   else L=items(f.list).map(r=>({v:r.id,l:itemName(r),s:(r.ar||'')+' '+(r.en||'')}));
   const hit=L.filter(o=>!w||norm(o.l+' '+(o.d||'')+' '+o.s).includes(w));
-  return w?hit.sort((a,b)=>norm(b.l).startsWith(w)-norm(a.l).startsWith(w)):hit;
+  if(w)hit.sort((a,b)=>norm(b.l).startsWith(w)-norm(a.l).startsWith(w));
+  /* الأشخاص لحالهم والجهات لحالهم. مع بحث: قسم أقرب نتيجة أول */
+  if(f.t==='person'){const O=w?[...new Set(hit.map(o=>o.tp))]:Object.keys(TP);if(hit.some(o=>o.tp!=='p')){for(const o of hit){o.g=pick(TP[o.tp][2]);if(o.tp!=='p')o.i=TP[o.tp][0]}hit.sort((a,b)=>O.indexOf(a.tp)-O.indexOf(b.tp))}}
+  return hit;
 }
 /* مربع ملوّن لحالة السجل (stc بتعريف النوع): أسود للوفاة، أحمر للطلاق */
 export const stBox=(k,r)=>{const s=KINDS[k].stc,v=s&&r[s.f];return v?`<span class="stx ${s[v]||''}">${esc(labelOf({t:'select',k,f:s.f},v))}</span>`:''};

@@ -1,5 +1,5 @@
 /* تنظيف البيانات بعد النقل: أشخاص بلا جنس، وأسماء متشابهة (نفسه ← دمج، غيره ← ما بيرجع يسأل) */
-import {KINDS,fieldsOf} from './kinds.js';
+import {KINDS,fieldsOf,isOrg} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText} from './fields.js';
 import {t} from './i18n.js';
@@ -7,7 +7,7 @@ import {OLD} from './templates.js';
 import {balances} from './money.js';
 import {esc,toast,ask,actions,norm} from './ui.js';
 const people=()=>data.list('person').filter(r=>!r._del&&!r._arc);
-export const noG=()=>people().filter(r=>!r.g&&!r.org);
+export const noG=()=>people().filter(r=>!r.g&&!isOrg(r));
 /* مجموعات نفس الاسم، إلا اللي انقال عنها «غيره» */
 /* ما بيكونوا نفس الشخص إذا اختلف الأب أو الميلاد أو الجنس، أو انقال «غيره» */
 const dif=(x,y)=>x&&y&&x!==y,yr=r=>r.dob?r.dob.slice(0,4):r.doby?String(r.doby):'';
@@ -23,7 +23,7 @@ export function twins(){
   for(const r of P)for(const x of String(r.aka||'').split(/[,،]/)){const n=norm(x);if(n&&N.has(n)&&N.get(n)!==r)put(n,r)}
   for(const r of P){const n=norm(r.nick||''),f=String(r.phone||'').replace(/\D/g,'').slice(-9);if(n&&N.has(n)&&n!==norm(r.name||''))put(n,r);if(f.length>7)put('#'+f,r)}
   /* أول ثلاث أسماء نفسها (الاسم والأب والجد)، والباقي مكتوب غير */
-  for(const r of P){if(r.org)continue;for(const k of new Set([r.name,r.nick].map(n=>parts(n||'')).filter(L=>L.length>2).map(L=>'3:'+L.slice(0,3).join(' '))))put(k,r)}
+  for(const r of P){if(isOrg(r))continue;for(const k of new Set([r.name,r.nick].map(n=>parts(n||'')).filter(L=>L.length>2).map(L=>'3:'+L.slice(0,3).join(' '))))put(k,r)}
   const seen=new Set();return [...M.values()].filter(G=>G.length>1).map(G=>G.filter(a=>G.some(b=>a!==b&&may(a,b)))).filter(G=>{const k=G.map(r=>r.id).sort().join();if(G.length<2||seen.has(k))return false;seen.add(k);return true});
 }
 /* رقم الشخص ← اسم اللي بيشبهه */
@@ -81,7 +81,7 @@ export function cleanBody(){
   <section class="panel"><h2>👥 ${t('clTwins')} (${T.length})</h2>${T.length?`<p class="mut">${t('clTwinsNote')}</p>${T.slice(0,40).map(G=>`<div class="clg">${G.map((r,i)=>`<div class="row sp"><span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a> <small class="mut">${esc(info(r))}</small></span><span class="row">${i?`<button class="btn sm" data-act="clSame" data-v="${esc(G[0].id)}:${esc(r.id)}">🔗 ${t('clSame')}</button><button class="btn sm" data-act="clDiff" data-v="${esc(G[0].id)}:${esc(r.id)}">↔ ${t('clDiff')}</button>`:`<small class="mut">${t('clKeep')}</small>`}${del('person',r)}</span></div>`).join('')}</div>`).join('')}`:`<p>✅ ${t('clNone')}</p>`}</section>`};
 }
 actions.clG=async v=>{const [id,g]=v.split(':');await data.save('person',id,{g});data.redraw()};
-actions.clOrg=async v=>{await data.save('person',v,{org:true});data.redraw()};
+actions.clOrg=async v=>{await data.save('person',v,{org:true,tp:'org'});data.redraw()};
 actions.clDiff=async v=>{const [a,b]=v.split(':'),A=data.get('person',a),B=data.get('person',b);await data.saveAll([['person',a,{notDup:[...new Set([...(A.notDup||[]),b])]}],['person',b,{notDup:[...new Set([...(B.notDup||[]),a])]}]]);data.redraw()};
 actions.clSame=async v=>{const [a,b]=v.split(':');if(!await ask(t('clSameAsk',{a:titleOf('person',data.get('person',a)),b:titleOf('person',data.get('person',b))}),'🔗 '+t('clSame'),t('cancel')))return;await merge(a,b);toast(t('clMerged'));data.redraw()};
 actions.acOne=async v=>{const x=acFix().find(y=>y.a.id===v);if(x){await data.save('acct',v,x.p);toast(t('acDone'))}data.redraw()};

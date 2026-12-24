@@ -1,6 +1,6 @@
 /* شاشة الإدخال الموحّدة. كل الشاشات بتنبني من وصفها بـ kinds.js.
    المسودة: كل كتابة بتنحفظ مشفّرة على الجهاز خلال ثلث ثانية، وبترجع لحالها لما تفتح نفس الشاشة. */
-import {KINDS,fieldsOf} from './kinds.js';
+import {KINDS,fieldsOf,tpOf,TP} from './kinds.js';
 import {TYPES,Bad,west,options,labelOf,canAdd,addItem,chips,items,itemName,isEmpty,titleOf} from './fields.js';
 import {check as checkRec,after,isAncestor,fullName} from './people.js';
 import {checkTx,confirmTx} from './money.js';
@@ -32,7 +32,7 @@ const changed=f=>J(S.raw[f])!==S.orig[f];
 export const dirty=()=>!!S&&Object.keys(S.F).some(f=>changed(f)||S.loose[f]);
 function open(kind,id,copy,tok=''){
   const key=kind+'|'+(copy?'new':id||'new')+(tok?'|'+tok:''),way=key+(copy?id:'');if(S?.way===way)return true;
-  flush();const rec=id?data.get(kind,id):null,F0=fieldsOf(kind),F=kind==='person'&&rec?.org?{...F0,g:{...F0.g,req:0}}:F0; /* جهة مش شخص: بلا جنس */if(id&&(!rec||rec._del))return false;
+  flush();const rec=id?data.get(kind,id):null,F=fieldsOf(kind);if(id&&(!rec||rec._del))return false;
   const links=Object.fromEntries(tok.split(',').map(x=>{const i=x.indexOf(':');return [x.slice(0,i),x.slice(i+1)]}).filter(([f,v])=>F[f]?.t==='person'&&data.get('person',v)||F[f]?.t==='select'&&F[f].o?.some(o=>o[0]===v)||F[f]?.t==='rec'&&data.get(F[f].of,v)));
   S={kind,key,way,F,tok,home:Object.entries(links).find(([f])=>F[f].t==='person')?.[1]||'',id:copy?null:id,raw:{},orig:{},base:{},err:{},loose:{},en:{},from:0,enc:data.draftKey(kind)};
   const blank={};
@@ -68,7 +68,7 @@ const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].i
 const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide||cc.scoped(S,f)&&S.kind!=='lease'?'wide2':''}" data-f="${f}" ${visible(f)&&!x.quiet?'':'hidden'}>${cc.barTo(S,f)}${label(f,x)}${cc.stepBox(S,f)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
 export function formPage(kind,id,copy,tok){
   const K=KINDS[kind];if(!open(kind,id,copy,tok))return null;S.up=false;
-  const secs=K.sections,title=S.id?t('editX',{x:pick(K.one)}):t('newX',{x:pick(K.one)});
+  const secs=K.sections,nm1=pick(S.kind==='person'?TP[tpOf(S.raw)][1]:K.one),title=t(S.id?'editX':'newX',{x:nm1});
   return {title,form:true,key:'',html:`<div class="fhead"><button class="ib" data-act="fBack" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></button><span class="ic">${K.icon}</span><h1>${esc(title)}</h1><span id="fstate"></span></div>
    ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:from.has(kind+'/'+S.id)?`<p class="info">↩ ${t('backEdit')}</p>`:kind==='marriage'?`${S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<details class="info"><summary>❓ ${t('marHelpT')}</summary><ol>${t('marHelp').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
    ${secs.length>1?`<div class="fsecs" role="group" aria-label="${esc(t('sections'))}">${secs.map((s,i)=>`<button data-act="fSec" data-v="${i}">${s.icon} ${esc(pick(s.n))}<span class="reddot" data-sd="${i}" hidden></span></button>`).join('')}</div>`:''}
@@ -97,9 +97,9 @@ async function same(id){
   await drop(s);go(KINDS.person.home+'/'+s.home);toast(t('linkedX',{x:titleOf('person',r)}),{label:t('undo'),fn:()=>data.save('person',id,was)});
 }
 /* اسم مش موجود بحقل شخص: بتنفتح بطاقته كاملة، وبعدها بنرجع لنفس المكان */
-async function nest(f,name,d){
+async function nest(f,name,d,tp){
   const s=S,tok='n:'+newId();delete s.loose[f];later();await flush();if(S!==s)return;
-  ret.set(tok,{hash:location.hash,key:s.key,f});pre.set(tok,{name,...(d.g?{g:d.g}:{})});hop=true;go(KINDS.person.home+'/new/'+tok);
+  ret.set(tok,{hash:location.hash,key:s.key,f});pre.set(tok,{name,...(tp?{tp}:{}),...(d.g?{g:d.g}:{})});hop=true;go(KINDS.person.home+'/new/'+tok);
 }
 /* أقسام كل حقولها مخفية بتختفي كمان */
 function show(){KINDS[S.kind].sections.forEach((s,i)=>{const off=!Object.keys(s.f).some(visible),a=$('#sec'+i),b=$(`.fsecs [data-v="${i}"]`);if(a)a.hidden=off;if(b)b.hidden=off})}
@@ -159,15 +159,15 @@ actions.fCc=v=>{if(!S)return;for(const f of cc.pickCc(S,v))if(S.err[f])err(f,nul
 let cur=0,opts=[],wide='';
 function menu(i,q){
   const d=defOf(i),f=fieldOf(i),ul=$('#'+i.id+'_l'),w=norm(q);
-  opts=d.t==='acct'&&cc.scoped(S,f)?cc.acctOpts(S,f,q,wide===f):options(d,q).filter(o=>d.t!=='tags'||!S.raw[f].includes(o.v)).slice(0,60);
-  if(d.t==='person'?w:canAdd(d)&&w&&!items(d.list).some(r=>[r.ar,r.en].some(x=>x&&norm(x)===w)))opts.push({add:west(q).trim()});
+  opts=d.t==='acct'&&cc.scoped(S,f)?cc.acctOpts(S,f,q,wide===f):options(d,q).filter(o=>d.t!=='tags'||!S.raw[f].includes(o.v)).slice(0,d.t==='person'?400:60);
+  if(d.t==='person'?w:canAdd(d)&&w&&!items(d.list).some(r=>[r.ar,r.en].some(x=>x&&norm(x)===w))){opts.push({add:west(q).trim()});if(d.t==='person'&&!d.g)opts.push({add:west(q).trim(),tp:'org'})}
   cur=Math.min(cur,Math.max(0,opts.length-1));
-  ul.innerHTML=opts.map((o,n)=>`${o.g&&o.g!==opts[n-1]?.g?`<li class="ogrp" role="presentation">${esc(o.g)}</li>`:''}<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add||o.more?'class="addo"':''}>${o.add?`＋ ${esc(t(d.t==='person'?'newPerson':'addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
+  ul.innerHTML=opts.map((o,n)=>`${o.g&&o.g!==opts[n-1]?.g?`<li class="ogrp" role="presentation">${esc(o.g)}</li>`:''}<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add||o.more?'class="addo"':''}>${o.add?`＋ ${esc(t(o.tp?'newOrg':d.t==='person'?'newPerson':'addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
   ul.hidden=false;i.setAttribute('aria-expanded','true');i.setAttribute('aria-activedescendant',opts.length?`${i.id}_o${cur}`:'');$('[aria-selected=true]',ul)?.scrollIntoView({block:'nearest'});
 }
 function shut(i){const ul=$('#'+i.id+'_l');if(ul&&!ul.hidden){ul.hidden=true;i.setAttribute('aria-expanded','false');i.removeAttribute('aria-activedescendant')}}
 async function choose(i,o){
-  const f=fieldOf(i),d=defOf(i);let v=o.v;if(o.more){wide=f;cur=0;return menu(i,'')}if(o.add&&d.t==='person')return nest(f,o.add,d);if(o.add){v=newId();const s=S;await addItem(d.list,o.add,v);if(S!==s||!i.isConnected)return}
+  const f=fieldOf(i),d=defOf(i);let v=o.v;if(o.more){wide=f;cur=0;return menu(i,'')}if(o.add&&d.t==='person')return nest(f,o.add,d,o.tp);if(o.add){v=newId();const s=S;await addItem(d.list,o.add,v);if(S!==s||!i.isConnected)return}
   delete S.loose[f];
   if(d.t==='tags'){i.value='';if(!S.raw[f].includes(v))set(f,[...S.raw[f],v]);$('#'+fid(f)+'_t').innerHTML=chips(fid(f),d,S.raw[f]);cur=0;menu(i,'')}
   else{i.value=labelOf(d,v);set(f,coinOf(i)?{...S.raw[f],c:v}:v);shut(i)}

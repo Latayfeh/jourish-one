@@ -1,9 +1,10 @@
 /* التتبع: كل شي مربوط بشخص بمكان واحد، وكشوف الجهات (كل اللي بتتعامل معهم)، والأسماء المكتوبة نص بدون مرجع */
-import {KINDS,fieldsOf} from './kinds.js';
+import {KINDS,fieldsOf,tpOf,isOrg,TP} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,moneyText,dateText,labelOf} from './fields.js';
 import {columns,sums} from './repwin.js';
 import {privBal} from './money.js';
+import {face,tyBox} from './people.js';
 import {supBals} from './supbal.js';
 import {heldKind,user,saveU} from './seclock.js';
 import {prefs} from './prefs.js';
@@ -36,7 +37,7 @@ export function traceBox(r){const A=linksOf(r.id);if(!A.length)return '';
 {const o=KINDS.person.top;KINDS.person.top=r=>traceBox(r)+(o?o(r):'')}
 /* ---- كشوف الجهات: كل اللي بتتعامل معهم ---- */
 const G=()=>[['','👥',T('الكل','All')],['ten','🔑',T('مستأجرين','Tenants')],['worker','👷',T('معلمين','Contractors')],['sup','📦',T('مورّدين','Suppliers')],['cus','💼',T('عُهد وصناديق','Custody & boxes')],['oth','🤝',T('غيرهم','Others')]];
-const Q={g:'',q:'',bal:false};
+const Q={g:'',q:'',bal:false,t:''},okT=x=>!Q.t||tpOf(x.p)===Q.t;
 export function partyRows(){
   const M=new Map(),at=id=>{const p=P(id);if(!p||p._del||p._arc)return null;return M.get(id)||M.set(id,{p,g:new Set(),w:[],last:'',B:[]}).get(id)};
   for(const l of live('lease')){const x=at(l.tenant);if(x){x.g.add('ten');x.w.push([l.status==='off'?1:0,'📜 '+leaseName(l),u('lease',l.id)])}}
@@ -50,13 +51,13 @@ export function partyRows(){
   for(const x of M.values()){for(const [c,n] of privBal(x.p.id))if(n)x.B.push([n,c,'']);if(!x.g.size)x.g.add('oth')}
   return [...M.values()].sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p),'ar'))}
 const tag=g=>{const x=G().find(y=>y[0]===g);return `<span class="badge">${x[1]} ${esc(x[2])}</span>`};
-function rowsHtml(R){const w=norm(Q.q),L=R.filter(x=>(!Q.g||x.g.has(Q.g))&&(!Q.bal||x.B.length)&&(!w||norm([titleOf('person',x.p),x.p.nick,x.p.aka,x.p.code,x.p.phone,...x.w.map(y=>y[1])].join(' ')).includes(w)));
-  return L.length?`<p class="mut">${T('العدد','Count')}: ${L.length}</p><div class="tw"><table class="stmt" id="ptt"><thead><tr><th>${T('الاسم','Name')}</th><th>${T('شو علاقته؟','Relation')}</th><th>${T('مربوط بـ','Linked to')}</th><th>${T('آخر حركة','Last entry')}</th><th class="num">${T('الرصيد','Balance')}</th><th class="np"></th></tr></thead><tbody>${L.map(x=>{const W=[...new Map(x.w.sort((a,b)=>a[0]-b[0]).map(y=>[y[1],y])).values()];return `<tr><td><a href="${u('person',x.p.id)}">${esc(titleOf('person',x.p))}</a>${x.p.nick||x.p.aka?`<br><small class="mut">${esc([x.p.nick,x.p.aka].filter(Boolean).join('، '))}</small>`:''}</td><td>${[...x.g].map(tag).join(' ')}</td><td>${W.slice(0,3).map(y=>`<a href="${y[2]}">${esc(y[1])}</a>${y[0]?` <small class="mut">${T('منتهي','ended')}</small>`:''}`).join('<br>')}${W.length>3?`<br><small class="mut">+${W.length-3}</small>`:''}</td><td>${x.last?esc(dateText(x.last)):''}</td><td class="num">${x.B.map(([n,c,l])=>`<span class="${n>0?'pos':'neg'}">${esc(m(Math.abs(n),c))}</span> <small class="mut">${n>0?T('إلي عنده','owes me'):T('إله عندي','I owe')}${l?' · '+l:''}</small>`).join('<br>')}</td><td class="np ptl"><button class="btn sm" data-act="openRep" data-v="full:${esc(x.p.id)}">📋 ${T('كشفه','Report')}</button></td></tr>`}).join('')}</tbody></table></div>`:`<p class="none">${T('ما في حدا بهالفلتر.','Nobody matches.')}</p>`}
-export function parties(){const R=partyRows(),B={};for(const x of R)for(const [n,c] of x.B)if(!Q.g||x.g.has(Q.g)){const k=(n>0?'1':'0')+c;B[k]=(B[k]||0)+Math.abs(n)}
-  return `${noRefBox()}<section class="panel"><div class="stb np"><span class="seg">${G().map(([g,i,n])=>`<button data-act="ptG" data-v="${g}" aria-pressed="${Q.g===g}">${i} ${esc(n)} <small>${g?R.filter(x=>x.g.has(g)).length:R.length}</small></button>`).join('')}</span></div>
+function rowsHtml(R){const w=norm(Q.q),L=R.filter(x=>okT(x)&&(!Q.g||x.g.has(Q.g))&&(!Q.bal||x.B.length)&&(!w||norm([titleOf('person',x.p),x.p.nick,x.p.aka,x.p.code,x.p.phone,...x.w.map(y=>y[1])].join(' ')).includes(w)));
+  return L.length?`<p class="mut">${T('العدد','Count')}: ${L.length}</p><div class="tw"><table class="stmt" id="ptt"><thead><tr><th>${T('الاسم','Name')}</th><th>${T('شو علاقته؟','Relation')}</th><th>${T('مربوط بـ','Linked to')}</th><th>${T('آخر حركة','Last entry')}</th><th class="num">${T('الرصيد','Balance')}</th><th class="np"></th></tr></thead><tbody>${L.map(x=>{const W=[...new Map(x.w.sort((a,b)=>a[0]-b[0]).map(y=>[y[1],y])).values()];return `<tr class="ty-${tpOf(x.p)}"><td><a href="${u('person',x.p.id)}">${esc(titleOf('person',x.p))}</a> ${tyBox(x.p)}${x.p.nick||x.p.aka?`<br><small class="mut">${esc([x.p.nick,x.p.aka].filter(Boolean).join('، '))}</small>`:''}</td><td>${[...x.g].map(tag).join(' ')}</td><td>${W.slice(0,3).map(y=>`<a href="${y[2]}">${esc(y[1])}</a>${y[0]?` <small class="mut">${T('منتهي','ended')}</small>`:''}`).join('<br>')}${W.length>3?`<br><small class="mut">+${W.length-3}</small>`:''}</td><td>${x.last?esc(dateText(x.last)):''}</td><td class="num">${x.B.map(([n,c,l])=>`<span class="${n>0?'pos':'neg'}">${esc(m(Math.abs(n),c))}</span> <small class="mut">${n>0?T('إلي عنده','owes me'):T('إله عندي','I owe')}${l?' · '+l:''}</small>`).join('<br>')}</td><td class="np ptl"><button class="btn sm" data-act="openRep" data-v="full:${esc(x.p.id)}">📋 ${T('كشفه','Report')}</button></td></tr>`}).join('')}</tbody></table></div>`:`<p class="none">${T('ما في حدا بهالفلتر.','Nobody matches.')}</p>`}
+export function parties(){const A=partyRows(),R=A.filter(okT),B={},TT=Object.keys(TP).filter(k=>k===Q.t||A.some(x=>tpOf(x.p)===k));for(const x of R)for(const [n,c] of x.B)if(!Q.g||x.g.has(Q.g)){const k=(n>0?'1':'0')+c;B[k]=(B[k]||0)+Math.abs(n)}
+  return `${noRefBox()}<section class="panel"><div class="stb np"><span class="seg" role="group" aria-label="${T('النوع','Type')}"><button data-act="ptT" data-v="" aria-pressed="${!Q.t}">👥 ${T('أشخاص وجهات','Everyone')} <small>${A.length}</small></button>${TT.map(k=>`<button data-act="ptT" data-v="${k}" aria-pressed="${Q.t===k}">${TP[k][0]} ${esc(T(...TP[k][2]))} <small>${A.filter(x=>tpOf(x.p)===k).length}</small></button>`).join('')}</span><span class="seg" role="group" aria-label="${T('العلاقة','Relation')}">${G().map(([g,i,n])=>`<button data-act="ptG" data-v="${g}" aria-pressed="${Q.g===g}">${i} ${esc(n)} <small>${g?R.filter(x=>x.g.has(g)).length:R.length}</small></button>`).join('')}</span></div>
    ${Object.keys(B).length?`<div class="k kpis">${Object.entries(B).sort((a,b)=>b[0].localeCompare(a[0])).map(([k,n])=>`<div><small>${k[0]==='1'?T('إلي عند الناس','They owe me'):T('للناس عندي','I owe')} ${k.slice(1)}</small><b dir="ltr" class="${k[0]==='1'?'pos':'neg'}">${esc(m(n,k.slice(1)))}</b></div>`).join('')}</div>`:''}
    <div class="ptq np"><input type="search" id="ptq" value="${esc(Q.q)}" placeholder="${T('ابحث باسم أو لقب أو كود أو شقة…','Name, alias, code or unit…')}" aria-label="${T('بحث بالجهات','Search parties')}"><label class="chk"><input type="checkbox" data-change="ptB" ${Q.bal?'checked':''}> ${T('اللي إلهم رصيد بس','With a balance only')}</label></div><div id="ptr">${rowsHtml(R)}</div></section>`}
-actions.ptG=v=>{Q.g=v;data.redraw()};changes.ptB=i=>{Q.bal=i.checked;data.redraw()};
+actions.ptT=v=>{Q.t=v;data.redraw()};actions.ptG=v=>{Q.g=v;data.redraw()};changes.ptB=i=>{Q.bal=i.checked;data.redraw()};
 document.addEventListener('input',e=>{if(e.target.id!=='ptq')return;Q.q=e.target.value;document.getElementById('ptr').innerHTML=rowsHtml(partyRows())});
 /* ---- أسماء بلا مرجع: نص مكتوب بخانة، وجنبها خانة شخص فاضية ---- */
 const SRC=[['remit','toWho','toP',r=>!r.toAcc],['val','owner','own'],['rentp','by','byP'],['acct','name','keep',r=>r.type==='cash'],['gua','title','person']];

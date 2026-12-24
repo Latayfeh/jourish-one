@@ -1,12 +1,12 @@
 /* شجرة العائلة: من جدّ (أو أي شخص) لتحت، مع الأزواج والصور. بتنبني من الأب والأم والزواج */
-import {KINDS} from './kinds.js';
+import {KINDS,isOrg} from './kinds.js';
 import * as data from './data.js';
 import {titleOf} from './fields.js';
 import {t} from './i18n.js';
 import {esc,actions,changes} from './ui.js';
 import {face,deadBox} from './people.js';
 const S={root:localStorage.getItem('j1.troot')||'',me:localStorage.getItem('j1.tme')||'',v:localStorage.getItem('j1.tv')||'all',open:new Set(),q:''};
-const live=()=>data.list('person').filter(r=>!r._del&&!r.org);
+const live=()=>data.list('person').filter(r=>!r._del&&!isOrg(r));
 function index(){const P=live(),K=new Map(),byId=new Map(P.map(p=>[p.id,p]));
   for(const p of P)for(const x of [p.fa,p.mo])if(x&&byId.has(x)){(K.get(x)||K.set(x,[]).get(x)).push(p)}
   const W=new Map();for(const m of data.list('marriage'))if(!m._del&&m.h&&m.w){(W.get(m.h)||W.set(m.h,[]).get(m.h)).push(m.w);(W.get(m.w)||W.set(m.w,[]).get(m.w)).push(m.h)}

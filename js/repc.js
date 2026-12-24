@@ -4,7 +4,7 @@ import {held,heldKind,heldRep} from './seclock.js';
 import {rentsOf} from './trace.js';
 import {tenSecs,tenIds} from './tenant.js';
 import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead} from './reports.js';
-import {KINDS,fieldsOf,today} from './kinds.js';
+import {KINDS,fieldsOf,today,isOrg,tpOf,TP} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText,itemName,item} from './fields.js';
 import {funding} from './funding.js';
@@ -126,7 +126,7 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   lst('dep','📈',T('الودائع','Deposits'),T('المبالغ وتواريخ الانتهاء','Amounts and end dates')),lst('stock','📊',T('الأسهم','Stocks'),T('الكميات والأسعار','Shares and prices')),lst('remit','📨',T('الحوالات','Remittances'),T('لمين ومن وين','To whom and from where')),lst('val','💍',T('المقتنيات','Valuables'),T('الذهب والقطع','Gold and items')),lst('zakat','🌙',T('الزكاة','Zakat'),T('الدفعات حسب الحول','Payments by year')),
   go('ss','🛡️',T('الضمان الاجتماعي','Social security'),T('كشوفه من شاشته','From its own screen'),'#/accounts/ss')]],
  ['👥',T('الأشخاص','People'),[
-  {k:'full',i:'📋',n:T('كشف شخص كامل','Full person report'),d:T('كل شي إله بورقة وحدة','Everything about one person'),o:'pdc',s:()=>fullSecs(R.pid)},
+  {k:'full',i:'📋',n:T('كشف شخص أو جهة كامل','Full statement'),d:T('كل شي إله بورقة وحدة','Everything on one paper'),o:'pdc',s:()=>fullSecs(R.pid)},
   {k:'party',i:'📇',n:T('كشف متعامل','Contact statement'),d:T('شو سلّمته وشو استلمت منه','Given and received'),o:'pdc'},
   {k:'people',i:'⚖️',n:T('مين إله ومين عليه','Who owes whom'),d:T('أرصدة كل الناس','Balances with everyone')},
   {k:'ppl',i:'👪',n:T('دليل الأشخاص','People directory'),d:T('حسب الصفة مع التلفون','By role with phones')},
@@ -183,12 +183,12 @@ function busy(x){if(x.k==='ten')return tenIds();if(x.ttl)return new Set([...conI
   for(const k in KINDS){if(!KINDS[k].sections||['person','marriage','heir','lgcy'].includes(k))continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(f=>f[0]);if(F.length)for(const r of live(k))for(const f of F)if(r[f])S.add(r[f])}
   for(const p of live('person'))if(isDead(p))S.delete(p.id);return S}
 const allChk=n=>`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="all" ${R.all?'checked':''}> 👥 ${T('كل الأشخاص مع المتوفين','Everyone, including the deceased')}${n?` (${n})`:''}</label>`;
-function pGroups(x){const B=R.all?null:busy(x),O=fieldsOf('person').roles.o,U=new Set(),P=live('person').filter(p=>p.id===R.pid||!p._arc&&(!B||B.has(p.id))).sort(byT('person')),out=[];for(const [k,n] of O){const L=P.filter(p=>!U.has(p.id)&&p.roles?.includes(k));L.forEach(p=>U.add(p.id));if(L.length)out.push([pick(n),L])}const r=P.filter(p=>!U.has(p.id));if(r.length)out.push([T('بدون صفة','No role'),r]);
+function pGroups(x){const B=R.all?null:busy(x),O=fieldsOf('person').roles.o,U=new Set(),P=live('person').filter(p=>p.id===R.pid||!p._arc&&(!B||B.has(p.id))).sort(byT('person')),out=[];for(const [k,n] of O){const L=P.filter(p=>!U.has(p.id)&&!isOrg(p)&&p.roles?.includes(k));L.forEach(p=>U.add(p.id));if(L.length)out.push([pick(n),L])}const r=P.filter(p=>!U.has(p.id)&&!isOrg(p));if(r.length)out.push([T('بدون صفة','No role'),r]);for(const k of ['org','svc','am']){const L=P.filter(p=>tpOf(p)===k);if(L.length)out.push([TP[k][0]+' '+T(...TP[k][2]),L])}
   return out.map(([g,L])=>`<optgroup label="${esc(g)} (${L.length})">${L.map(p=>opt(p.id,titleOf('person',p),p.id===R.pid)).join('')}</optgroup>`).join('')}
 function opts(x,ctl,cols,S,grps){
   const o=x.o||'',q=curQ(),coins=[...new Set([...live('tx').map(t=>t.amount?.c),...live('acct').map(a=>a.coin)])].filter(Boolean).sort(),fv=favs().some(f=>same(f,state())),H=new Set(HIDE[R.k]||[]),chk=(k,l,on)=>`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="${k}" ${on?'checked':''}> ${l}</label>`,hid=(v,l)=>`<label class="chk"><input type="checkbox" data-change="rcHide" value="${esc(v)}" ${H.has(v)?'':'checked'}> ${l}</label>`;
   const yrs=[...new Set([...live('tx').map(t=>t.date?.slice(0,4)),R.yr])].filter(Boolean).sort().reverse(),D=(k,l,v)=>`<label class="fld"><span>${l}</span><input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${v?esc(dateText(v)):''}" data-change="${k}"></label>`;
-  return `<div class="rpbar">${o.includes('a')?sel(T('الحساب','Account'),'rpAcct',opt('','—')+live('acct').filter(a=>!a._arc||a.id===R.acct).sort(byT('acct')).map(a=>opt(a.id,an(a.id)+' · '+(a.coin||''),a.id===R.acct)).join('')):''}${o.includes('p')?sel(T('الشخص','Person'),'rpPid',opt('','—')+pGroups(x)):''}${o.includes('p')||x.k==='ppl'||x.kind==='person'?allChk(live('person').filter(p=>!p._arc).length):''}
+  return `<div class="rpbar">${o.includes('a')?sel(T('الحساب','Account'),'rpAcct',opt('','—')+live('acct').filter(a=>!a._arc||a.id===R.acct).sort(byT('acct')).map(a=>opt(a.id,an(a.id)+' · '+(a.coin||''),a.id===R.acct)).join('')):''}${o.includes('p')?sel(T('الشخص أو الجهة','Person or organisation'),'rpPid',opt('','—')+pGroups(x)):''}${o.includes('p')||x.k==='ppl'||x.kind==='person'?allChk(live('person').filter(p=>!p._arc).length):''}
    ${o.includes('s')?sel(T('المعلم أو المورّد','Contractor or supplier'),'rbSup',opt('',T('الكل','All'))+buildPeople().map(p=>opt(p.id,titleOf('person',p),p.id===R.sup)).join(''))+sel(T('المرحلة','Stage'),'rbStg',opt('',T('كل المراحل','All stages'))+live('stage').map(s=>opt(s.id,s.name||'?',s.id===R.stg)).join(''))+(R.sup&&live('mat').some(r=>r.who===R.sup&&r.items)?`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="det" ${R.det?'checked':''}> 🧾 ${T('تفصيلي: أصناف كل فاتورة','Detailed: items of every invoice')}</label>`:'')+(R.sup&&live('mat').some(r=>r.who===R.sup)&&live('cost').some(r=>r.who===R.sup)?`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="bk" ${R.bk?'checked':''}> 💵 ${T('قارن مع مصاريفي (للمراجعة)','Compare with my costs (for checking)')}</label>`:''):''}
    ${o.includes('c')&&coins.length>1?sel(T('العملة','Currency'),'rcCur',opt('',T('كل العملات','All'))+coins.map(c=>opt(c,c,c===R.cur)).join('')):''}${o.includes('v')?sel(T('قارنها مع','Compare with'),'rcVs',opt('prev',T('الفترة اللي قبلها','Previous period'),R.vs==='prev')+opt('ly',T('نفس الفترة السنة الماضية','Same period last year'),R.vs==='ly')):''}
    ${grps.length?sel(T('تجميع حسب','Group by'),'rcGrp',opt('',T('بدون','None'))+grps.map(([v,l])=>opt(v,l,v===R.grp)).join('')):''}

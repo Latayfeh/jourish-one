@@ -1,7 +1,7 @@
 /* توقّع الكتابة: أي خانة نص بشاشات الإدخال بتعرض تحتها اللي انكتب فيها قبل (الأكثر استعمالاً أول).
    الجنسية إلها قائمة جاهزة (opts:'nat') وبتنفتح أول ما تكبس عليها، واللي مش بالقائمة بينكتب عادي.
    ما بتقترح الأرقام الطويلة (هويات، حسابات)، ولا الأسماء اللي ما لازم تتكرر. */
-import {fieldsOf} from './kinds.js';
+import {fieldsOf,isOrg,tpOf,TP} from './kinds.js';
 import * as data from './data.js';
 import {titleOf} from './fields.js';
 import {prefs} from './prefs.js';
@@ -14,7 +14,7 @@ const live=k=>data.list(k).filter(r=>!r._del);
 export function past(key){const M=new Map();for(const x of POOL.find(p=>p.includes(key))||[key]){const [k,f]=x.split('.');for(const r of live(k)){const v=String(r[f]||'').trim();if(!v||v.length>60||/\n/.test(v)||(v.match(/\d/g)||[]).length>4)continue;const n=norm(v),o=M.get(n)||M.set(n,{v,n:0}).get(n);o.n++}}
   return [...M.values()].sort((a,b)=>b.n-a.n)}
 function source(i){
-  const s=i.dataset.sug;if(s==='people'||s==='fam')return {all:live('person').filter(p=>!p._arc&&!p.org||s==='people'&&!p._arc).filter(p=>s==='people'||(p.roles||[]).includes('fam')).map(p=>({v:titleOf('person',p),s:[p.nick,p.en].join(' ')})).sort((a,b)=>a.v.localeCompare(b.v)),open:true};
+  const s=i.dataset.sug;if(s==='people'||s==='fam')return {all:live('person').filter(p=>!p._arc&&(s==='people'||!isOrg(p))).filter(p=>s==='people'||(p.roles||[]).includes('fam')).map(p=>({v:titleOf('person',p),s:[p.nick,p.en].join(' '),ic:isOrg(p)?TP[tpOf(p)][0]:'',o:isOrg(p)?1:0})).sort((a,b)=>a.o-b.o||a.v.localeCompare(b.v)),open:true};
   if(s)return {all:past(s)};
   const box=i.closest('#rec [data-f]');if(!box||!i.matches('input:not([type]),textarea')||i.matches('[role=combobox],[data-ft]'))return null;
   const m=/^#\/([a-z]+\/[a-z]+)/.exec(location.hash),k=m&&kindOf(m[1]);if(!k)return null;const f=box.dataset.f,x=fieldsOf(k)[f];if(!x||!['text','long'].includes(x.t)||x.dup)return null;

@@ -81,7 +81,7 @@ export function columns(k,R){
     if(!['money','date'].includes(F[K.title]?.t))txt(pick(K.one),r=>titleOf(k,r),{w:1,b:1});
     if(k==='acct'){const B=balances();for(const f of ['country','bank','type'])txt(pick(F[f].n),sh(f));mon(T('الرصيد','Balance'),r=>r.coin?{n:B.get(r.id)||0,c:r.coin}:null)}
     else{
-      if(K.num&&F.nn&&R.some(K.num.v))txt(K.num.l(),K.num.v,{b:1});const skip=new Set([K.title,K.dates,'nn',...(K.num&&F.nn?['tx']:[])]),L=[...(K.cols||[]),...Object.keys(F)].filter((f,i,A)=>F[f]&&A.indexOf(f)===i&&!skip.has(f));
+      if(K.num&&F.nn&&R.some(K.num.v))txt(K.num.l(),K.num.v,{b:1});const skip=new Set([k==='person'?'tp':'',K.title,K.dates,'nn',...(K.num&&F.nn?['tx']:[])]),L=[...(K.cols||[]),...Object.keys(F)].filter((f,i,A)=>F[f]&&A.indexOf(f)===i&&!skip.has(f));
       for(const f of L){const x=F[f],l=pick(x.n).replace(/\s*\(.*\)$/,'');if(['files','time'].includes(x.t)||f==='json'||f==='at')continue;
         if(x.t==='money')mon(l,r=>r[f]?.c&&(!x.when||x.when(r))?r[f]:null,{no:NOSUM.test(f)});else txt(l,sh(f),{f,w:x.t==='long',last:x.t==='long',n:['int','number'].includes(x.t)})}
       if(K.badge&&!['doc','car','trip','note'].includes(k))txt(T('الخلاصة','Summary'),r=>K.badge(r),{n:1});

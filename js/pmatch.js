@@ -1,7 +1,7 @@
 /* مطابقة الأفراد مع القديم: بيانات القديم محفوظة جوّا الموقع من آخر استيراد، فبنقارن كل شخص وبنعبّي الناقص بلا ملف جديد وبلا مسح.
    نفس منطق الاستيراد (plan.js): الفاضي بس بيتعبّى، واللي مكتوب هون ما بيتغيّر إلا بزر «خذ القديم» */
 import * as data from './data.js';
-import {KINDS,fieldsOf} from './kinds.js';
+import {KINDS,fieldsOf,isOrg} from './kinds.js';
 import {titleOf,showField} from './fields.js';
 import {plan} from './plan.js';
 import {oldRows,oldPics} from './oldsite.js';
@@ -39,7 +39,7 @@ export function matchBody(){
   if(!lgHas('people')&&!lgHas('tree')&&!lgHas('reg'))return `<section class="panel empty"><h2>${T('بيانات القديم لسا ما انجابت','Old data is not here yet')}</h2><p>${T('صدّر ملف j1x من الموقع القديم واستورده، وارجع لهون.','Import the old .j1x file first.')}</p><a class="btn p" href="#/settings/import">⬇️ ${T('الاستيراد','Import')}</a></section>`;
   const {p,L,M,noPic,byO}=run();NM=new Map(L.filter(o=>o.to).map(o=>[o.to,o.title]));const N=L.filter(o=>o.st==='new'),U=L.filter(o=>o.st==='upd'&&gap(o).length),IG=L.filter(o=>o.ok?.[per(o)]),A=L.filter(o=>o.st==='ask'),X=L.filter(o=>o.st==='bad'&&!IG.includes(o)),SK=L.filter(o=>o.st==='skip'&&!IG.includes(o)),D=L.filter(o=>diff(o).length),MN=M.filter(o=>o.st==='new'||o.st==='upd'),okN=L.filter(o=>o.ex&&!gap(o).length).length;
   const miss=(LS.atts||[]).filter(a=>['people','tree','reg','mort'].includes(a.t)&&a.path&&!LS.lgf?.[a.path]).length;
-  const noG=data.list('person').filter(r=>!r._arc&&!r.g&&!r.org).length,n=N.length+U.length+noPic.length+MN.length;
+  const noG=data.list('person').filter(r=>!r._arc&&!r.g&&!isOrg(r)).length,n=N.length+U.length+noPic.length+MN.length;
   const k=(i,l,v,c='')=>`<div><small>${i} ${l}</small><b class="${c}">${v}</b></div>`;
   return `<div class="k kpis">${k('📚',T('بالقديم','In old'),L.length-SK.length-IG.length)}${k('✅',T('كاملين هون','Complete here'),okN)}${k('➕',T('مش موجودين هون','Missing here'),N.length,N.length?'late':'')}${k('✏️',T('ناقصهم تفاصيل','Missing details'),U.length,U.length?'late':'')}${k('📷',T('ناقصهم صورة','Missing photo'),noPic.length,noPic.length?'late':'')}</div>
   <section class="panel"><div class="row start"><button class="btn p" data-act="pmAll" ${n&&!busy?'':'disabled'}>📥 ${busy?T('لحظة…','Working…'):n?T('جيب كل الناقص من القديم','Bring everything missing'):T('ما في ناقص ✓','Nothing missing ✓')}</button><a class="btn" href="#/settings/clean">🧹 ${T('تنظيف البيانات','Clean up')}${noG?` (${noG} ${T('بلا جنس','no gender')})`:''}</a></div><p class="mut">${T('بيعبّي الفاضي وبيضيف اللي مش موجود. ما بيمسح حدا، وما بيغيّر شي كتبته هون.','Only fills blanks and adds missing people. Nothing is deleted or overwritten.')}</p>${miss?`<p class="late">📎 ${T(`في ${miss} ملف ووثيقة للأفراد لسا ما انجابوا. صدّر ملف المرفقات j1a من القديم واستورده.`,`${miss} attached files are not here yet. Import the .j1a file.`)}</p>`:''}</section>

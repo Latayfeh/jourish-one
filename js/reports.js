@@ -1,6 +1,6 @@
 /* مركز التقارير بتصميم الموقع القديم: بطاقات التقارير، ولكل تقرير ورقة (راس غامق، مربعات أرقام، جداول، توقيع اختياري) بتنطبع لحالها */
 import {printPaper} from './repwin.js';
-import {KINDS} from './kinds.js';
+import {KINDS,isOrg,TP,tpOf} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
 import {t} from './i18n.js';
@@ -44,16 +44,16 @@ function banks(){
   return totals().map(x=>`<h2>${esc(ccName(x.cc))} · ${esc(m(x.n,x.cur))}${x.miss?' *':''}</h2>`+tbl([t('rpBank'),t('rpAcctN'),t('rpCoin'),t('rpBal')],x.L.flatMap(b=>b.A.map(({a,b:n},i)=>`<tr><td>${i?'':`<b>${esc(b.bank)}</b>`}</td><td>${esc(KINDS.acct.name(a))}</td><td>${esc(a.coin||'')}</td><td class="n ${n<0?'neg':''}">${esc(m(n,a.coin))}</td></tr>`).concat(b.A.length>1?[`<tr><td></td><td colspan="2"><i>${t('rpTot')} ${esc(b.bank)}</i></td><td class="n"><b>${esc((b.trust?'(':'')+m(b.n,x.cur)+(b.trust?')':''))}</b></td></tr>`]:[])),`<tr><td colspan="3">${t('rpTot')} ${esc(ccName(x.cc))}</td><td class="n">${esc(m(x.n,x.cur))}</td></tr>`)).join('')||`<p>${t('rpNone')}</p>`;
 }
 function people(){
-  const sv=SAVING.ids(),rows=live('person').filter(p=>!sv.has(p.id)).map(p=>({p,b:netBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))),T={};
+  const sv=SAVING.ids(),rows=live('person').filter(p=>!sv.has(p.id)).map(p=>({p,b:netBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))).sort((a,b)=>isOrg(a.p)-isOrg(b.p)),T={};
   for(const {b} of rows)for(const [c,n] of b){const y=T[c]||(T[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
-  return K(Object.entries(T).flatMap(([c,y])=>[[t('rpOwesMe')+' · '+c,m(y.me,c),'pos'],[t('rpIOwe')+' · '+c,m(y.them,c),'neg']]))+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],rows.map(({p,b})=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`));
+  return K(Object.entries(T).flatMap(([c,y])=>[[t('rpOwesMe')+' · '+c,m(y.me,c),'pos'],[t('rpIOwe')+' · '+c,m(y.them,c),'neg']]))+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],rows.map(({p,b})=>`<tr><td>${isOrg(p)?TP[tpOf(p)][0]+' ':''}${esc(titleOf('person',p))}</td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`));
 }
 export const isDead=p=>!!(p.dod||p.roles?.includes('dead'));
 const ROLES=()=>KINDS.person.sections.flatMap(s=>Object.entries(s.f)).find(([k])=>k==='roles')[1].o;
 function ppl(){
-  const P=live('person').filter(p=>!p._arc&&(R.all||!isDead(p))),O=ROLES(),G=[...O.map(([k,n])=>[k,n[document.documentElement.lang==='en'?1:0]]),['',t('rpNoRole')]];
-  return K([[t('rpPplN'),String(P.length)],...O.map(([k,n])=>[n[document.documentElement.lang==='en'?1:0],String(P.filter(p=>p.roles?.includes(k)).length)]).filter(x=>x[1]!=='0').slice(0,5)])+
-   G.map(([k,n])=>{const L=P.filter(p=>k?p.roles?.includes(k):!p.roles?.length).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)));return L.length?`<h2>${esc(n)} (${L.length})</h2>`+tbl([t('rpPerson'),t('rpTel'),t('rpCty'),t('rpBal')],L.map(p=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n">${esc(p.tel||'')}</td><td>${esc(p.cty||'')}</td><td class="n">${netBal(p.id).map(([c,n])=>esc(m(n,c))).join('<br>')}</td></tr>`)):''}).join('');
+  const AA=live('person').filter(p=>!p._arc&&(R.all||!isDead(p))),P=AA.filter(p=>!isOrg(p)),OG=AA.filter(isOrg),O=ROLES(),G=[...O.map(([k,n])=>[k,n[document.documentElement.lang==='en'?1:0]]),['',t('rpNoRole')]];
+  return K([[t('rpPplN'),String(P.length)],...(OG.length?[[t('rpOrgs'),String(OG.length)]]:[]),...O.map(([k,n])=>[n[document.documentElement.lang==='en'?1:0],String(P.filter(p=>p.roles?.includes(k)).length)]).filter(x=>x[1]!=='0').slice(0,5)])+
+   [...G,['~',t('rpOrgs')]].map(([k,n])=>{const L=(k==='~'?OG:P.filter(p=>k?p.roles?.includes(k):!p.roles?.length)).sort((a,b)=>titleOf('person',a).localeCompare(titleOf('person',b)));return L.length?`<h2>${esc(n)} (${L.length})</h2>`+tbl([t('rpPerson'),t('rpTel'),t('rpCty'),t('rpBal')],L.map(p=>`<tr><td>${esc(titleOf('person',p))}</td><td class="n">${esc(p.tel||'')}</td><td>${esc(p.cty||'')}</td><td class="n">${netBal(p.id).map(([c,n])=>esc(m(n,c))).join('<br>')}</td></tr>`)):''}).join('');
 }
 function party(){
   const p=data.get('person',R.pid);

@@ -12,6 +12,11 @@ export const SEEDS=[
    g = مجموعة التشفير. الحقل: t نوعه · n اسمه · req إجباري · def قيمة البداية · when متى بيظهر · list قائمته · dup نبّه إذا مكرر · ar بيتحوّل لعربي إذا الكيبورد غلط */
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export {today};
+/* نوع السجل: شخص، جهة، خدمة، أمانة. نفس السجل بكل الموقع، والنوع بيحدد وين بيطلع. org علامة قديمة لـ«مش شخص» */
+export const tpOf=r=>!r?'p':(r.roles||[]).includes('am')?'am':r.tp||(r.org?'org':'p');
+export const isOrg=r=>tpOf(r)!=='p';
+const isP=v=>!isOrg(v);
+export const TP={p:['👤',['شخص','Person'],['الأشخاص','People']],org:['🏢',['جهة','Organisation'],['الجهات','Organisations']],svc:['🧾',['خدمة أو اشتراك','Service'],['الخدمات والاشتراكات','Services']],am:['🔐',['أمانة','Trust'],['الأمانات','Trusts']]};
 const SHC={out:{buy:['مشتريات (مزادات وسوق محلي)','Purchases (auctions & local)'],bfee:['مصاريف المشتريات (نقل وعمولات)','Purchase costs (transport, fees)'],fix:['تصليح وصيانة سيارات','Vehicle repairs'],cexp:['مصاريف الحاويات (تخليص وتنزيل)','Container costs'],sell:['مصاريف بيع وتسويق','Selling & marketing'],sal:['رواتب','Salaries'],staff:['إقامات وتأشيرات وتذاكر','Residency, visas & tickets'],rent:['إيجار المحل','Shop rent'],rtax:['ضريبة عقد الإيجار (البلدية)','Rent contract tax'],lic:['رسوم ترخيص ومعاملات حكومية','Licenses & government fees'],agent:['وكيل خدمات','Service agent'],util:['كهرباء وماء','Electricity & water'],tel:['اتصالات وإنترنت','Telecom & internet'],shop:['صيانة المحل','Shop maintenance'],equip:['عدة وتجهيزات','Tools & fit-out'],mach:['سيارة المحل والآليات','Shop vehicle & machinery'],bank:['رسوم بنك','Bank charges'],gen:['مصاريف عامة ونثرية','General & misc'],dep:['تأمينات مستردة (مش مصروف)','Refundable deposits (asset)'],jrep:['سداد لشريك / مبالغ مارّة','Partner repayment / pass-through'],wo:['شطب عهد وديون (خسارة)','Write-offs (loss)']},
   in:{local:['مبيعات محلية','Local sales'],cars:['بيع سيارات','Car sales'],svc:['صيانة','Service'],cont:['مبيعات حاويات','Container sales'],liq:['تصفية البضاعة','Stock liquidation'],rent:['إيجار من المستأجرين','Rent from tenants'],licin:['رسوم ترخيص من المستأجر','License fees from tenant'],other:['إيرادات أخرى','Other income'],ret:['مردودات (بالسالب)','Returns (negative)']}};
 const HXO=[['ok',['✅ على حاله','✅ As is']],['sold',['⛔ مباعة','⛔ Sold']],['bought',['🛒 انشرت من قبل','🛒 Bought earlier']],['swap',['🔄 تبديل مع','🔄 Swapped']],['ceded',['🤝 تنازل لـ','🤝 Ceded to']],['mort',['🔒 مرهونة','🔒 Mortgaged']],['use',['🌱 انتفاع','🌱 Usufruct']],['waqf',['🕌 صدقة جارية','🕌 Endowment']]];
@@ -32,28 +37,30 @@ export const KINDS={
       repeat:{t:'select',n:['التكرار','Repeat'],when:v=>v.remind,o:[['',['مرة وحدة','Once']],['d',['كل يوم','Daily']],['w',['كل أسبوع','Weekly']],['m',['كل شهر','Monthly']]]},
       done:{t:'yes',n:['تم','Done'],when:v=>v.remind}}},
     {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
-  person:{g:'main',home:'#/people/all',icon:'👤',one:['شخص','Person'],title:'name',titleEn:'en',sort:'name',asc:1,filter:'roles',find:['name','nick','aka','en','phone'],sections:[
+  person:{g:'main',home:'#/people/all',icon:'👤',one:['شخص','Person'],title:'name',titleEn:'en',sort:'name',asc:1,filter:'roles',find:['name','nick','aka','en','phone','subno'],sections:[
     {icon:'👤',n:['الأساسيات','Basics'],f:{
+      tp:{t:'select',wide:1,n:['شخص ولا جهة؟','Person or organisation?'],def:()=>'p',from:r=>{const x=tpOf(r);return x==='am'?'org':x},when:v=>!v.roles?.includes('am'),o:['p','org','svc'].map(k=>[k,TP[k][1].map(n=>TP[k][0]+' '+n)])},
       name:{t:'text',n:['الاسم الكامل','Full name'],req:1,ar:1,dup:1},
       nick:{t:'text',n:['الاسم الشائع أو الكنية','Known as'],ar:1},
       aka:{t:'text',n:['معروف كمان بـ','Also known as'],h:['أي لقب ثاني بينكتب فيه. أكثر من واحد: بينهم فاصلة','Other names used for them, separated by commas'],ar:1},
       en:{t:'text',n:['الاسم بالإنجليزي','Name in English'],en:1},
-      g:{t:'select',n:['الجنس','Gender'],req:1,o:[['m',['ذكر','Male']],['f',['أنثى','Female']]]},
-      roles:{t:'flags',n:['شو هالشخص؟','Who is this?'],wide:1,o:[['fam',['👪 عائلة','👪 Family']],['friend',['🙂 صديق','🙂 Friend']],['party',['📇 جهة تعامل','📇 Contact']],['worker',['👷 معلم','👷 Contractor']],['sup',['📦 مورّد','📦 Supplier']],['ten',['🔑 مستأجر','🔑 Tenant']],['cus',['💼 معه عهدة','💼 Holds custody']],['am',['🔐 أمانة عندي (مش شخص)','🔐 Trust with me (not a person)']],['dead',['🕊 متوفى','🕊 Deceased']]]},
+      g:{t:'select',n:['الجنس','Gender'],req:1,when:isP,o:[['m',['ذكر','Male']],['f',['أنثى','Female']]]},
+      roles:{t:'flags',n:['الصفة','Role'],wide:1,o:[['fam',['👪 عائلة','👪 Family']],['friend',['🙂 صديق','🙂 Friend']],['party',['📇 جهة تعامل','📇 Contact']],['worker',['👷 معلم','👷 Contractor']],['sup',['📦 مورّد','📦 Supplier']],['ten',['🔑 مستأجر','🔑 Tenant']],['cus',['💼 معه عهدة','💼 Holds custody']],['am',['🔐 أمانة عندي (مش شخص)','🔐 Trust with me (not a person)']],['dead',['🕊 متوفى','🕊 Deceased']]]},
       rel:{t:'pick',n:['صلة القرابة','Relationship'],list:'rel',when:v=>v.roles?.includes('fam')},
       trade:{t:'pick',n:['الشغل أو المهنة','Trade'],list:'trade',when:v=>v.roles?.some(x=>x==='worker'||x==='sup'||x==='party')},
-      job:{t:'text',n:['المهنة','Occupation'],ar:1,when:v=>!v.trade},
+      job:{t:'text',n:['المهنة','Occupation'],ar:1,when:v=>!v.trade&&isP(v)},
       code:{t:'text',n:['كود المعلم أو المورّد','Contractor code'],h:['رقم قصير بتلاقيه فيه بأي خانة','A short number to find them by'],when:v=>!!v.code||v.roles?.some(x=>x==='worker'||x==='sup')},
-      nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1}}},
+      nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1,when:isP},
+      subno:{t:'text',n:['رقم الاشتراك أو الحساب عندهم','Subscription / customer no.'],when:v=>!isP(v)}}},
     {icon:'👪',n:['العائلة والميلاد','Family & birth'],fold:v=>!v.roles?.includes('fam'),f:{
-      fa:{t:'person',g:'m',n:['الأب','Father']},
-      mo:{t:'person',g:'f',n:['الأم','Mother']},
-      moN:{t:'text',n:['اسم الأم (إذا مش مسجّلة كشخص)','Mother’s name (if not recorded)'],ar:1,when:v=>!v.mo},
-      ord:{t:'int',n:['ترتيبه بين إخوته','Birth order']},
-      dob:{t:'date',n:['تاريخ الميلاد','Date of birth']},
-      doby:{t:'year',n:['سنة الميلاد إذا مش متذكر التاريخ','Birth year, if the date is unknown'],when:v=>!v.dob},
-      pob:{t:'text',n:['مكان الميلاد','Birthplace'],ar:1},
-      mar:{t:'select',n:['الحالة الاجتماعية','Marital status'],wide:1,o:[['',['مش محدد','Not set']],['s',['أعزب/عزباء','Single']],['m',['متزوج/ة','Married']],['d',['مطلق/ة','Divorced']],['w',['أرمل/ة','Widowed']]]}}},
+      fa:{t:'person',g:'m',n:['الأب','Father'],when:isP},
+      mo:{t:'person',g:'f',n:['الأم','Mother'],when:isP},
+      moN:{t:'text',n:['اسم الأم (إذا مش مسجّلة كشخص)','Mother’s name (if not recorded)'],ar:1,when:v=>!v.mo&&isP(v)},
+      ord:{t:'int',n:['ترتيبه بين إخوته','Birth order'],when:isP},
+      dob:{t:'date',n:['تاريخ الميلاد','Date of birth'],when:isP},
+      doby:{t:'year',n:['سنة الميلاد إذا مش متذكر التاريخ','Birth year, if the date is unknown'],when:v=>!v.dob&&isP(v)},
+      pob:{t:'text',n:['مكان الميلاد','Birthplace'],ar:1,when:isP},
+      mar:{t:'select',n:['الحالة الاجتماعية','Marital status'],wide:1,when:isP,o:[['',['مش محدد','Not set']],['s',['أعزب/عزباء','Single']],['m',['متزوج/ة','Married']],['d',['مطلق/ة','Divorced']],['w',['أرمل/ة','Widowed']]]}}},
     {icon:'🕊',n:['الوفاة','Death'],fold:v=>!v.roles?.includes('dead'),f:{
       dod:{t:'date',n:['تاريخ الوفاة','Date of death'],when:v=>v.roles?.includes('dead')},
       dplace:{t:'text',n:['مكان الوفاة','Place of death'],ar:1,when:v=>v.roles?.includes('dead')},
@@ -67,7 +74,7 @@ export const KINDS={
       country:{t:'country',n:['الدولة','Country']},
       addr:{t:'text',n:['العنوان','Address'],ar:1}}},
     {icon:'📷',n:['الصورة والملاحظات','Photo & notes'],f:{
-      photo:{t:'files',one:1,n:['صورته','Photo']},
+      photo:{t:'files',one:1,n:['الصورة أو الشعار','Photo or logo']},
       owner:{t:'person',n:['تابع لـ (حسابه بيطلع بكشفه الشامل)','Belongs to (shows in their full statement)']},
       bio:{t:'long',n:['نبذة للعائلة','Short biography'],ar:1,wide:1,when:v=>v.roles?.includes('fam')},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
@@ -109,7 +116,7 @@ export const KINDS={
   tx:{g:'main',home:'#/daily/moves',icon:'💸',one:['حركة','Transaction'],title:'amount',sort:'date',filter:'type',dates:'date',find:['memo','nn','chq'],sections:[
     {icon:'💸',n:['الحركة','Transaction'],f:{
       nn:{t:'text',quiet:1,n:['رقم القيد','Entry no.']},
-      type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['out',['💸 صرفت','💸 Spent']],['in',['💰 قبضت','💰 Received']],['move',['🔁 حوّلت بين حساباتي','🔁 Moved between my accounts']],['ppl',['🤝 مع شخص','🤝 With a person']]]},
+      type:{t:'select',n:['شو صار؟','What happened?'],def:()=>'out',wide:1,o:[['out',['💸 صرفت','💸 Spent']],['in',['💰 قبضت','💰 Received']],['move',['🔁 حوّلت بين حساباتي','🔁 Moved between my accounts']],['ppl',['🤝 مع شخص أو جهة','🤝 With a person or organisation']]]},
       person:{t:'person',n:['مع مين؟','With whom?'],req:1,when:v=>v.type==='ppl'},
       dir:{t:'select',n:['مين صار إله عند مين؟','Who owes whom?'],def:()=>'give',wide:1,when:v=>v.type==='ppl',o:[['give',['🟢 أنا إلي عنده (أعطيته أو صرفت عنه)','🟢 They owe me (I gave or paid for them)']],['take',['🔴 هو إله عندي (أعطاني أو دفع عني)','🔴 I owe them (they gave or paid for me)']]]},
       via:{t:'person',n:['مين دفعها أو استلمها فعلياً؟ (للعلم، ما بتأثر على رصيده)','Handled on behalf by (for info, no balance effect)'],when:v=>v.type==='ppl'},

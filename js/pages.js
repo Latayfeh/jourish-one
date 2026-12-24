@@ -7,7 +7,7 @@ import {gatePage,securityBody} from './auth.js';
 import {syncBody} from './syncui.js';
 import {isOpen} from './vault.js';
 import * as data from './data.js';
-import {KINDS} from './kinds.js';
+import {KINDS,isOrg} from './kinds.js';
 import './repwin.js';
 import {listPage,viewPage,trashPage,reminders} from './records.js';
 import {formPage} from './form.js';
@@ -37,7 +37,7 @@ import {journalBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,shopReport,shopYr,inheritBody} from './daily.js';
-import {parties} from './trace.js';import './tenant.js';import './shoplink.js';import './chqback.js';import './pics.js';
+import {parties} from './trace.js';import {typesBody} from './ptypes.js';import './tenant.js';import './shoplink.js';import './chqback.js';import './pics.js';
 import {statBody,homeStat,statHome,hasStat} from './stats.js';
 export const view={arrange:false};
 const ready=data.ready;
@@ -74,12 +74,12 @@ const head=(g,title,icon,sub='',solo)=>`<div class="crumb"><a href="#/">${t('hom
 const stabs=(g,h)=>{const L=shownOf(g),id=h.split('/')[2],at=L.find(x=>x.id===id)?.p,a=(u,i,n,on,p)=>`<a href="${u}" class="c-${g.id}${p?' stg':''}"${on?` aria-current="${p?'true':'page'}"`:''}><i aria-hidden="true">${i}</i>${esc(pick(n))}</a>`;
   return `<div class="gtabs sset np" role="navigation" aria-label="${esc(pick(g.name))}">${SETG.map(([p,i,n])=>a('#/'+g.id+'/'+L.find(x=>x.p===p).id,i,n,p===at,1)).join('')}${at?`<b class="gtl" aria-hidden="true"></b>${L.filter(x=>x.p===at).map(x=>a('#/'+g.id+'/'+x.id,x.icon,x.name,x.id===id)).join('')}`:''}</div>`};
 const secN=g=>{const n=shownOf(g).length;return t(n>10?'sectionCountM':'sectionCount',{n})};
-const gtabs=g=>{const h=(location.hash||'').split('/').slice(0,3).join('/');if(g.id==='settings')return stabs(g,h);return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,shownOf(g).filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}${lk(g,it)}</a>`}).join('')).join('')}</div>`};
+const gtabs=g=>{let h=(location.hash||'').split('/').slice(0,3).join('/');if(h==='#/people/types')h='#/people/orgs';if(g.id==='settings')return stabs(g,h);return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,shownOf(g).filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}${lk(g,it)}</a>`}).join('')).join('')}</div>`};
 export function page([gid,sid,extra,act,more]){
   if(!isOpen())return gatePage();
   if(!gid)return home();
   const g=groupOf(gid);
-  {const L=g&&lockGate(gid,g.items.some(x=>x.id===sid)?sid:'');if(L){const S0=sectionOf(gid,sid)||g;return {group:gid,title:pick(S0.name),key:'seclk',html:head(g,pick(S0.name),S0.icon)+L}}}
+  {const L=g&&lockGate(gid,gid==='people'&&/^(orgs|types)$/.test(sid)?'all':g.items.some(x=>x.id===sid)?sid:'');if(L){const S0=sectionOf(gid,sid)||g;return {group:gid,title:pick(S0.name),key:'seclk',html:head(g,pick(S0.name),S0.icon)+L}}}
   if(gid==='settings'&&sid==='privacy'&&!extra){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),key:'privacy',live:true,html:ready()?head(g,pick(S0.name),S0.icon)+privacyBody():`<p class="none">${t('wait')}</p>`}}
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,secN(g))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes'&&sid!=='journal')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
@@ -89,7 +89,7 @@ export function page([gid,sid,extra,act,more]){
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
   {const L=LEG[gid+'/'+sid];if(L?.[5]&&!ready())return {group:gid,title:pick(s0.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(L&&s0&&ready()&&(lgHas(L[1])||L[5])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
-    const old=rev?extra==='old':!extra,lst=rev?!extra||extra==='list':extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
+    const old=rev?extra==='old':!extra,lst=rev?!extra||extra==='list':extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&!(s0.kind==='person'&&isOrg(r))&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
     const tabs=s0.kind&&!ONE.has(gid+'/'+sid)?`<p class="lgsw seg np">${[[rev?base+'/old':base,t('lgScr'),old],[rev?base:base+'/list',t(sid==='will'?'lgEm':'lgLst')+' ('+n+')',lst]].sort((a,b)=>rev?1:0).map(([u,l,on])=>`<a href="${u}" ${on?'aria-current="page"':''}>${l}</a>`).join('')}</p>`:'';
     const an=/^(docs|cars|people|heritage)$/.test(pg)?attNote():'';
     if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+an+lgBody(pg)}}
@@ -123,6 +123,7 @@ export function page([gid,sid,extra,act,more]){
   if(sid==='inherit'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};if(lgHas('her')){lgTab(null);return {group:gid,title,html:head(g,title,s.icon)+addOwn()+lgBody('heritage')}}return {group:gid,title,live:true,html:head(g,title,s.icon)+addOwn()+`<p class="info">${t('lgNeed')}</p>`+inheritBody()}}
   if(gid==='shop'&&sid==='main'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon,'',1)+shopMain(()=>shopReport(shopYr()))}}
   if(gid==='shop'&&sid==='report'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+shopReport(shopYr())}}
+  if(gid==='people'&&(sid==='orgs'||sid==='types')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,key:sid==='orgs'?'list':'types',live:true,html:head(g,title,s.icon)+(sid==='orgs'?listPage('person','o'):typesBody())}}
   if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?attNote()+oldArchive()+archiveBody():parties())}}
   if(sid==='deaths'||sid==='stats'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='deaths'?deathsBody():statBody())}}
   if(sid==='checks'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+dupsBody()+checksBody()}}
