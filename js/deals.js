@@ -1,6 +1,8 @@
 /* المعلمين والاتفاقيات: صف واحد لكل معلم، جدول الاتفاق (أسطر وخصم وصافي)، سحب الدفعات سوا، والكشف الشامل.
    الحساب كله من conOf بـ supbal.js حتى يطلع نفس الرقم بكل شاشة */
-import {KINDS,today} from './kinds.js';
+import {KINDS,today,tpOf} from './kinds.js';
+import {face} from './people.js';
+import {paintThumbs} from './viewer.js';
 import * as data from './data.js';
 import {moneyText,titleOf,dateText,itemName,item,west} from './fields.js';
 import {conOf,dealV,supOf,stNote,noOf} from './supbal.js';
@@ -53,8 +55,23 @@ addEventListener('hashchange',shut);
 actions.dlClose=async()=>{if(W?.k==='sheet'&&dirty()&&!await ask(T('في أسطر ما انحفظت. تسكّر بلا حفظ؟','There are unsaved lines. Close without saving?'),T('سكّر بلا حفظ','Close'),T('كمّل كتابة','Keep editing')))return;shut()};
 /* اختيار المعلم بالاسم أو الكود */
 const found=q=>{const w=norm(west(q||'')),I=conIds();return data.list('person').filter(p=>!p._del&&!p._arc&&(w||isCon(p)||I.has(p.id))&&(!w||p.code===w||norm([titleOf('person',p),p.nick,p.en].join(' ')).includes(w))).sort((a,b)=>(b.code===w)-(a.code===w)||(I.has(b.id)||isCon(b))-(I.has(a.id)||isCon(a))||titleOf('person',a).localeCompare(titleOf('person',b))).slice(0,60)};
-const plist=q=>found(q).map(p=>`<button type="button" class="btn" data-act="dlWho" data-v="${esc(p.id)}">${p.code?`<span class="badge" dir="ltr">${esc(p.code)}</span> `:''}${esc(titleOf('person',p))}</button>`).join('')||`<p class="mut">${T('ما لقيته. ضيفه بالأشخاص أول.','Not found. Add the person first.')} <a href="${KINDS.person.home}/new/roles:worker">＋ ${T('شخص جديد','New person')}</a></p>`;
-function pick(next){W={k:'pick',next};show(next==='sheet'?T('🤝 الاتفاق مع مين؟','🤝 Agreement with whom?'):T('📥 دفعات مين؟','📥 Whose payments?'),`<div class="shb"><div class="f"><label for="dlq">${T('اكتب الاسم أو الكود','Name or code')}</label><input id="dlq" autocomplete="off" dir="auto"></div><div id="dlqr" class="row start">${plist('')}</div></div>`);$('#dlq').focus()}
+/* شاشة الاختيار: إحصائية فوق، وتحتها الأسماء بأقسامها */
+const CATS=[['wrk','👷',['المعلمين','Contractors']],['sup','📦',['الموردين والمواد','Suppliers and materials']],['svc','🧾',['الخدمات والاشتراكات','Services']],['oth','📇',['غيرهم','Others']]];
+const STS=[['',['الكل','All']],['due',['باقي إلهم','Still owed']],['ok',['خالصين','Settled']],['over',['دافعلهم زيادة','Overpaid']],['none',['بلا اتفاق','No agreement']]];
+function card(p){const s=supOf(p.id),X=conOf(p.id),own=s?s.o:X.own,paid=s?s.d:X.paid,bal=own-paid,R=p.roles||[],b=Math.round(bal);
+  return {p,own,paid,bal,st:!own?'none':b>0?'due':b<0?'over':'ok',cat:tpOf(p)==='svc'?'svc':R.includes('sup')||s?'sup':R.includes('worker')||X.deals.length||/معلم/.test(p.name||'')?'wrk':'oth'}}
+const PST={due:()=>T('باقي إله','Owed'),ok:()=>T('خالص','Settled'),over:()=>T('دافعله زيادة','Overpaid'),none:()=>T('بلا اتفاق','No agreement')};
+const pcard=c=>{const n=titleOf('person',c.p),pc=c.own>0?Math.min(100,Math.max(0,Math.round(c.paid/c.own*100))):0;
+  return `<button type="button" class="dlc" data-act="dlWho" data-v="${esc(c.p.id)}"><span class="dlh">${face(c.p)}<b>${esc(n)}</b>${c.p.code?`<span class="badge" dir="ltr">${esc(c.p.code)}</span>`:''}</span>
+   ${c.own||c.paid?`<span class="dln">${c.own?`<span><small>${T('المتفق','Agreed')}</small><bdi>${esc(mm(c.own))}</bdi></span>`:''}<span><small>${T('المدفوع','Paid')}</small><bdi>${esc(mm(c.paid))}</bdi></span>${c.own?`<span class="${c.st}"><small>${PST[c.st]()}</small><bdi>${c.st==='ok'?'✓':esc(mm(Math.abs(c.bal)))}</bdi></span>`:''}</span>${c.own?`<progress max="100" value="${pc}" aria-label="${T(`مدفوع ${pc}%`,`${pc}% paid`)}"></progress>`:''}`:`<small class="mut">${T('ما في اتفاق ولا دفعات لسا','No agreement or payments yet')}</small>`}</button>`};
+const plist=q=>{const A=found(q).map(card);if(!A.length)return `<p class="mut">${T('ما لقيته. ضيفه بالأشخاص أول.','Not found. Add the person first.')} <a href="${KINDS.person.home}/new/roles:worker">＋ ${T('شخص جديد','New person')}</a></p>`;
+  const S=f=>A.reduce((n,c)=>n+f(c),0),due=S(c=>Math.max(0,c.bal)),D=A.filter(c=>c.st==='due').length,st=W?.st||'',B=A.filter(c=>!st||c.st===st);
+  return `<div class="kpis k"><div class="main"><small>🤝 ${T('العدد','Count')}</small><b>${A.length}</b></div><div><small>${T('المتفق','Agreed')}</small><b><bdi>${esc(mm(S(c=>c.own)))}</bdi></b></div><div><small>${T('المدفوع','Paid')}</small><b><bdi>${esc(mm(S(c=>c.paid)))}</bdi></b></div><div><small>${T('الباقي إلهم','Still owed')}${D?` (${D})`:''}</small><b class="${due?'neg':'pos'}"><bdi>${esc(mm(due))}</bdi></b></div></div>
+   <div class="seg" role="group" aria-label="${T('الحالة','Status')}">${STS.map(([k,n])=>[k,n,k?A.filter(c=>c.st===k).length:A.length]).filter(x=>!x[0]||x[2]||x[0]===st).map(([k,n,c])=>`<button type="button" data-act="dlSt" data-v="${k}" aria-pressed="${st===k}">${esc(T(...n))} <small>${c}</small></button>`).join('')}</div>
+   ${CATS.map(([k,i,n])=>{const L=B.filter(c=>c.cat===k);return L.length?`<section class="dls"><h2>${i} ${esc(T(...n))} <span class="badge">${L.length}</span></h2><div class="dlg">${L.map(pcard).join('')}</div></section>`:''}).join('')||`<p class="mut">${T('ما في حدا بهالحالة.','Nobody in this status.')}</p>`}`};
+const plDraw=()=>{$('#dlqr').innerHTML=plist($('#dlq').value);paintThumbs()};
+actions.dlSt=v=>{if(W?.k!=='pick')return;W.st=v;plDraw();document.querySelector(`#shd [data-act=dlSt][data-v="${v}"]`)?.focus()};
+function pick(next){W={k:'pick',next,st:''};show(next==='sheet'?T('🤝 الاتفاق مع مين؟','🤝 Agreement with whom?'):T('📥 دفعات مين؟','📥 Whose payments?'),`<div class="shb dlpk"><div class="f"><label for="dlq">🔍 ${T('اكتب الاسم أو الكود','Name or code')}</label><input id="dlq" autocomplete="off" dir="auto"></div><div id="dlqr">${plist('')}</div></div>`);paintThumbs();$('#dlq').focus()}
 actions.dlWho=id=>W?.next==='pull'?actions.dlPull(id):actions.dlSheet(id);
 
 /* ---- جدول الاتفاق: نفس شكل شاشة المصروف. راس مشترك فوق، وكل شغلة بسطر، والسطر الجديد بيطلع لحاله ---- */
@@ -92,7 +109,7 @@ function sums(){if(W?.k!=='sheet')return;let g=0,d=0;W.R.forEach((r,i)=>{if(r.de
 actions.dlAdd=()=>{W.R.push(blank());drawS(W.R.length-1)};
 actions.dlDel=i=>{const r=W.R[+i];if(r.id)r.del=true;else W.R.splice(+i,1);if(!W.R.some(x=>!x.del))W.R.push(blank());drawS()};
 changes.dlAct=i=>{W.act=i.checked;drawS()};
-document.addEventListener('input',e=>{const x=e.target;if(x.id==='dlq'){$('#dlqr').innerHTML=plist(x.value);return}
+document.addEventListener('input',e=>{const x=e.target;if(x.id==='dlq'){plDraw();return}
   if(x.id==='dlst')return;const k=x.dataset?.sh;if(!k||W?.k!=='sheet')return;const i=k.indexOf(':'),a=k.slice(0,i),f=k.slice(i+1);if(a==='dc')W.dc[f]=x.value;else if(a==='h'){W.h[f]=x.value;for(const b of document.querySelectorAll(`#shd [data-h="${f}"]`))b.value=x.value}else{W.R[+a][f]=x.value;if(x.dataset.h)delete x.dataset.h;if(NUM.includes(f)&&x.value)x.classList.toggle('bad',Number.isNaN(val(x.value)));grow()}sums()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('#shd .shr input')){e.preventDefault();const L=[...document.querySelectorAll('#shd .shr input:not([type=date]),#shd .dct input')];L[L.indexOf(e.target)+1]?.focus()}});
 /* آخر سطر انكتب فيه سعر: بيطلع بعده سطر فاضي بدون ما يضيع مكان الكتابة */

@@ -497,7 +497,7 @@ table.mt{table-layout:fixed;width:100%}table.mt th,table.mt td{text-align:center
 .paper th,.paper td{padding:7px 10px;text-align:right;vertical-align:top;background:#fff;color:#1d1c22;position:static;border-bottom:1px solid #f0ecee}
 .paper th{background:#f7eef0;color:#5b1626;font-weight:600;font-size:11.5px;border-bottom:1px solid #e9d6db}
 .paper tbody tr:nth-child(even) td{background:#fbf9fa}.paper tbody tr:last-child td{border-bottom:0}
-.paper td.n,.paper th.n{text-align:left;direction:ltr;white-space:nowrap}
+.paper td.n,.paper th.n{text-align:right;direction:ltr;white-space:nowrap}
 .paper tr:hover td{background:inherit}.paper tfoot td{font-weight:700;background:#f4eff1;border-top:2px solid #7a1f33;border-bottom:0}
 .paper .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:4px;margin-bottom:14px}
 .paper .k div{border:1px solid #ece6e8;border-radius:12px;padding:10px 12px;background:#fff;position:relative;overflow:hidden}
@@ -1001,3 +1001,14 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .rpbar:has(.fw)>.rpcc{flex:1 1 100%}.rpbar select optgroup{font-weight:700;color:#7a1f33;background:#f4eef0}.rpbar select option{font-weight:400;color:var(--ink);background:var(--card)}:root[data-theme=dark] .rpbar select optgroup{color:#f0c9d2;background:#2b2227}
 .hld{max-width:430px;border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:8px 0 12px;background:var(--field)}.hld p{display:flex;justify-content:space-between;gap:12px;margin:4px 0}.hld .sub{font-size:.9rem;padding-inline-start:22px}.hld .own{border-top:1px solid var(--line);padding-top:6px}.dio{font-weight:600}.dio.pos{color:#1c7c46}.dio.neg{color:#b3261e}:root[data-theme=dark] .dio.pos{color:#7fd6a2}:root[data-theme=dark] .dio.neg{color:#ff9d94}
 .swp.hld{max-width:640px}
+/* اختيار المعلم */
+#shd .dlpk{--pri:#7a1e33}:root[data-theme=dark] #shd .dlpk{--pri:#c0596f}:root[data-theme=dark] #shd .dlpk .kpis .main{--pri:#7a1e33}
+.dlpk .f{margin:0 0 12px}.dlpk .f input{width:100%}.dlpk .seg{margin:4px 0 14px}.dlpk .seg button{min-height:40px;padding:4px 14px}
+.dls{margin:0 0 18px}.dls h2{font-size:1.02rem;margin:0 0 10px;padding-inline-start:10px;border-inline-start:4px solid var(--pri);color:var(--pri)}
+.dlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.dlc{display:flex;flex-direction:column;gap:8px;text-align:start;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;min-width:0}.dlc:is(:hover,:focus-visible){border-color:var(--pri)}
+.dlh{display:flex;align-items:center;gap:10px;min-width:0}.dlh b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.dln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dln small{display:block;color:var(--mut);font-size:.78rem}.dln bdi{font-size:.92rem}.dln .due bdi{color:#b42318}.dln :is(.ok,.over) bdi{color:#1f7a4d}:root[data-theme=dark] .dln .due bdi{color:#ff9b8f}:root[data-theme=dark] .dln :is(.ok,.over) bdi{color:#7fd6a6}
+.dlc progress{width:100%;height:6px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--field)}.dlc progress::-webkit-progress-bar{background:var(--field)}.dlc progress::-webkit-progress-value{background:var(--pri)}.dlc progress::-moz-progress-bar{background:var(--pri)}
+/* الجدول جوّا قسم بياخذ عرض القسم كامل، زي مربعات المجاميع */
+@media screen{.paper>*:not(.hd):not(table) table{width:100%}}
