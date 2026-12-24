@@ -115,10 +115,12 @@ export const stockVal=r=>{const c=stockCoin(r),p=typeof r.price==='object'?(r.pr
 KINDS.stock.badge=r=>+r.shares?moneyText({n:stockVal(r),c:stockCoin(r)})+' '+stockCoin(r):'';
 KINDS.stock.head=()=>{const M=new Map();for(const r of data.list('stock'))if(!r._arc)M.set(stockCoin(r),(M.get(stockCoin(r))||0)+stockVal(r));return M.size?`<section class="panel"><h2>📊 ${t('stkTotal')}: ${[...M].map(([c,n])=>`<span class="num" dir="ltr">${esc(moneyText({n,c})+' '+c)}</span>`).join(' · ')}</h2></section>`:''};
 KINDS.acct.badge=r=>balText(r.id,balances().get(r.id)||0);
-const txList=L=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${r.nn?`<bdi>${esc(r.nn)}</bdi> · `:''}${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
+const dirOf=(r,id)=>{const n=id&&effect(r).filter(e=>e[0]===id).reduce((s,e)=>s+e[1],0);return n?`<span class="dio ${n>0?'pos':'neg'}">${n>0?'↓ '+t('dIn'):'↑ '+t('dOut')}</span> · `:''};
+const txList=(L,id)=>L.length?`<ul class="recs">${L.slice(0,30).map(r=>`<li><a href="${KINDS.tx.home}/${esc(r.id)}"><span class="ic">${NAME[r.type]||'💸'}</span><span class="tx"><b>${esc(titleOf('tx',r))}</b><small>${dirOf(r,id)}${r.nn?`<bdi>${esc(r.nn)}</bdi> · `:''}${esc(dateText(r.date))}${r.memo?' · '+esc(r.memo.slice(0,60)):''}</small></span></a></li>`).join('')}</ul>`:`<p class="none">${t('noTx')}</p>`;
 const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||b._t-a._t;
+export const ACX={part:()=>''};
 KINDS.acct.top=r=>{const n=balances().get(r.id)||0,L=data.list('tx').filter(x=>effect(x).some(e=>e[0]===r.id)).sort(byDate);
-  return `<section class="panel"><h2>💰 ${t('balNow')}: <span class="num ${n<0?'late':''}" dir="ltr">${esc(balText(r.id,n))}</span></h2><div class="row start"><a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('newX',{x:pick(KINDS.tx.one)})}</a></div>${txList(L)}</section>`};
+  return `<section class="panel"><h2>💰 ${t('balNow')}: <span class="num ${n<0?'late':''}" dir="ltr">${esc(balText(r.id,n))}</span></h2>${ACX.part(r)}<div class="row start"><a class="btn p" href="${KINDS.tx.home}/new">＋ ${t('newX',{x:pick(KINDS.tx.one)})}</a></div>${txList(L,r.id)}</section>`};
 KINDS.person.top=r=>{const B=personBal(r.id),L=data.list('tx').filter(x=>x.person===r.id).sort(byDate);if(!L.length)return '';
   return `<section class="panel"><h2>🤝 ${t('pBal')}</h2>${BLD.has(r.id)?`<p class="mut">🧱 ${t('bldTop')}</p>`:B.length?B.map(([c,n])=>`<p><b>${t(n>0?'pOwesMe':'pIOwe')}</b> <span class="num" dir="ltr">${esc(moneyText({n:Math.abs(n),c})+' '+c)}</span></p>`).join(''):`<p class="mut">${t('pEven')}</p>`}${txList(L)}</section>`};
 /* أزرار الدولة والنوع بالمجموع هي نفسها فلتر القائمة تحت (بلا تكرار) */
