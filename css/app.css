@@ -1000,3 +1000,4 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .rpbar .chk input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;flex:none}
 .rpbar:has(.fw)>.rpcc{flex:1 1 100%}.rpbar select optgroup{font-weight:700;color:#7a1f33;background:#f4eef0}.rpbar select option{font-weight:400;color:var(--ink);background:var(--card)}:root[data-theme=dark] .rpbar select optgroup{color:#f0c9d2;background:#2b2227}
 .hld{max-width:430px;border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:8px 0 12px;background:var(--field)}.hld p{display:flex;justify-content:space-between;gap:12px;margin:4px 0}.hld .sub{font-size:.9rem;padding-inline-start:22px}.hld .own{border-top:1px solid var(--line);padding-top:6px}.dio{font-weight:600}.dio.pos{color:#1c7c46}.dio.neg{color:#b3261e}:root[data-theme=dark] .dio.pos{color:#7fd6a2}:root[data-theme=dark] .dio.neg{color:#ff9d94}
+.swp.hld{max-width:640px}

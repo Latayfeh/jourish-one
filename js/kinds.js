@@ -109,6 +109,7 @@ export const KINDS={
       keep:{t:'person',n:['مين ماسك هالصندوق؟ (للتتبع بس)','Who keeps this box? (for tracking only)'],when:v=>v.type==='cash'},
       openD:{t:'date',n:['تاريخ الرصيد الافتتاحي','Opening balance date'],when:v=>v.type==='cash'},
       openAed:{t:'money',n:['كان يساوي بالدرهم','Was worth (AED)'],when:v=>v.type==='cash'},
+      trust:{t:'yes',n:['🔐 حساب مخصص لمصاري الناس (الأمانات)؟','🔐 Only for other people’s money?'],h:['بيقارن لحاله: كم للناس عندك بهالعملة، وكم الموجود بالحساب','Compares what you hold for people in this currency with the balance'],when:v=>(v.type==='bank'||v.type==='cash'||v.type==='wallet')&&!v.owner},
       owner:{t:'person',n:['أمانة لـ (مصاري غيرك عندك: ما بتنحسب بمجموعك، وبتطلع بكشفه الشامل)','Held for (someone else\'s money: not in your totals, shows in their full statement)']},
       sbox:{t:'rec',of:'sbox',n:['كان حساب للمحل','Was the shop account'],when:v=>!!v.sbox},
       code:{t:'text',n:['رقم الحساب بالشجرة (اختياري)','Account code (optional)'],h:['دولة – بنك – نوع وتسلسل. بيتعبّى بكبسة من شاشة الحسابات','Country – bank – type. Filled from the accounts page']},
