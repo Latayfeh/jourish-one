@@ -31,6 +31,7 @@ export const GROUPS=[
   d('sync','☁️','ربط الأجهزة والنسخ الاحتياطية','Sync & backups',1,'data','Dropbox، ونسخة احتياطية على جهازك','Dropbox and backup files'),
   d('import','⬇️','استيراد البيانات','Import data',1,'data','من إكسل أو من المواقع القديمة','From Excel or the old sites'),
   d('trash','🗑','المحذوفات وسجل التعديلات','Trash & change log',1,'data','رجّع اللي انحذف، وشوف شو تعدّل','Restore deleted items, see changes'),
+  d('rewind','🕘','رجوع لوقت معيّن','Go back in time',1,'fix','إذا خربط إشي: رجّع البيانات زي ما كانت بأي ساعة','If something went wrong: restore data as it was at any time'),
   d('clean','🧹','تنظيف البيانات','Data clean-up',1,'fix','دمج الأشخاص والحسابات المكررة','Merge duplicate people and accounts'),
   d('cmp','🔄','مقارنة القديم بالجديد','Compare old & new',1,'fix','شو الفرق بين الشاشات القديمة والقوائم الجديدة','What differs between old screens and new lists'),
   d('fresh','✨','بداية نظيفة','Fresh start',1,'fix','بتفضّي الموقع كله. بس إذا بدك تبلّش من جديد','Empties the whole site. Only to start over'),

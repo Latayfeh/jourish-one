@@ -37,7 +37,7 @@ import {journalBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,shopReport,shopYr,inheritBody} from './daily.js';
-import {parties} from './trace.js';import {typesBody} from './ptypes.js';import './tenant.js';import './shoplink.js';import './chqback.js';import './pics.js';
+import {parties} from './trace.js';import {typesBody} from './ptypes.js';import {rewindBody} from './rewind.js';import './tenant.js';import './shoplink.js';import './chqback.js';import './pics.js';
 import {statBody,homeStat,statHome,hasStat} from './stats.js';
 export const view={arrange:false};
 const ready=data.ready;
@@ -80,6 +80,7 @@ export function page([gid,sid,extra,act,more]){
   if(!gid)return home();
   const g=groupOf(gid);
   {const L=g&&lockGate(gid,gid==='people'&&/^(orgs|types)$/.test(sid)?'all':g.items.some(x=>x.id===sid)?sid:'');if(L){const S0=sectionOf(gid,sid)||g;return {group:gid,title:pick(S0.name),key:'seclk',html:head(g,pick(S0.name),S0.icon)+L}}}
+  if(gid==='settings'&&sid==='rewind'&&!act){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),key:'rewind',live:true,html:ready()?head(g,pick(S0.name),S0.icon)+rewindBody(extra):`<p class="none">${t('wait')}</p>`}}
   if(gid==='settings'&&sid==='privacy'&&!extra){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),key:'privacy',live:true,html:ready()?head(g,pick(S0.name),S0.icon)+privacyBody():`<p class="none">${t('wait')}</p>`}}
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,secN(g))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes'&&sid!=='journal')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
