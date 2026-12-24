@@ -994,3 +994,7 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .dlb{font:inherit;font-size:.78rem;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);padding:2px 8px;cursor:pointer;white-space:nowrap;margin-inline-start:6px}.dlb:hover{border-color:currentColor}
 #rec:has([data-f=tp] :is([data-k=org],[data-k=svc])[aria-pressed=true]) :is([data-flag=fam],[data-flag=friend],[data-flag=dead],[data-flag=am]){display:none}
 .tyl{list-style:none;margin:0;padding:0}.tyl li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.tyl .tyn{display:flex;align-items:center;gap:10px;flex:1 1 220px;min-width:0}.tyl .tyn small{display:block}.tysave{position:sticky;bottom:8px;z-index:2;margin:12px 0 0}
+/* فلتر التقارير: الاسم بياخذ المساحة، والتواريخ على قدّها */
+.rpbar:has(.fw,.fd){display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.rpbar:has(.fw,.fd)>.fld{flex:0 1 190px;min-width:0;margin:0}.rpbar>.fld.fw{flex:1 1 100%}.rpbar>.fld.fd{flex:0 0 138px}.rpbar .fld>select,.rpbar .fld>input{width:100%}.rpbar .fd input{text-align:center;padding-inline:8px}.rpbar:has(.fw,.fd)>.qbtns{flex:1 1 460px}.rpbar:has(.fw)>.chk{flex:1 1 100%;margin:0}
+@media(max-width:700px){.rpbar>.fld.fw{flex:1 1 100%}.rpbar>.fld.fd{flex:1 1 calc(50% - 8px)}}
+.rpbar .chk input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;flex:none}
