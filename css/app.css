@@ -977,3 +977,13 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .sts .stb .seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:6px 8px;line-height:1.25}.sts .stb .seg i{font-style:normal;font-size:1.15em}
 .sts .stf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;border-top:1px solid var(--line);padding-top:12px}.sts .stf .fld{margin:0}.sts .stf :is(select,input[type=date]){width:100%;min-height:44px}.sts .stf .chk{min-height:44px;justify-content:center;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:4px 12px}
 @media(max-width:700px){.sts .stb{padding:10px;gap:10px}.sts .stb .seg{gap:6px}.sts .stb .seg button{flex-direction:column;gap:2px;font-size:.82rem;padding:6px 2px}.sts .stf{grid-template-columns:1fr 1fr}.sts .stf .chk{grid-column:1/-1}}
+
+/* الجداول العريضة (fit.js) */
+.ltab td.lmd{min-width:9.5rem}#main.mwide{max-width:min(1640px,100%)}
+#main .tw.tight :is(th,td){padding-inline:5px}#main .tw.tight th,#main .tw.tight th button{white-space:normal}#main .tw.tight table{font-size:.86rem}
+#main .tw.tight :is(.lmd,.lwho,.acl){min-width:7.5rem}#main .tw.tight .lwd{min-width:10rem}#main .tw.slide::before{content:attr(data-h);position:sticky;inset-inline-start:0;display:block;width:max-content;max-width:100%;padding:6px 10px;font-size:.8rem;color:var(--mut)}
+#main .tw.slide{box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;scrollbar-width:thin}
+.paper>table.stmt{width:calc(100% - 68px)}
+#main input[data-sp]{width:100%;min-width:76px;max-width:120px}
+@media screen and (max-width:700px){.paper>table.stmt{display:block;overflow-x:auto;width:calc(100% - 20px);margin-left:10px;margin-right:10px}}
+.npd{width:min(560px,94vw);text-align:start}.npd h2{margin:0 0 10px;font-size:1.15rem}.npd input{width:100%;min-height:46px;margin-top:6px;border:1px solid var(--mut);border-radius:12px;background:var(--field);color:inherit;font:inherit;padding:4px 14px}.npn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.npg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.npg .btn{justify-content:center;text-align:center;padding:8px 6px}.npg i{font-style:normal}@media(max-width:520px){.npg{grid-template-columns:1fr 1fr}}

@@ -31,6 +31,7 @@ import {closeRep} from './repwin.js';
 import {dress} from './letter.js';
 import './prices.js';
 import './faces.js';
+import './fit.js';
 import './lgsel.js';import './clr.js';import './sugg.js';
 import './cashbox.js';
 import {dressSort} from './sort.js';
