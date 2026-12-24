@@ -34,7 +34,7 @@ function open(kind,id,copy,tok=''){
   const key=kind+'|'+(copy?'new':id||'new')+(tok?'|'+tok:''),way=key+(copy?id:'');if(S?.way===way)return true;
   flush();const rec=id?data.get(kind,id):null,F0=fieldsOf(kind),F=kind==='person'&&rec?.org?{...F0,g:{...F0.g,req:0}}:F0; /* جهة مش شخص: بلا جنس */if(id&&(!rec||rec._del))return false;
   const links=Object.fromEntries(tok.split(',').map(x=>{const i=x.indexOf(':');return [x.slice(0,i),x.slice(i+1)]}).filter(([f,v])=>F[f]?.t==='person'&&data.get('person',v)||F[f]?.t==='select'&&F[f].o?.some(o=>o[0]===v)||F[f]?.t==='rec'&&data.get(F[f].of,v)));
-  S={kind,key,way,F,tok,home:Object.values(links)[0]||'',id:copy?null:id,raw:{},orig:{},base:{},err:{},loose:{},en:{},from:0,enc:data.draftKey(kind)};
+  S={kind,key,way,F,tok,home:Object.entries(links).find(([f])=>F[f].t==='person')?.[1]||'',id:copy?null:id,raw:{},orig:{},base:{},err:{},loose:{},en:{},from:0,enc:data.draftKey(kind)};
   const blank={};
   for(const f in F){
     const T=TYPES[F[f].t],v=rec&&!(copy&&F[f].t==='date')?rec[f]:undefined;
