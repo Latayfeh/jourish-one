@@ -867,7 +867,7 @@ h2.inl{display:inline}
 
 /* إخفاء الأرقام: تغطية المبالغ بدون تغيير النص */
 ::highlight(hid){color:transparent;background-color:color-mix(in srgb,var(--mut) 30%,transparent)}
-body.hid .hx{filter:blur(7px);user-select:none}
+body:is(.hid,.hidp) .hx{filter:blur(7px);user-select:none}
 body.hid input[inputmode=decimal]:not(:focus):not([data-show]):not([data-c]):not([data-ps]):not([type=password]){-webkit-text-security:disc}
 .lk1{font-style:normal;font-size:.8em;margin-inline-start:5px}
 #top .eye[hidden]{display:none}
@@ -1034,3 +1034,5 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 @media(max-width:860px){.txrh{display:none}.txrt{border:0;display:grid;gap:10px}.txrt .txr,.txrt>.txr:last-child{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;padding:10px}.txrn{line-height:1.4;text-align:start;grid-column:1/-1}.txr .c-memo{grid-column:1/-1}.txrc small{display:block;color:var(--mut);font-size:.72rem}.txr .money{grid-template-columns:minmax(0,1fr) 64px}.txr .lb{font-size:.84rem;min-height:24px}.txr-ppl .c-dir{grid-column:1/-1}.txrs.txrg{display:none}}
 .txrg[hidden]{display:none}
 .txr input::placeholder{text-overflow:ellipsis}.txr input{text-overflow:ellipsis}
+/* مبلغ الشخص المخفي وزر العين */
+.pbal.pshut>div:not(.pbtns){display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut)}.pbal .peye{align-self:center;flex:none}

@@ -509,7 +509,7 @@ export const KINDS={
     {icon:'📒',n:['القيد','Entry'],f:{
       dir:{t:'select',n:['شو هو؟','What is it?'],def:()=>'out',wide:1,o:[['out',['🧾 صرفت','🧾 Spent']],['in',['💰 قبضت','💰 Received']],['pay',['💸 دفعت لشخص','💸 Paid a person']],['recv',['📥 استلمت من شخص','📥 Got from a person']],['move',['🔁 حوّلت بين حساباتي','🔁 Moved between accounts']]]},
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
-      who:{t:'person',n:['مع مين؟','With whom?'],when:v=>v.dir==='pay'||v.dir==='recv'},
+      who:{t:'person',n:['مع مين؟','With whom?'],when:v=>v.dir!=='move'},
       acct:{t:'acct',n:['الحساب','Account']},
       to:{t:'acct',n:['لحساب','To account'],when:v=>v.dir==='move'},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},

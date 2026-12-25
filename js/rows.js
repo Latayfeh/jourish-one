@@ -16,15 +16,19 @@ export const cols=S=>COLS[S.raw.type]||COLS.out;
 export const rest=S=>Object.keys(KINDS.tx.sections[0].f).filter(f=>!HEAD.includes(f)&&!cols(S).includes(f));
 const own=S=>Object.keys(S.F).filter(f=>!HEAD.includes(f)),none=v=>v==null||v===''||v===false||Array.isArray(v)&&!v.length||typeof v==='object'&&!Array.isArray(v)&&!v.a;
 const snap=S=>{const r={raw:{},loose:{},bad:S.rows?.[S.at]?.bad};for(const f of own(S)){r.raw[f]=structuredClone(S.raw[f]);if(S.loose[f])r.loose[f]=S.loose[f]}return r};
-export const filled=r=>!!Object.keys(r.loose).length||Object.keys(r.raw).some(f=>!['date','dir','trip','got'].includes(f)&&!none(r.raw[f]));
+/* Z: الخانات اللي بتنفتح معبّاية من الأزرار السريعة (مشروع، سفرة…)، ما بتنحسب كتابة */
+let Z={},need='';
+export const filled=r=>!!Object.keys(r.loose).length||Object.keys(r.raw).some(f=>!['date','dir','trip','got',need].includes(f)&&!none(r.raw[f])&&J(r.raw[f])!==Z[f]);
+/* حفظ الأسطر مسودات: بيعبّيها journal.js */
+export const DRAFT={on:()=>false,save:null,name:()=>T('خليها مسودة','Keep as draft')};
 export function stash(S){S.rows[S.at]=snap(S)}
 export function load(S,i){S.at=i;const r=S.rows[i];for(const f of own(S)){S.raw[f]=structuredClone(r.raw[f]);delete S.loose[f];if(r.loose[f])S.loose[f]=r.loose[f]}S.err={}}
 const blank=S=>{const o={raw:{},loose:{}};for(const f of own(S))o.raw[f]=JSON.parse(S.zero[f]);return o};
 /* zero: الخانات الفاضية زي أول ما تنفتح الشاشة */
-export function start(S,zero,draft){S.multi=true;S.zero={};for(const f of own(S))S.zero[f]=J(zero[f]);S.rows=draft?.rows||[];S.at=0;if(S.rows.length)load(S,Math.min(draft.at||0,S.rows.length-1));else stash(S);pair(S)}
+export function start(S,zero,draft){S.multi=true;S.zero={};for(const f of own(S))S.zero[f]=J(zero[f]);Z=S.zero;need=S.need||'';S.rows=draft?.rows||[];S.at=0;if(S.rows.length)load(S,Math.min(draft.at||0,S.rows.length-1));else stash(S);pair(S)}
 export function reset(S){S.rows=[];S.at=0;S.pa=undefined;stash(S);pair(S)}
 /* سطر جديد: نفس تاريخ وعملة وسفرة اللي قبله، والباقي فاضي */
-export function add(S){stash(S);const p=S.rows.at(-1).raw,r=blank(S);r.raw.date=p.date;r.raw.dir=p.dir;r.raw.amount={a:'',c:p.amount.c};if(S.ccTrip&&p.trip===S.ccTrip)r.raw.trip=p.trip;S.rows.push(r);S.ccAuto=false;load(S,S.rows.length-1)}
+export function add(S){stash(S);const p=S.rows.at(-1).raw,r=blank(S);r.raw.date=p.date;r.raw.dir=p.dir;if(S.need)r.raw[S.need]=p[S.need];r.raw.amount={a:'',c:p.amount.c};if(S.ccTrip&&p.trip===S.ccTrip)r.raw.trip=p.trip;S.rows.push(r);S.ccAuto=false;load(S,S.rows.length-1)}
 export function del(S,i){stash(S);S.rows.splice(i,1);if(!S.rows.length)S.rows.push(blank(S));load(S,Math.max(0,Math.min(i<S.at?S.at-1:S.at,S.rows.length-1)))}
 /* مع شخص: نفس الحساب للي طلع واللي دخل، لأن الاتجاه بيختلف من سطر لسطر */
 export function pair(S){

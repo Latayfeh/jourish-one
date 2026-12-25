@@ -15,6 +15,8 @@ import {listRep} from './repwin.js';
 import {prefs} from './prefs.js';
 import {t} from './i18n.js';
 import {steps,wayOf,moveName,inW,pmSet} from './banks.js';
+import {openQuick} from './form.js';
+import {DRAFT} from './rows.js';
 import {$,esc,norm,toast,ask,actions,changes,forms,chime,viewObj} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,PAGE='#/daily/journal',BUILD='project-build',live=k=>data.list(k).filter(r=>!r._del&&!r._arc),A=id=>id&&data.get('acct',id),acN=id=>A(id)?titleOf('acct',A(id)):'',pN=id=>id&&data.get('person',id)?titleOf('person',data.get('person',id)):'',mt=v=>moneyText(v)+' '+v.c;
 const K=()=>({out:['🧾',T('صرفت','Spent')],in:['💰',T('قبضت','Received')],pay:['💸',T('دفعت لشخص','Paid a person')],recv:['📥',T('استلمت من شخص','Got from a person')],move:['🔁',T('حوّلت بين حساباتي','Moved between accounts')]});
@@ -40,6 +42,7 @@ const fxy=r=>!miss(r)&&(A(r.acct).coin!==r.amount.c||r.dir==='move'&&A(r.to).coi
 const oldItem=r=>{if(r.it||!r.item)return '';const w=norm(r.item),p=w.split(/\s*[>›،,]\s*/).pop();return items('item').find(i=>[i.ar,i.en].some(x=>x&&(norm(x)===w||norm(x)===p)))?.id||''};
 function txOf(r,amt,got){
   const it=r.it||oldItem(r),a=amt||r.amount,memo=[r.item&&!oldItem(r)&&!r.it?r.item:'',r.memo,a.c!==r.amount.c?mt(r.amount):''].filter(Boolean).join(' · '),x={date:r.date,amount:a,...(memo?{memo}:{}),...(r.trip&&r.dir!=='move'?{trip:r.trip}:{}),...(r.project?{project:r.project}:{}),...(r.files?.length?{files:r.files}:{}),...(r.pm?{pm:r.pm}:{}),...(r.pmx?{pmx:r.pmx}:{}),...(r.chq?{chq:r.chq}:{})};
+  if((r.dir==='in'||r.dir==='out')&&r.who)x.who=r.who;
   if(r.dir==='in')return {...x,type:'in',to:r.acct,...(it?{item:it}:{})};
   if(r.dir==='pay')return {...x,type:'ppl',person:r.who,dir:'give',moved:true,from:r.acct};
   if(r.dir==='recv')return {...x,type:'ppl',person:r.who,dir:'take',moved:true,to:r.acct};
@@ -79,12 +82,12 @@ const chip=(a,v,l,on)=>`<button class="jcp" data-act="${a}" data-v="${v}" aria-p
 /* الإدخال السريع: فوق الحركات بنفس الشاشة */
 export function quickBody(){
   const c=cc(),C=countries(),k=K(),df=defOf(c),now=user().jmode==='now';
-  const q=(d,i,n)=>`<button class="jdq" data-act="jdNew" data-v="${d}"><span aria-hidden="true">${i||k[d][0]}</span>${n||k[d][1]}</button>`;
+  const q=(d,i,n)=>`<button class="jdq" data-act="jqGo" data-v="${d}"><span aria-hidden="true">${i||k[d][0]}</span>${n||k[d][1]}</button>`;
   const Q={me:['out','in','pay','recv','move'].map(d=>q(d)).join('')+q('move:me:atm','🏧',T('سحبت كاش','Withdrew cash'))+q('move:me:dep','🏦',T('أودعت بالبنك','Deposited'))+q('move:me:pay','💳',T('سددت بطاقة','Paid a card')),fam:q('out:fam','👨‍👩‍👧',T('مصروف على فرد','Spent on a member'))+q('pay:fam','💸',T('أعطيت فرد','Gave a member')),trip:q('out:trip','✈️',T('مصروف سفرة','Trip expense'))+`<a class="jdq" href="#/daily/trips/new"><span aria-hidden="true">🆕</span>${T('سفرة جديدة','New trip')}</a>`,hb:q('out:hb','🏗',T('مصروف بناء','Building expense'))+q('pay:hb','👷',T('دفعة لمعلم أو مورّد','Paid a contractor'))};
   return `<section class="panel jdhd np"><div class="jcts">${C.length>1?C.map(x=>chip('jcC',x,`${x===c?'✓ ':''}${flag(x)}${esc(cN(x))} <small>${curOf(x)}</small>`,x===c)).join(''):''}<button class="jcp df ${df?'':'need'}" data-act="jdDef">📌 ${T('الافتراضي: ','Default: ')}<b>${df?esc(acN(df)):T('اختار حسابك','choose')}</b></button></div>
    <div class="jdsec s4" role="group">${SEC().map(([s,i,n])=>`<button data-act="jcS" data-v="${s}" aria-pressed="${V.sec===s}"><span aria-hidden="true">${i}</span>${n}</button>`).join('')}</div>
    <div class="jdqs">${Q[V.sec]||Q.me}<button class="jdq ln" data-act="jdLine"><span aria-hidden="true">⚡</span>${T('اكتبها بسطر','One line')}</button></div>
-   <p class="mut jdm">${now?T('اللي بتسجّله من هون بينزل على الحساب فوراً. الناقص بس بيضل مسودة.','Entries go straight to the account; only incomplete ones stay as drafts.'):T('اللي بتسجّله من هون بيضل مسودة لحد ما ترحّله.','Entries stay as drafts until you post them.')} <button class="btn sm" data-act="jdMode">⚙️ ${T('الترحيل: ','Posting: ')}${now?T('فوري','instant'):T('يدوي','manual')}</button></p></section>`}
+   <p class="mut jdm">${now?T('الأزرار بتفتح شاشة الأسطر، والحفظ بينزل على الحساب فوراً.','The buttons open the entry screen; saving posts to the account.'):T('الأزرار بتفتح شاشة الأسطر: «حفظ» بينزل على الحساب، و«خليها مسودة» بتستنى لحد ما ترحّلها.','The buttons open the entry screen: Save posts it, Keep as draft waits.')} <button class="btn sm" data-act="jdMode">⚙️ ${T('الترحيل: ','Posting: ')}${now?T('فوري','instant'):T('يدوي','manual')}</button></p></section>`}
 /* المسودات: بتطلع بس إذا في */
 export function draftsBody(){
   const n=all().filter(r=>!posted(r)).length;if(!n)return '';const L=shown(),R=L.filter(ready).length,S=L.slice(0,V.n);
@@ -149,6 +152,23 @@ actions.jdNew=v=>{if(v==='pay:hb')return actions.conPay('');const [dir,sec,pre='
   const s=sec||'me',keep=F&&F.dir===dir&&F.sec===s&&(F.pre||'')===pre&&F.rows.some(r=>r.a||r.memo);if(!keep){const c=cc(),tr=s==='trip'?(tripAt(today())||live('trip').sort((a,b)=>(b.from||'').localeCompare(a.from||''))[0]):null,ac=tr&&tr.country&&tr.country!==c?defOf(tr.country)||defOf(c):defOf(c);
     F={dir,sec:s,acct:ac||'',to:'',cur:A(ac)?.coin||curOf(c),date:today(),mem:'',trip:tr?.id||'',who:'',rows:[blank()],pre,st:{acct:{},to:{}},cs:{acct:A(ac)?.country||c,to:c}};if(pre)preset(pre,c)}
   draw();if(keep)toast(T('رجّعتلك اللي كنت كاتبه','Your unsaved lines are back'));((!F.who&&$('#jm_who'))||$('#jmf .jma'))?.focus()};
+/* الأزرار السريعة: بيفتحوا شاشة الأسطر معبّاية بالنوع والحساب والقسم */
+actions.jqGo=v=>{if(v==='pay:hb')return actions.conPay('');const [dir,sec='me',pre='']=v.split(':');if(!live('acct').length)return toast(T('ضيف حساب واحد على الأقل أول.','Add an account first.'));
+  const c0=cc(),tr=sec==='trip'?(tripAt(today())||live('trip').sort((a,b)=>(b.from||'').localeCompare(a.from||''))[0]):null,c=tr?.country||c0,o={cc:c,ap:{}},f={type:dir==='pay'||dir==='recv'?'ppl':dir};let a=pre?'':defOf(c)||(tr?defOf(c0):'');
+  if(dir==='pay'||dir==='recv')Object.assign(f,{dir:dir==='pay'?'give':'take',moved:true,from:a,to:a});
+  else if(dir==='in')f.to=a;else if(dir==='out')f.from=a;
+  else if(pre){const [x,y]={atm:['xfer','cash'],dep:['cash','xfer'],pay:['xfer','card']}[pre],L=live('acct').filter(q=>(q.country||'')===c),put=(k,w)=>{const M=L.filter(q=>wayOf(q)===w),d=defOf(c),z=M.some(q=>q.id===d)?d:M.length===1?M[0].id:'';f[k]=z;if(!z)o.ap[k]={cc:c,m:w,b:'',open:true}};put('from',x);put('to',y);a=f.from}
+  else f.from=a;
+  f.amount={a:'',c:A(a)?.coin||curOf(c)};if(tr)f.trip=tr.id;if(sec==='hb')f.project=BUILD;if(sec==='fam'&&dir==='out')o.need='mem';
+  openQuick('q-'+v.replace(/:/g,'-'),f,o)};
+/* من شاشة الأسطر لمسودات. اللي فيها تفاصيل ما بتسعها المسودة بترجع برسالة وما بينحفظ شي */
+DRAFT.on=()=>user().jmode!=='now';
+DRAFT.save=async L=>{const N=[];for(const x of L){
+    if(['prop','car','via','fund','lease','rl','recur'].some(k=>x[k])||x.got?.n)return T('في تفاصيل (عقار أو سيارة أو عقد…) ما بتنحفظ بالمسودة. احفظها حركة عادية.','Some details do not fit a draft. Save it as a normal entry.');
+    if(x.type==='ppl'&&!x.moved)return T('المسودة بس لحركة طلعت من حسابك أو دخلت عليه. هاي احفظها عادي.','Drafts are only for money moving in your accounts.');
+    const dir=x.type==='ppl'?x.dir==='take'?'recv':'pay':x.type,acct=dir==='in'||dir==='recv'?x.to:x.from,who=x.type==='ppl'?x.person:x.who,o={dir,date:x.date,amount:x.amount,acct,who,to:dir==='move'?x.to:'',it:x.item,memo:x.memo,mem:x.mem,trip:x.trip,project:x.project,pm:x.pm,pmx:x.pmx,chq:x.chq,files:x.files?.length?x.files:''};
+    N.push([newId(),Object.fromEntries(Object.entries(o).filter(e=>e[1]))])}
+  await data.saveAll(N.map(([id,o])=>['jd',id,o]));chime(1);toast(T(N.length>1?`✓ انسجلت ${N.length} مسودات`:'✓ انسجلت مسودة',`✓ ${N.length} saved as draft`),{label:t('undo'),fn:async()=>{await data.saveAll(N.map(([id])=>['jd',id,{_del:true}]));data.redraw()}});return ''};
 /* سكّرت بلا حفظ: المرة الجاي بتفتح فاضية، واللي كان مكتوب بيرجع بكبسة */
 $('#dlg').addEventListener('close',()=>{if(!F||$('#dlg').open)return;read();const was=F;F=null;if(was.who||was.rows.some(r=>r.a||r.memo))toast(T('سكّرت بلا ما تسجّل.','Closed without saving.'),{label:T('رجّع اللي كتبته','Bring it back'),fn:()=>{F=was;draw()}})});
 changes.jmHead=i=>{read();if(i.id==='jm_acct'&&A(i.value)&&!F.rows.some(r=>r.a))F.cur=A(i.value).coin;else if(i.id==='jm_acct'&&A(i.value)&&F.cur!==A(i.value).coin)toast(T(`انتبه: عملة الحساب ${A(i.value).coin}`,`Account currency is ${A(i.value).coin}`));draw();$('#'+i.id)?.focus()};

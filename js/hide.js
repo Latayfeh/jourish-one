@@ -12,15 +12,17 @@ export const hidden=()=>B.classList.contains('hid');
 const NUM=/(?<![\d.,/:v])[-−+]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+)(?![\d/:]|[.,]\d|\s?%)|(?<![\d.,/:])[-−+]?\d+(?=\s*(?:AED|JOD|USD|ILS|EUR|SAR|KWD|GBP|₪|\$|€|درهم|دينار|شيكل|شيقل|دولار|ريال))/g;
 export const isNum=s=>(s.match(NUM)||[]);
 const SKIP='[data-nohide],.vchip,#mwc,script,style,textarea,select,.gate,.seclk',HL=!!globalThis.CSS?.highlights&&typeof Highlight==='function';
-function scan(){
+/* تغطية صفحة وحدة (صفحة الشخص) والأرقام بباقي الموقع ظاهرة: بيعبّيها stmt.js */
+export const PART={on:()=>false,show:()=>{}};let was=false;
+export function scan(){const part=!hidden()&&PART.on();was=part;B.classList.toggle('hidp',part);
   for(const e of document.querySelectorAll('.hx'))e.classList.remove('hx');
-  if(!hidden()){if(HL)CSS.highlights.delete('hid');return}
-  const R=[],W=document.createTreeWalker(B,NodeFilter.SHOW_TEXT,n=>/\d/.test(n.data)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP);
+  if(!hidden()&&!part){if(HL)CSS.highlights.delete('hid');return}
+  const R=[],W=document.createTreeWalker(part?$('#main'):B,NodeFilter.SHOW_TEXT,n=>/\d/.test(n.data)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP);
   for(let n;n=W.nextNode();){const M=[...n.data.matchAll(NUM)],p=n.parentElement;if(!M.length||!p||p.closest(SKIP))continue;
     if(!HL||p.closest('svg')){p.classList.add('hx');continue}
     for(const m of M)R.push(new StaticRange({startContainer:n,startOffset:m.index,endContainer:n,endOffset:m.index+m[0].length}))}
   if(HL){const h=new Highlight();for(const r of R)h.add(r);CSS.highlights.set('hid',h)}}
-const MO=new MutationObserver(()=>{if(hidden()){scan();MO.takeRecords()}});MO.observe(B,{childList:true,subtree:true,characterData:true});
+const MO=new MutationObserver(()=>{if(hidden()||was||PART.on()){scan();MO.takeRecords()}});MO.observe(B,{childList:true,subtree:true,characterData:true});
 /* الحالة حسب الإعدادات: مطفي = الأرقام ظاهرة دايماً */
 export function sync(){const on=data.ready()&&!cfg().off&&!shown;if(on!==hidden()){B.classList.toggle('hid',on);ST.shShow=!on&&data.ready();scan();MO.takeRecords()}
   const b=$('#eye');if(b){b.hidden=!data.ready()||!!cfg().off;b.textContent=on?'🙈':'👁️';const l=on?T('أظهر الأرقام','Show numbers'):T('أخفِ الأرقام','Hide numbers');b.title=l;b.setAttribute('aria-label',l);b.setAttribute('aria-pressed',String(on))}}
@@ -45,7 +47,7 @@ actions.hdForgot=()=>{pw=!pw;askPin()};
 actions.eye=()=>hidden()?reveal():hideNow();
 /* الطباعة والتصدير والأرقام مخفية: بيسأل قبل، عشان ما تطلع الورقة مغطّاة */
 const real=window.print.bind(window);
-window.print=()=>{if(!hidden())return real();reveal().then(ok=>ok?setTimeout(()=>real(),60):dispatchEvent(new Event('afterprint')))};
+window.print=()=>{if(!hidden()){if(!PART.on())return real();PART.show();return void setTimeout(()=>real(),120)}reveal().then(ok=>ok?setTimeout(()=>real(),60):dispatchEvent(new Event('afterprint')))};
 document.addEventListener('click',e=>{const b=hidden()&&e.target.closest?.('[data-act=rpCsv],[data-act=rwCsv],[data-act=stCsv],[data-lg-click="34"],[data-lg-click="35"]');if(!b||!e.isTrusted)return;e.preventDefault();e.stopImmediatePropagation();reveal().then(ok=>{if(ok)toast(T('ظهرت الأرقام. اكبس الزر مرة ثانية.','Numbers shown. Press the button again.'))})},true);
 /* ---- الإعدادات ← إخفاء الأرقام والأقفال ---- */
 const put=async o=>{okSet();await saveU({hid:{min:10,...cfg(),...o}});sync();data.redraw()};

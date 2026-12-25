@@ -25,6 +25,9 @@ const from=new Map();
 export const peek=()=>S?.raw||{};
 /* نموذج جديد معبّى مسبقاً، وبعد الحفظ أو الرجوع بيرجع لـ back */
 export function prefill(kind,f,country,back){const tok='n:'+newId();ret.set(tok,{hash:back,key:'',f:''});cc.want(kind,country);pre.set(tok,f);location.hash=KINDS[kind].home+'/new/'+tok}
+/* الأزرار السريعة باليومية: نفس شاشة الأسطر، معبّاية. o.need = خانة لازم تتعبّى، o.ap = خطوة الحساب */
+const quick=new Map();
+export function openQuick(tok,f,o={}){quick.set(tok,{f,o});if(o.cc)cc.want('tx',o.cc);location.hash=KINDS.tx.home+'/new/'+tok}
 /* انتقال لإضافة شخص مش خروج من الشاشة */
 export const hopping=()=>{const h=hop;hop=false;return h};
 const J=JSON.stringify,fid=f=>'f_'+f,go=h=>{location.hash=h};
@@ -42,6 +45,7 @@ function open(kind,id,copy,tok=''){
     blank[f]=T.raw(F[f].def&&!S.id?F[f].def():undefined);S.raw[f]=rec&&F[f].from?F[f].from(rec):v===undefined?structuredClone(blank[f]):T.raw(v);if(links[f])S.raw[f]=links[f];if(tok&&f==='roles'&&kind==='person'&&(links.fa||links.mo))S.raw[f]=['fam'];
     S.orig[f]=J(copy?blank[f]:S.raw[f]);if(S.id)S.base[f]=data.heads(kind,S.id,f);
   }
+  const Q=kind==='tx'&&!id&&quick.get(tok);if(Q){for(const f in Q.f)if(F[f]){S.raw[f]=structuredClone(Q.f[f]);S.orig[f]=J(S.raw[f]);blank[f]=structuredClone(Q.f[f])}S.ap=structuredClone(Q.o.ap||{});S.need=Q.o.need;if(S.need)S.F={...F,[S.need]:{...F[S.need],req:1}}}
   const d=!copy&&data.draft(key);if(d){for(const f in d.raw)if(F[f])S.raw[f]=d.raw[f];Object.assign(S.loose,d.loose);if(d.base)S.base=d.base;S.from=d.t}
   const P=pre.get(tok);if(P&&!d){for(const f in P)if(F[f])S.raw[f]=P[f];later()}
   cc.init(S,d);
@@ -75,8 +79,8 @@ export function formPage(kind,id,copy,tok){
   return {title,form:true,key:'',html:`<div class="fhead"><button class="ib" data-act="fBack" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></button><span class="ic">${K.icon}</span><h1>${esc(title)}</h1><span id="fstate"></span></div>
    ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:from.has(kind+'/'+S.id)?`<p class="info">↩ ${t('backEdit')}</p>`:kind==='marriage'?`${S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<details class="info"><summary>❓ ${t('marHelpT')}</summary><ol>${t('marHelp').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
    ${secs.length>1?`<div class="fsecs" role="group" aria-label="${esc(t('sections'))}">${secs.map((s,i)=>`<button data-act="fSec" data-v="${i}">${s.icon} ${esc(pick(s.n))}<span class="reddot" data-sd="${i}" hidden></span></button>`).join('')}</div>`:''}
-   <form id="rec" novalidate ${S.multi?'class="mr"':''}>${secs.map((s,i)=>`<section class="panel fsec ${s.fold&&s.fold(S.raw)&&!Object.keys(s.f).some(f=>S.F[f].t!=='files'&&(S.loose[f]||S.raw[f]&&typeof S.raw[f]!=='object'))?'fcl':''}" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}${S.multi&&i?'<span data-rn></span>':''}${s.fold?` <button type="button" class="ib" data-act="fFold" data-v="${i}" aria-label="${esc(t('foldT'))} ${esc(pick(s.n))}"><span class="chev" aria-hidden="true"></span></button>`:''}</h2>${i?'':cc.bar(S)}<div class="fgrid">${(S.multi&&!i?rw.HEAD:Object.keys(s.f)).map(f=>one(f)).join('')}</div>${S.multi&&!i?`<div id="txrbox">${rw.html(S,one)}</div>`:''}</section>`).join('')}</form>
-   <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button><button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>${S.home||ret.has(tok)?`<button class="btn" data-act="fBack">${t(ret.has(tok)?'cancel':'laterBtn')}</button>`:''}`}</div>`};
+   <form id="rec" novalidate ${S.multi?'class="mr"':''}>${secs.map((s,i)=>`<section class="panel fsec ${s.fold&&s.fold(S.raw)&&!Object.keys(s.f).some(f=>S.F[f].t!=='files'&&(S.need===f||S.loose[f]||S.raw[f]&&typeof S.raw[f]!=='object'))?'fcl':''}" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}${S.multi&&i?'<span data-rn></span>':''}${s.fold?` <button type="button" class="ib" data-act="fFold" data-v="${i}" aria-label="${esc(t('foldT'))} ${esc(pick(s.n))}"><span class="chev" aria-hidden="true"></span></button>`:''}</h2>${i?'':cc.bar(S)}<div class="fgrid">${(S.multi&&!i?rw.HEAD:Object.keys(s.f)).map(f=>one(f)).join('')}</div>${S.multi&&!i?`<div id="txrbox">${rw.html(S,one)}</div>`:''}</section>`).join('')}</form>
+   <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button>${S.multi&&rw.DRAFT.on()?`<button class="btn" data-act="fDraft">🟡 ${rw.DRAFT.name()}</button>`:''}<button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>${S.home||ret.has(tok)?`<button class="btn" data-act="fBack">${t(ret.has(tok)?'cancel':'laterBtn')}</button>`:''}`}</div>`};
 }
 /* بعد ما تنرسم الشاشة */
 const dress=()=>{show();for(const f in S.F){kbMark(f);if(S.loose[f])looseText(f);if(S.err[f])err(f,S.err[f]);dup(f)}if(S.multi)rw.paint(S,t('save'))};
@@ -142,15 +146,23 @@ async function saveRows(again){
   toast(L.length>1?rw.done(L.length):t('savedX',{x:titleOf('tx',data.get('tx',L[0][1]))}));
   if(again){if(location.hash.startsWith(home+'/new'))data.redraw(true);else go(home+'/new')}else go(s.home?KINDS.person.home+'/'+s.home:L.length>1?home:home+'/'+L[0][1]);
 }
+/* كل الأسطر مسودات باليومية: اللي ناقصه حساب أو شخص عادي، بس المبلغ والتاريخ لازم */
+actions.fDraft=async()=>{
+  if(!S?.multi||S.busy)return;const s=S,at=s.at,L=[];if(s.adding)return toast(t('filesBusy'));rw.stash(s);
+  for(let i=0;i<s.rows.length;i++){if(!rw.filled(s.rows[i]))continue;rw.load(s,i);const v=vet(s,f=>f!=='amount'&&f!=='date');if(v.first){rowsDraw('');for(const f in v.E)err(f,v.E[f]);return stop(v.first)}L.push(v.now)}
+  rw.load(s,at);if(!L.length){rowsDraw('');err('amount',new Bad('required'));return stop('amount')}
+  s.busy=true;try{const no=await rw.DRAFT.save(L);if(no){s.busy=false;return toast(no)}s.done=true;clearTimeout(timer);await queue;await data.putDraft(s.key,null,s.enc)}catch(e){console.error(e);s.busy=false;s.done=false;return toast(t('saveFail'))}
+  if(S===s)S=null;go(KINDS.tx.home);
+};
 function stop(f){const i=$('#'+fid(f));(i.matches('input,textarea,button')?i:$('button',i)).focus({preventScroll:true});i.closest('.fld').scrollIntoView({block:'center'});return toast(t('fixFields'))}
 /* فحص اللي بالشاشة: vals للحفظ، now كل الظاهر، E الأخطاء */
-function vet(s){
+function vet(s,lax){
   const vals={},now={},E={};let first=null;
   for(const f in s.F){
     if(!visible(f))continue;
-    try{if(s.loose[f])throw new Bad(canAdd(s.F[f])?'looseAdd':'loosePick');const v=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);if(s.F[f].req&&isEmpty(v))throw new Bad('required');now[f]=v;if(!isEmpty(v))vals[f]=v}catch(x){if(!(x instanceof Bad))throw x;E[f]=x;first||=f}
+    try{if(s.loose[f])throw new Bad(canAdd(s.F[f])?'looseAdd':'loosePick');const v=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);if(s.F[f].req&&isEmpty(v)&&!lax?.(f))throw new Bad('required');now[f]=v;if(!isEmpty(v))vals[f]=v}catch(x){if(!(x instanceof Bad))throw x;E[f]=x;first||=f}
   }
-  if(!first){const bad={...checkRec(s.kind,now,null),...checkTx(s.kind,now,null)};for(const f in bad){E[f]=new Bad(bad[f]);first||=f}}
+  if(!first&&!lax){const bad={...checkRec(s.kind,now,null),...checkTx(s.kind,now,null)};for(const f in bad){E[f]=new Bad(bad[f]);first||=f}}
   return {vals,now,E,first};
 }
 async function save(again){

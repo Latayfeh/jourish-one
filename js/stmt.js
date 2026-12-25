@@ -7,8 +7,11 @@ import {t} from './i18n.js';
 import {esc,actions,viewObj} from './ui.js';
 import {HOOK} from './people.js';
 import {BLD} from './money.js';
+import {hidden,reveal,PART,scan} from './hide.js';
 const L=k=>data.list(k).filter(r=>!r._del);
-const S={yr:''};
+const S={yr:'',show:''};
+/* مبلغ الشخص مخفي أول ما تفتح صفحته، وبيظهر من زر العين جنبه */
+const eye=id=>`<button class="ib peye np" data-act="pEye" data-v="${esc(id)}" aria-label="${esc(t(S.show===id?'pHide':'pShow'))}" aria-pressed="${S.show===id}">${S.show===id?'👁️':'🙈'}</button>`;
 viewObj(S);
 const own=pid=>[pid,...L('person').filter(p=>p.owner===pid).map(p=>p.id)];
 /* الباقي إله بحساب البناء، هو واللي تابعين إله */
@@ -46,11 +49,15 @@ function stmtHtml(r){
 /* رصيد الشخص بأول الصفحة: لكل عملة إلي عنده/إله عندي، وأزرار الكشف والتقرير */
 HOOK.bal=function(r){const R=fullRows(r.id),bb=bldOf(r.id);if(!R.length&&!bb)return '';const T={};for(const x of R){if(x.kind==='via'||x.kind==='bld')continue;const c=x.x.amount.c;T[c]=(T[c]||0)+(x.kind==='give'?1:-1)*x.x.amount.n}
   const priv=T.ILS||0;if(bb)T.ILS=priv-bb;else if(!Object.keys(T).length&&R.some(x=>x.kind==='bld'))T.ILS=0;
-  return `<div class="pbal">${Object.entries(T).map(([c,n])=>`<div class="${n>0?'pos':n<0?'neg':''}"><small>${t(n>0?'pOwesMe':n<0?'pIOwe':'pEven')}</small><b dir="ltr">${esc(moneyText({n:Math.abs(n),c}))} ${c}</b>${c==='ILS'&&bb&&priv?`<small>🧱 ${esc(t('bldIn',{x:t(bb>0?'pIOwe':'pOwesMe')+' '+m(Math.abs(bb),c)}))}</small>`:''}</div>`).join('')}
+  const on=S.show===r.id;
+  return `<div class="pbal ${on?'':'pshut'}">${!on?`<div><b dir="ltr">••••••</b>${eye(r.id)}</div>`:Object.entries(T).map(([c,n])=>`<div class="${n>0?'pos':n<0?'neg':''}"><small>${t(n>0?'pOwesMe':n<0?'pIOwe':'pEven')}</small><b dir="ltr">${esc(moneyText({n:Math.abs(n),c}))} ${c}</b>${c==='ILS'&&bb&&priv?`<small>🧱 ${esc(t('bldIn',{x:t(bb>0?'pIOwe':'pOwesMe')+' '+m(Math.abs(bb),c)}))}</small>`:''}</div>`).join('')+eye(r.id)}
    <div class="pbtns np"><button class="btn sm" data-act="pStmt">📒 ${t('stTitle')} (${R.length})</button><button class="btn sm" data-act="openRep" data-v="full:${esc(r.id)}">🖨 ${t('rpParty')}</button></div></div>`}
 const pTop=KINDS.person.top;
 KINDS.person.top=r=>(pTop?pTop(r):'')+stmtHtml(r);
-actions.pStmt=()=>{const s=document.querySelector('#main section.stmt');if(!s)return;s.classList.remove('shut');s.querySelector(':scope>h2')?.setAttribute('aria-expanded',true);s.scrollIntoView({behavior:'smooth',block:'start'})};
+actions.pEye=async id=>{if(S.show===id)S.show='';else{if(hidden()&&!await reveal())return;S.show=id}data.redraw();scan()};
+const pageOf=()=>{const m=/^#\/people\/all\/([^/]+)$/.exec(location.hash);return m&&m[1]!=='new'?decodeURIComponent(m[1]):''};
+PART.on=()=>{const id=pageOf();return !!id&&id!==S.show&&!!document.querySelector('#main .pbal .peye')};PART.show=()=>{S.show=pageOf();data.redraw();scan()};
+actions.pStmt=async()=>{const id=document.querySelector('.pbal .peye')?.dataset.v;if(id&&S.show!==id)await actions.pEye(id);const s=document.querySelector('#main section.stmt');if(!s)return;s.classList.remove('shut');s.querySelector(':scope>h2')?.setAttribute('aria-expanded',true);s.scrollIntoView({behavior:'smooth',block:'start'})};
 actions.stYr=v=>{S.yr=v;data.redraw()};
 actions.stPrint=pageRep;
 actions.stCsv=pid=>{const R=fullRows(pid,S.yr),q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',H=[t('stDate'),t('stDesc'),t('stSrc'),t('stGive'),t('stTake'),t('viaTitle'),t('stCur'),t('stBal')];

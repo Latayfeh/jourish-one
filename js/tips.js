@@ -52,6 +52,7 @@ const AP={cc:['دولة الحساب.','The account’s country.'],b:['أي بن
 const A={
   fSave:['بيحفظ الحركة ويسكّر الشاشة.','Saves and closes.'],fSaveNew:['بيحفظ ويفتحلك شاشة فاضية لحركة ثانية.','Saves and opens an empty form.'],fClear:['بيفضّي كل الخانات. ما بيحذف شي محفوظ.','Empties the form. Saved data is untouched.'],
   fDrop:['بيتجاهل اللي كتبته وما حفظته.','Drops what you typed and did not save.'],fOpen:['بيفتح ملفه لتعدّله، وبترجع لهون.','Opens the record to edit, then returns.'],fCc:['دولة الحركة: بتطلع حساباتها وعملتها.','Shows that country’s accounts and currency.'],
+  fDraft:['بيحفظ الأسطر مسودات. الأرصدة ما بتتغيّر لحد ما ترحّلها.','Keeps the lines as drafts; balances wait.'],pEye:['بيظهر المبلغ أو بيخفيه.','Shows or hides the amount.'],
   jdLine:['اكتب الحركة بجملة، زي «بنزين 120 كاش»، والموقع بيفهمها.','Type it as a sentence.'],jdMode:['فوري: بينزل على الحساب فوراً. يدوي: بيضل مسودة لحد ما ترحّله.','Instant posts at once. Manual keeps drafts.'],jdDef:['الحساب اللي بيطلع مختار لحاله لكل دولة.','The account picked automatically per country.'],
   jdPostAll:['بينزّل المسودات الجاهزة على الحسابات، والأرصدة بتتغيّر.','Posts the ready drafts. Balances change.'],jcC:['بدّل الدولة: حساباتها وعملتها.','Switch country.'],jmClear:['بيفضّي السطور.','Empties the lines.'],jmDel:['بيشيل هالسطر.','Removes this line.'],
   txrNew:['بيفتح سطر لحركة ثانية بنفس الحساب، وبتغيّر تاريخها ومبلغها.','A new line with the same account.'],txrDel:['بيشيل هالسطر.','Removes this line.'],txrF:['حط فاتورة أو صورة لهالسطر.','Attach a receipt to this line.']
@@ -68,7 +69,7 @@ export function tipOf(e){
   const b=e.closest('button,a');
   if(b){const a=b.dataset.act,v=b.dataset.v||'';
     if(a==='apS'){const p=v.split('~'),x=p.at(-2)==='m'?W[p.at(-1)]:AP[p.at(-2)];return x?[b,x]:null}
-    if(a==='jdNew'){const x=Q[v]||Q[v.split(':')[0]];return x?[b,x]:null}
+    if(a==='jqGo'||a==='jdNew'){const x=Q[v]||Q[v.split(':')[0]];return x?[b,x]:null}
     if(A[a])return [b,A[a]]}
   const f=e.closest('#rec [data-f]');
   if(f){const k=kind(),n=f.dataset.f,x=k&&fieldsOf(k)?.[n];if(!x)return null;const o=b?.dataset.k&&F[`${k}.${n}.${b.dataset.k}`];if(o)return [b,o];const d=F[k+'.'+n]||TYPE[x.t];return d?[f,d,x.req]:null}
