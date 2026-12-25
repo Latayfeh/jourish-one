@@ -147,7 +147,7 @@ function preset(p,c){const [x,y]={atm:['xfer','cash'],dep:['cash','xfer'],pay:['
 actions.jdNew=v=>{if(v==='pay:hb')return actions.conPay('');const [dir,sec,pre='']=v.split(':');if(!live('acct').length)return toast(T('ضيف حساب واحد على الأقل أول.','Add an account first.'));
   const s=sec||'me',keep=F&&F.dir===dir&&F.sec===s&&(F.pre||'')===pre&&F.rows.some(r=>r.a||r.memo);if(!keep){const c=cc(),tr=s==='trip'?(tripAt(today())||live('trip').sort((a,b)=>(b.from||'').localeCompare(a.from||''))[0]):null,ac=tr&&tr.country&&tr.country!==c?defOf(tr.country)||defOf(c):defOf(c);
     F={dir,sec:s,acct:ac||'',to:'',cur:A(ac)?.coin||curOf(c),date:today(),mem:'',trip:tr?.id||'',who:'',rows:[blank()],pre,st:{acct:{},to:{}},cs:{acct:A(ac)?.country||c,to:c}};if(pre)preset(pre,c)}
-  draw();if(keep)toast(T('رجّعتلك اللي كنت كاتبه','Your unsaved lines are back'));$('#jmf .jma')?.focus()};
+  draw();if(keep)toast(T('رجّعتلك اللي كنت كاتبه','Your unsaved lines are back'));((!F.who&&$('#jm_who'))||$('#jmf .jma'))?.focus()};
 changes.jmHead=i=>{read();if(i.id==='jm_acct'&&A(i.value)&&!F.rows.some(r=>r.a))F.cur=A(i.value).coin;else if(i.id==='jm_acct'&&A(i.value)&&F.cur!==A(i.value).coin)toast(T(`انتبه: عملة الحساب ${A(i.value).coin}`,`Account currency is ${A(i.value).coin}`));draw();$('#'+i.id)?.focus()};
 changes.jmDay=i=>{for(const d of document.querySelectorAll('.jmt'))if(!d.dataset.own)d.value=i.value};changes.jmDate=i=>{i.dataset.own='1'};
 changes.jmItem=s=>{if(s.value!=='__new')return;s.closest('.jmi').insertAdjacentHTML('beforeend',`<input class="jmn" autocomplete="off" dir="auto" maxlength="60" placeholder="${T('اسم البند الجديد','New item name')}">`);s.hidden=true;s.nextElementSibling.focus()};

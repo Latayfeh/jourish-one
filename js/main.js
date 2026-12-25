@@ -102,7 +102,8 @@ actions.more=()=>{
 new ResizeObserver(()=>document.documentElement.style.setProperty('--head',$('#head').offsetHeight+'px')).observe($('#head'));
 listen();onSystemTheme(()=>render());
 $('#skip').addEventListener('click',e=>{e.preventDefault();$('#main').focus()});
-$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg')&&mayClose())$('#dlg').close()});
+/* شاشة فيها إدخال ما بتسكّر من كبسة على الفراغ، حتى ما يروح اللي انكتب */
+$('#dlg').addEventListener('click',e=>{const d=$('#dlg');if(e.target!==d||d.querySelector('form'))return;const r=d.getBoundingClientRect(),inn=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;if(!inn&&mayClose())d.close()});
 $('#dlg').addEventListener('cancel',e=>{if(!mayClose())e.preventDefault()});
 changes.lCode=addCode;
 addEventListener('hashchange',e=>{

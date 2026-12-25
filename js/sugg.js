@@ -44,7 +44,7 @@ document.addEventListener('focusin',e=>{if(ul&&!ul.contains(e.target))shut();I=n
 document.addEventListener('focusout',e=>{if(e.target!==I)return;const s=S,i=I;shut();I=null;S=null;if(!s.nat||!i.value.trim())return;const w=norm(i.value),x=NATS.flatMap(n=>n.slice(1)).find(v=>norm(v)===w);if(x&&x!==i.value){i.value=x;i.dispatchEvent(new Event('input',{bubbles:true}))}},true);
 document.addEventListener('input',e=>{if(e.target===I&&e.isTrusted!==false||e.target===I&&document.activeElement===I){cur=-1;draw(false)}});
 document.addEventListener('pointerdown',e=>{const o=e.target.closest?.('[data-sg]');if(e.target.closest?.('.sug'))e.preventDefault();if(!o&&ul&&e.target!==I&&!e.target.closest?.('.sug'))shut()});
-document.addEventListener('click',e=>{const o=e.target.closest?.('[data-sg]');if(o){e.stopPropagation();return pick(+o.dataset.sg)}if(e.target===I&&!ul&&S?.open)draw(true)},true);
+document.addEventListener('click',e=>{const o=e.target.closest?.('[data-sg]');if(o){e.preventDefault();e.stopPropagation();return pick(+o.dataset.sg)}if(e.target===I&&!ul&&S?.open)draw(true)},true);
 document.addEventListener('keydown',e=>{if(e.target!==I||e.isComposing)return;
   if((e.key==='ArrowDown'||e.key==='ArrowUp')&&(ul||!S.area)){if(!ul)draw(true);if(!ul)return;e.preventDefault();cur=Math.max(0,Math.min(L.length-1,cur+(e.key==='ArrowDown'?1:-1)));return draw(S.open&&!I.value)}
   if(!ul)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();return shut()}
