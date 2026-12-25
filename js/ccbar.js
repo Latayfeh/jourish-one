@@ -60,7 +60,7 @@ export function touched(S,f){
 /* كبسة على علم. v = الدولة أو 2:الدولة (دولة الحساب الثاني بالتحويل) */
 export function pickCc(S,v){
   const two=v.startsWith('2:'),c=two?v.slice(2):v,C=CFG[S.kind],cleared=[];
-  if(two)S.cc2=c===S.cc?'':c;else{S.cc=c;if(S.cc2===c)S.cc2='';S.ccAuto=false;if(S.F.trip&&!S.ccOwnTrip&&S.ccTrip&&!S.id){S.raw.trip='';S.orig.trip=J('')}S.ccTrip=''}
+  if(two)S.cc2=c===S.cc?'':c;else{if(S.ccMan)S.ccMan=S.ccNoDef=false;S.cc=c;if(S.cc2===c)S.cc2='';S.ccAuto=false;if(S.F.trip&&!S.ccOwnTrip&&S.ccTrip&&!S.id){S.raw.trip='';S.orig.trip=J('')}S.ccTrip=''}
   if(!S.id){const mv=S.kind==='tx'&&S.raw.type==='move';
     for(const f of C.acc){const want=f==='to'&&mv?S.cc2||S.cc:S.cc;if((two&&f!=='to')||!S.raw[f]||ccOf(S.raw[f])===want)continue;S.raw[f]='';delete S.loose[f];cleared.push(f)}
     if(!two){coin(S,true);deflt(S)}}

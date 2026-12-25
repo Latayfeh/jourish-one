@@ -461,6 +461,7 @@ table.mt{table-layout:fixed;width:100%}table.mt th,table.mt td{text-align:center
 
 #zoom{position:fixed;inset:auto;margin:0;padding:4px;overflow:hidden;z-index:9999;background:var(--card);border-radius:14px;box-shadow:0 10px 40px rgb(0 0 0/.45);border:1px solid var(--line);pointer-events:none}#zoom img,#zoom iframe{width:100%;height:100%;object-fit:contain;border:0;border-radius:10px;display:block}#zoom img.r1{transform:rotate(90deg)}#zoom img.r2{transform:rotate(180deg)}#zoom img.r3{transform:rotate(270deg)}
 @media (hover:none){#zoom{display:none}}
+#tip{position:fixed;inset:auto;margin:0;max-width:min(340px,calc(100vw - 16px));padding:9px 13px;border:0;border-radius:10px;background:#22304f;color:#fff;font-size:.86rem;line-height:1.6;box-shadow:0 8px 26px rgb(0 0 0/.3);pointer-events:none;z-index:9999}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.tw{overflow-x:auto}.rpt h3{margin-top:18px}
 .ftw{overflow:auto;padding:10px 0 16px;border-radius:12px;background:color-mix(in srgb,var(--pri) 5%,var(--bg))}
 .ftree{display:inline-block;min-width:100%;padding:8px 12px}
