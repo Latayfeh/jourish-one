@@ -9,7 +9,7 @@ const live=k=>data.list(k).filter(r=>!r._del),G=id=>{const r=data.get('person',i
 const P=r=>titleOf('person',r),A=r=>r?.name||'?',ln=(k,r,x)=>`<a href="${KINDS[k].home}/${esc(r.id)}/edit">✏️ ${esc(x)}</a>`;
 let OPEN=localStorage.getItem('j1.chk')||'';
 export function issues(){
-  const L=[],add=(g,sev,html)=>L.push({g,sev,html}),PP=live('person'),yr=p=>p.dob?+p.dob.slice(0,4):+p.doby||0;
+  const L=[],add=(g,sev,html)=>L.push({g,sev,html}),PP=live('person'),yr=p=>p.dob?+p.dob.slice(0,4):+p.doby||0,gu=p=>!p.dob||p.dob.endsWith('-01-01');
   /* الأشخاص والارتباطات */
   for(const p of PP){if(isOrg(p))continue;
     if(!p.g)add('ppl',1,`${ln('person',p,P(p))} — ${t('ckNoG')}`);
@@ -19,7 +19,7 @@ export function issues(){
     if(fa?.g==='f')add('ppl',2,`${ln('person',p,P(p))} — ${t('ckFaF',{x:P(fa)})}`);
     if(mo?.g==='m')add('ppl',2,`${ln('person',p,P(p))} — ${t('ckMoM',{x:P(mo)})}`);
     if(fa&&!mo&&live('marriage').some(m=>m.h===fa.id))add('ppl',0,`${ln('person',p,P(p))} — ${t('ckNoMo',{x:P(fa)})}`);
-    for(const x of [fa,mo])if(x&&yr(x)&&yr(p)&&yr(p)-yr(x)<12)add('ppl',2,`${ln('person',p,P(p))} — ${t('ckYoung',{x:P(x)})}`);
+    for(const x of [fa,mo])if(x&&yr(x)&&yr(p)&&yr(p)-yr(x)<12){const g=gu(p)||gu(x);add('ppl',g?0:2,`${ln('person',p,P(p))} — ${t('ckYoung',{x:P(x)})}${g?' · '+t('ckGuess'):''}`)};
     if(p.dod&&p.dob&&p.dod<p.dob)add('ppl',2,`${ln('person',p,P(p))} — ${t('ckDod')}`)}
   for(const m of live('marriage')){const h=G(m.h),w=G(m.w),x=[h&&P(h),w&&P(w)].filter(Boolean).join(' + ')||'?';
     if(!h||!w)add('ppl',2,`${ln('marriage',m,x)} — ${t('ckMarSide')}`);
