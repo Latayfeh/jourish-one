@@ -29,7 +29,7 @@ export function conOf(p,S){
   for(const g of [...G.values()].sort((a,b)=>!!b.tx-!!a.tx)){if(g.tx&&tx.has(g.tx))continue;const sm=g.pk&&pays.find(y=>y.x?.pk===g.pk);if(sm){used.add(sm.x.id);sm.g=g;continue}const m=pays.find(y=>y.x&&!used.has(y.x.id)&&y.n===g.n&&dd(y.date,g.date)<=3&&!(y.tx&&g.tx)&&!(y.tx&&G.has('t'+y.tx)));if(m){used.add(m.x.id);m.g=g;continue}pays.push(g)}
   pays.sort((a,b)=>a.date.localeCompare(b.date));
   const gross=sum(deals,x=>dealV(x).gross),ddisc=sum(deals,x=>dealV(x).disc),vdisc=sum(discs,x=>x.disc.n),bill=sum(bills,x=>x.owed.n),ret=sum(rets,x=>x.paid.n),both=gross>0&&bill>0,add=!!data.get('person',p)?.billAdd,count=!both||add,own=gross-ddisc-vdisc+(count?bill:0)-ret,paid=sum(pays,x=>x.n);
-  return {deals,bills,rets,discs,pays,gross,ddisc,vdisc,disc:ddisc+vdisc,bill,ret,both,add,count,own,paid,bal:own-paid}}
+  return {deals,bills,rets,discs,pays,gross,ddisc,vdisc,disc:ddisc+vdisc,bill,ret,both,add,count,own,paid,nod:!gross&&!bill&&!own&&paid>0,bal:!gross&&!bill&&!own?0:own-paid}}
 export function supOf(p){
   const o=lastOf(p);if(!o?.bal)return null;const M=matLedger(p),S={inv:0,pay:0,ret:0,rcv:0};let last='';for(const r of M.rows){S[r.ty||'inv']+=r.amount?.n||0;if((r.date||'')>last)last=r.date}
   if(!M.rows.length)return null;const PK=new Set(M.rows.map(r=>r.pk).filter(Boolean)),A=live('vbill').filter(x=>x.who===p&&(x.date||'')>last&&!(x.pk&&PK.has(x.pk)));
@@ -45,9 +45,9 @@ BLD.tx=p=>{const S=new Set(['vbill','cost'].flatMap(k=>live(k).filter(x=>x.who==
 export function paysOf(p){const s=supOf(p);return s?[...matLedger(p).rows.filter(r=>r.ty==='rcv'&&r.amount?.n).map(r=>({n:r.amount.n,date:r.date||''})),...s.A.filter(vd).map(x=>({n:vd(x),date:x.date||''}))]:conOf(p).pays.map(x=>({n:x.n,date:x.date}))}
 /* [{w,o,d,l,st}] الأكبر باقي أول */
 export function supBals(){
-  const M=new Map();for(const w of new Set([...live('vbill'),...live('deal').filter(x=>dealV(x).gross)].map(x=>x.who)))if(w){const X=conOf(w);M.set(w,{o:X.own,d:X.paid})}
+  const M=new Map();for(const w of new Set([...live('vbill'),...live('deal').filter(x=>dealV(x).gross)].map(x=>x.who)))if(w){const X=conOf(w);M.set(w,{o:X.own,d:X.paid,nod:X.nod})}
   for(const w of new Set(live('mtot').map(x=>x.who)))if(w&&data.get('person',w)&&!data.get('person',w)._del){const s=supOf(w);if(s)M.set(w,{o:s.o,d:s.d,st:s})}
-  return [...M].map(([w,v])=>({w,...v,l:v.o-v.d})).sort((a,b)=>b.l-a.l)}
+  return [...M].map(([w,v])=>({w,...v,l:v.nod?0:v.o-v.d})).sort((a,b)=>b.l-a.l)}
 export const stNote=s=>s?`<small class="mut">📄 ${T('من كشفه لحد','From statement to')} ${esc(dateText(s.last))}${s.ret?` · ${T('مرتجع','returns')} ${esc(mm(s.ret))}`:''}${s.after?` · +${s.after}`:''}</small>`:'';
 /* ---- نفس المورّد باسمين ---- */
 const key=p=>norm(titleOf('person',p)).split(/[\s\-–—_.،,]+/).map(w=>w.replace(/^ال(?=..)/,'')).filter(Boolean).sort().join(' ');

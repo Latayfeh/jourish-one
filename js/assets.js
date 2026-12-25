@@ -18,7 +18,7 @@ KINDS.lease.name=r=>[titleOf('prop',data.get('prop',r.prop)),r.unit,titleOf('per
 /* مدفوع لغاية: المكتوب بالعقد، أو اللي بتغطيه الدفعات المربوطة فيه من أوله (بعملة الإيجار)، الأبعد منهم */
 let LP=null;const linked=()=>{if(!LP){LP=new Map();for(const x of RENT.pays())if(x.lease&&x.amount)(LP.get(x.lease)||LP.set(x.lease,[]).get(x.lease)).push(x);queueMicrotask(()=>{LP=null})}return LP};
 export function covered(r){let c='';if(r.start&&r.rent?.n){const s=(linked().get(r.id)||[]).reduce((n,x)=>n+(x.amount.c===r.rent.c?x.amount.n:0),0),n=Math.floor(s/r.rent.n+.02);if(n>0)c=addMonths(r.start,n*(+r.every||12))}return [r.paid||'',c].sort().pop()}
-export function leaseState(r){if(r.status==='off')return '';const n=days(r.end),c=covered(r);if(n!=null&&n<0)return 'ended';if(c&&c<today()||!c&&r.start&&r.start<=today())return 'due';if(n!=null&&n<=30)return 'ends';return ''}
+export function leaseState(r){if(r.status==='off')return '';const n=days(r.end),c=covered(r);if(n!=null&&n<0)return 'ended';if(c&&c<today()||!c&&r.start&&r.start<=today())return 'due';if(n!=null&&n<=30&&!r.renew)return 'ends';return ''}
 KINDS.lease.badge=r=>{const s=leaseState(r);return [r.rent?mt(r.rent):'',s==='due'?'⏰ '+t('lsDue'):s==='ends'?'⏳ '+t('lsEnds',{n:days(r.end)}):s==='ended'?t('lsEnded'):''].filter(Boolean).join(' · ')};
 KINDS.lease.head=()=>{const n=data.list('lease').filter(r=>!r._arc&&leaseState(r)&&leaseState(r)!=='ended').length;return n?`<p class="info warnbox">⏰ ${t('lsDueN',{n})}</p>`:''};
 const payList=L=>L.length?`<ul class="plain">${L.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<li><a href="${KINDS.tx.home}/${esc(x.id)}">${esc(dateText(x.date))}</a> <span class="num" dir="ltr">${esc(mt(x.amount))}</span></li>`).join('')}</ul>`:`<p class="mut">${t('lsNoPay')}</p>`;
@@ -70,3 +70,7 @@ KINDS.car.top=r=>{const R=carRen(r),C=new Map(),P=data.list('tx').filter(x=>x.ca
 /* ---- الضمانات والشيكات ---- */
 KINDS.gua.badge=r=>{const n=days(r.due);return [mt(r.amount),r.status&&r.status!=='on'?({done:'✅',bad:'⛔',off:'⚪'})[r.status]:n==null?'':n<0?'🔴 '+t('guLate',{n:-n}):n<=30?'⏰ '+t('guSoon',{n}):''].filter(Boolean).join(' · ')};
 KINDS.gua.head=()=>{const L=data.list('gua').filter(r=>!r._arc&&!r._del&&(r.status||'on')==='on'),by=w=>sumC(L.filter(r=>(r.side||'me')===w)),n=L.filter(r=>r.due&&days(r.due)<=30).length;return L.length?`<section class="panel"><div class="k kpis"><div class="main"><small>${t('guMine')}</small><b>${by('me')}</b></div><div><small>${t('guTheirs')}</small><b>${by('they')}</b></div><div><small>${t('guDue')}</small><b>${n}</b></div></div></section>`:''};
+/* العقد اللي بيتجدد لحاله: نهايته بتتقدّم سنة سنة لحد ما تصير بعد اليوم. كل الأجهزة بتطلع نفس التاريخ */
+export function rolled(r,now=today()){let e=r.end;if(!r.renew||!e||r.left||r.status==='off'||r._arc||r._del)return '';const nx=new Date(Date.parse(e)+864e5).toISOString().slice(0,10);for(let k=1;e<now&&k<60;k++)e=new Date(Date.parse(addMonths(nx,12*k))-864e5).toISOString().slice(0,10);return e===r.end?'':e}
+export async function rollAll(){if(!data.ready())return 0;const W=data.list('lease').map(r=>[r,rolled(r)]).filter(x=>x[1]).map(([r,end])=>['lease',r.id,{end}]);if(W.length)await data.saveAll(W);return W.length}
+data.onStart.push(()=>{rollAll().catch(e=>console.warn('roll',e))});

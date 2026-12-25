@@ -32,7 +32,7 @@ export function personBal(pid,skip){
   return [...M].filter(x=>x[1]);
 }
 /* الرصيد بلا حساب البناء: دفعات البناء برّا، والدفعة اللي لسا مش مربوطة بكشف المعلم سلفة عليه */
-export function privBal(pid){if(!BLD.has(pid))return personBal(pid);const W=BLD.tx(pid),M=new Map(personBal(pid,W));
+export function privBal(pid){if(data.get('person',pid)?.recOnly)return [];if(!BLD.has(pid))return personBal(pid);const W=BLD.tx(pid),M=new Map(personBal(pid,W));
   if(BLD.acct(pid))for(const r of data.list('tx'))if(r.who===pid&&(r.type==='out'||r.type==='in')&&r.amount&&!W.has(r.id)){const c=r.amount.c;M.set(c,(M.get(c)||0)+(r.type==='out'?1:-1)*r.amount.n)}
   return [...M].filter(x=>x[1])}
 /* الرصيد الموحّد: الخاص ناقص الباقي إله بالبناء */

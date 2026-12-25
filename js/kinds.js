@@ -51,6 +51,7 @@ export const KINDS={
       job:{t:'text',n:['المهنة','Occupation'],ar:1,when:v=>!v.trade&&isP(v)},
       code:{t:'text',n:['كود المعلم أو المورّد','Contractor code'],h:['رقم قصير بتلاقيه فيه بأي خانة','A short number to find them by'],when:v=>!!v.code||v.roles?.some(x=>x==='worker'||x==='sup')},
       nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1,when:isP},
+      recOnly:{t:'yes',n:['للتسجيل بس؟ (رصيده مش دين)','For the record only? (not a debt)'],h:['حركاته بتضل بكشفه، بس ما بتنحسب بالديون ولا بصافي الثروة','Moves stay in the statement but are not counted as debts or net worth'],when:v=>!isP(v)||!!v.recOnly},
       subno:{t:'text',n:['رقم الاشتراك أو الحساب عندهم','Subscription / customer no.'],when:v=>!isP(v)}}},
     {icon:'👪',n:['العائلة والميلاد','Family & birth'],fold:v=>!v.roles?.includes('fam'),f:{
       fa:{t:'person',g:'m',n:['الأب','Father'],when:isP},
@@ -187,6 +188,7 @@ export const KINDS={
       status:{t:'select',n:['الحالة','Status'],def:()=>'on',o:[['on',['🟢 ساري','🟢 Active']],['off',['⚪ منتهي','⚪ Ended']]]},
       start:{t:'date',n:['من تاريخ','Starts'],def:today},
       end:{t:'date',n:['لتاريخ','Ends']},
+      renew:{t:'yes',n:['بيتجدد لحاله كل سنة؟','Renews itself every year?'],h:['لما يخلص، تاريخ النهاية بيتقدّم سنة لحاله','When it ends, the end date moves on by a year'],when:v=>v.status!=='off'&&!v.left},
       rent:{t:'money',n:['الدفعة الوحدة','Each payment'],req:1},
       every:{t:'select',n:['بتنقبض كل','Paid every'],def:()=>'12',o:[['1',['شهر','Month']],['2',['شهرين','2 months']],['3',['3 شهور','3 months']],['6',['6 شهور','6 months']],['12',['سنة','Year']]]},
       paid:{t:'date',n:['مدفوع لغاية','Paid until']},

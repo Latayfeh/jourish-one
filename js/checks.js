@@ -3,7 +3,7 @@ import {KINDS,isOrg} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,moneyText,dateText} from './fields.js';
 import {t} from './i18n.js';
-import {esc,norm} from './ui.js';
+import {esc,norm,actions} from './ui.js';
 import {balances} from './money.js';
 const live=k=>data.list(k).filter(r=>!r._del),G=id=>{const r=data.get('person',id);return r&&!r._del?r:null};
 const P=r=>titleOf('person',r),A=r=>r?.name||'?',ln=(k,r,x)=>`<a href="${KINDS[k].home}/${esc(r.id)}/edit">✏️ ${esc(x)}</a>`;
@@ -40,7 +40,7 @@ export function issues(){
     if(x.type==='move'&&x.from&&x.to&&AC.get(x.from)?.coin!==AC.get(x.to)?.coin&&!x.got)add('tx',2,`${ln('tx',x,lbl)} — ${t('ckGot')}`);
     if((x.type==='out'||x.type==='in')&&!x.item)noIt.push([x,lbl]);
     if(x.type==='ppl'&&x.person&&!G(x.person))add('tx',2,`${ln('tx',x,lbl)} — ${t('ckGoneP')}`);
-    if(x.amount){const k=[x.type,x.date,x.amount.n,x.amount.c,x.from||'',x.to||'',x.person||'',String(x.memo||'').replace(/\s+/g,' ').trim()].join('|');if(seen.has(k))add('tx',1,`${t('ckDupTx')}: ${ln('tx',seen.get(k),lbl)} · ${ln('tx',x,lbl)}`);else seen.set(k,x)}}
+    if(x.amount){const k=[x.type,x.date,x.amount.n,x.amount.c,x.from||'',x.to||'',x.person||'',x.who||'',String(x.memo||'').replace(/\s+/g,' ').trim()].join('|');const o=seen.get(k);if(!o)seen.set(k,x);else if(!(o.notDup||[]).includes(x.id)&&!(x.notDup||[]).includes(o.id)){const w=G(x.person||x.who),d=[w&&P(w),String(x.memo||'').slice(0,60)].filter(Boolean).join(' · ');add('tx',1,`${t('ckDupTx')}: ${ln('tx',o,lbl)} · ${ln('tx',x,lbl)}${d?` — ${esc(d)}`:''} <button class="btn sm np" data-act="ckNo" data-v="${esc(o.id+'/'+x.id)}">↔ ${t('ckNotDup')}</button>`)}}}
   if(noIt.length)add('tx',0,noIt.length>3?`${t('ckNoItem')}: <b>${noIt.length}</b> · ${noIt.sort(([p],[q])=>(q.date||'').localeCompare(p.date||'')).slice(0,3).map(([x,lbl])=>ln('tx',x,lbl)).join(' · ')} …`:noIt.map(([x,lbl])=>`${ln('tx',x,lbl)} — ${t('ckNoItem')}`).join(' · '));
   return L;
 }
@@ -50,6 +50,7 @@ export function checksBody(){
   return `<section class="panel"><p class="mut">${t('ckNote')}</p><div class="k kpis">${GR.map(([g,i,n])=>{const c=L.filter(x=>x.g===g).length;return `<div><b>${i} ${c}</b><small>${esc(n)}</small></div>`}).join('')}</div></section>`+
    GR.map(([g,i,n])=>{const X=L.filter(x=>x.g===g).sort((a,b)=>b.sev-a.sev);return X.length?`<section class="panel"><details ${OPEN===g?'open':''} data-tog="${g}"><summary><h2 class="inl">${i} ${esc(n)} (${X.length})</h2></summary><ul class="plain ck">${X.slice(0,300).map(x=>`<li>${S[x.sev]} ${x.html}</li>`).join('')}</ul>${X.length>300?`<p class="mut">+${X.length-300}</p>`:''}</details></section>`:''}).join('');
 }
+actions.ckNo=async v=>{const [a,b]=v.split('/'),r=data.get('tx',b);if(!r)return;await data.save('tx',b,{notDup:[...new Set([...(r.notDup||[]),a])]});data.redraw()};
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.tog&&d.open){OPEN=d.dataset.tog;localStorage.setItem('j1.chk',OPEN)}},true);
 /* الإحصائيات: أرقام سريعة عن كل الأقسام */
 export function statsBody(){
