@@ -68,7 +68,7 @@ export const KINDS={
       dcause:{t:'text',n:['السبب','Cause'],ar:1,when:v=>v.roles?.includes('dead')},
       burial:{t:'text',n:['مكان الدفن','Burial place'],ar:1,when:v=>v.roles?.includes('dead')},
       obit:{t:'url',n:['رابط النعي','Obituary link'],when:v=>v.roles?.includes('dead')}}},
-    {icon:'📞',n:['التواصل','Contact'],f:{
+    {icon:'📞',n:['التواصل','Contact'],fold:v=>isP(v)&&!!v.roles?.includes('fam'),f:{
       phone:{t:'phone',n:['الهاتف','Phone']},
       phone2:{t:'phone',n:['هاتف ثاني','Second phone']},
       email:{t:'email',n:['الإيميل','Email']},
@@ -207,17 +207,18 @@ export const KINDS={
       country:{t:'country',n:['الدولة','Country'],req:1},
       name:{t:'text',n:['اسم السيارة','Car name'],req:1,ar:1,dup:1},
       status:{t:'select',n:['الحالة','Status'],def:()=>'use',o:[['use',['🟢 عندي','🟢 In use']],['sold',['💰 انباعت','💰 Sold']],['off',['⚪ متوقفة','⚪ Off the road']]]},
-      cls:{t:'text',n:['الفئة','Class'],ar:1},
       model:{t:'text',n:['الموديل والنوع','Make & model']},
       year:{t:'year',n:['سنة الصنع','Year']},
       color:{t:'text',n:['اللون','Colour'],ar:1},
       plate:{t:'text',n:['رقم اللوحة','Plate no.']},
-      plateSrc:{t:'text',n:['جهة اللوحة','Plate source'],ar:1},
-      vin:{t:'text',n:['رقم الشاصي','VIN']},
-      engineNo:{t:'text',n:['رقم المحرك','Engine no.']},
       km:{t:'number',n:['الكيلومترات','Mileage (km)']},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}},
-    {icon:'🔁',n:['التجديدات','Renewals'],f:{
+    {icon:'🧩',n:['تفاصيل زيادة (إذا بدك)','More details (optional)'],fold:()=>true,f:{
+      cls:{t:'text',n:['الفئة','Class'],ar:1},
+      plateSrc:{t:'text',n:['جهة اللوحة','Plate source'],ar:1},
+      vin:{t:'text',n:['رقم الشاصي','VIN']},
+      engineNo:{t:'text',n:['رقم المحرك','Engine no.']}}},
+    {icon:'🔁',n:['التجديدات','Renewals'],fold:()=>true,f:{
       regNo:{t:'text',n:['رقم الملكية أو الرخصة','Registration no.']},
       regExp:{t:'date',n:['انتهاء الترخيص / الملكية','Registration expires']},
       insCo:{t:'text',n:['شركة التأمين','Insurer'],ar:1},
@@ -228,7 +229,7 @@ export const KINDS={
       parkExp:{t:'date',n:['انتهاء المواقف','Parking expires']},
       otherName:{t:'text',n:['تجديد ثاني','Other renewal'],ar:1},
       otherExp:{t:'date',n:['انتهاؤه','Expires']}}},
-    {icon:'🧾',n:['الشراء والبيع','Bought & sold'],f:{
+    {icon:'🧾',n:['الشراء والبيع','Bought & sold'],fold:v=>v.status!=='sold',f:{
       buyDate:{t:'date',n:['تاريخ الشراء','Bought on']},
       buyPrice:{t:'money',n:['سعر الشراء','Price paid']},
       seller:{t:'text',n:['من مين','Bought from'],ar:1},

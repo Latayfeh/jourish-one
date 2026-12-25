@@ -3,7 +3,7 @@
 import {held,heldKind,heldRep} from './seclock.js';
 import {rentsOf} from './trace.js';
 import {tenSecs,tenIds} from './tenant.js';
-import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead} from './reports.js';
+import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead,memRows} from './reports.js';
 import {KINDS,fieldsOf,today,isOrg,tpOf,TP} from './kinds.js';
 import * as data from './data.js';
 import {titleOf,dateText,itemName,item} from './fields.js';
@@ -57,7 +57,7 @@ export function fullSecs(pid){
   L.push(['info','👤 '+T('المعلومات','Details'),kv([[T('الاسم','Name'),esc(titleOf('person',p))+deadBox(p)],[nm('en'),esc(p.en||'')],[nm('nick'),esc(p.nick||'')],[nm('phone'),`<bdi dir="ltr">${esc([p.phone,p.phone2].filter(Boolean).join(' / '))}</bdi>`.replace('<bdi dir="ltr"></bdi>','')],[nm('email'),esc(p.email||'')],[nm('dob'),p.dob?esc(dateText(p.dob)+' · '+ageText(p)):esc(p.doby||'')],[nm('nat'),esc(p.nat||'')],[nm('addr'),esc(p.addr||'')]])]);
   const par=[p.fa,p.mo].map(pn).filter(Boolean),sp=marriages(pid).map(x=>pn(x.h===pid?x.w:x.h)).filter(Boolean),ch=children(pid).map(c=>titleOf('person',c));
   if(par.length||sp.length||ch.length)L.push(['fam','👪 '+T('العائلة','Family'),kv([[T('الأهل','Parents'),esc(par.join('، '))],[T('الزواج','Spouse'),esc(sp.join('، '))],[T('الأولاد','Children')+(ch.length?` (${ch.length})`:''),esc(ch.join('، '))]])]);
-  if(fullRows(pid).length)L.push(['mv','📒 '+T('الحركات والرصيد','Moves & balance'),BODY.party()]);
+  if(fullRows(pid).length||memRows(pid).length)L.push(['mv','📒 '+T('الحركات والرصيد','Moves & balance'),BODY.party()]);
   const A=live('acct').filter(a=>a.owner===pid);if(A.length){const B=balances();L.push(['ac','💼 '+T('حسابات وعُهد باسمه','Accounts & custody'),tbl([T('الحساب','Account'),T('العملة','Coin'),T('الرصيد','Balance')],A.map(a=>`<tr><td>${esc(an(a.id))}</td><td>${esc(a.coin||'')}</td>${n2(B.get(a.id)||0,a.coin)}</tr>`))])}
   if(buildPeople().some(x=>x.id===pid)){const o=[R.sup,R.stg];R.sup=pid;R.stg='';try{L.push(...conBody(pid))}finally{[R.sup,R.stg]=o}}
   const E=new Set(live('semp').filter(e=>e.who===pid||norm(e.name)===norm(p.name||'')).map(e=>e.id)),s=E.size&&salTbl(E);if(s)L.push(['sl','💵 '+T('رواتبه من المحل','Shop salaries'),s]);
@@ -180,7 +180,7 @@ HOOK.full=r=>`<div class="row start np"><button class="btn" data-act="openRep" d
 /* ---- الفلتر ---- */
 const WIDE=new Set(['rpAcct','rpPid','rbSup']),sel=(l,ch,o)=>`<label class="fld ${WIDE.has(ch)?'fw':''}"><span>${l}</span><select data-change="${ch}" ${ch==='rpAcct'?'dir="auto"':''}>${o}</select></label>`,opt=(v,n,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(n)}</option>`;
 /* القائمة العادية: اللي إلهم شغل بس. كشف المتعامل = إله حركات، والكشف الكامل = عايش وإله أي سجل */
-function busy(x){if(x.k==='ten')return tenIds();if(x.ttl)return new Set([...conIds(),...live('person').filter(p=>isWorker(p.id)).map(p=>p.id)]);const S=new Set();if(x.k==='party'){for(const r of live('tx'))for(const f of ['person','who','via'])if(r[f])S.add(r[f]);return S}
+function busy(x){if(x.k==='ten')return tenIds();if(x.ttl)return new Set([...conIds(),...live('person').filter(p=>isWorker(p.id)).map(p=>p.id)]);const S=new Set();if(x.k==='party'){for(const r of live('tx'))for(const f of ['person','who','via','mem'])if(r[f])S.add(r[f]);return S}
   for(const k in KINDS){if(!KINDS[k].sections||['person','marriage','heir','lgcy'].includes(k))continue;const F=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(f=>f[0]);if(F.length)for(const r of live(k))for(const f of F)if(r[f])S.add(r[f])}
   for(const p of live('person'))if(isDead(p))S.delete(p.id);return S}
 const allChk=n=>`<label class="chk"><input type="checkbox" data-change="rcChk" data-k="all" ${R.all?'checked':''}> 👥 ${T('كل الأشخاص مع المتوفين','Everyone, including the deceased')}${n?` (${n})`:''}</label>`;

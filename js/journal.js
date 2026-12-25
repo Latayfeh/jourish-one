@@ -10,7 +10,7 @@ import {convert} from './fx.js';
 import {countries,tripAt,DEFA} from './ccbar.js';
 import {S as LS,loadS} from './lg_shim.js';
 import {clip} from './attach.js';
-import {ck,selBar} from './sel.js';
+import {ck,selBar,EXTRA,chosen,unpick} from './sel.js';
 import {listRep} from './repwin.js';
 import {prefs} from './prefs.js';
 import {t} from './i18n.js';
@@ -99,6 +99,14 @@ function accO(sel,c){const L=live('acct').sort((a,b)=>titleOf('acct',a).localeCo
 const dlg=(title,html,cls='edit')=>{const d=$('#dlg');d.className=cls;d.setAttribute('aria-label',title);d.innerHTML=`<div class="dh"><b>${esc(title)}</b><button class="ib" type="button" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div>${html}`;if(!d.open)d.showModal();return d};
 actions.jdDef=()=>dlg('📌 '+T('الحساب الافتراضي لكل دولة','Default account per country'),`<form data-form="jdDef" novalidate><p class="mut">${T('هالحساب بيطلع مختار لحاله باليومية وبقيد الصرف.','Picked automatically in the journal and when you record spending.')}</p>${(countries().length?countries():['AE']).map(c=>`<div class="f"><label for="jdf_${c}">${flag(c)}${esc(cN(c))}</label><select id="jdf_${c}" data-c="${c}">${accO(defOf(c),c)}</select></div>`).join('')}<div class="row"><button class="btn p">💾 ${t('save')}</button></div></form>`);
 forms.jdDef=async f=>{const d=J(user().jdef);for(const s of f.querySelectorAll('select'))d[s.dataset.c]=s.value;await data.save('user',me().id,{jdef:JSON.stringify(d)});$('#dlg').close();toast(T('✓ انحفظ','✓ Saved'));data.redraw()};
+/* المسودات المعلّمة: حساب واحد إلهم كلهم */
+EXTRA.jd=()=>`<button class="btn sm p" data-act="jdSetA">🏦 ${T('حط الحساب','Set account')}</button>`;
+const drafts=()=>chosen('jd').map(id=>data.get('jd',id)).filter(r=>r&&!posted(r)&&!isShut(r.date));
+actions.jdSetA=()=>{const L=drafts();if(!L.length)return toast(T('المعلّم كله مرحّل أو بشهر مقفول.','Everything selected is posted or in a closed month.'));const h=L.filter(r=>r.acct).length;
+  dlg('🏦 '+T('الحساب للمسودات المعلّمة','Account for the selected drafts'),`<form data-form="jdSetA" novalidate><p class="mut">${T(`${L.length} مسودة. بينحط الحساب بس، والترحيل بيضل عليك.`,`${L.length} drafts. Only the account is set; you still post them.`)}</p><div class="f"><label for="jsa">${T('طلعت من أي حساب؟','Which account?')}</label><select id="jsa">${accO(defOf(cc()),cc())}</select></div>${h?`<label class="chk"><input type="checkbox" id="jsx"> ${T(`غيّر كمان الـ${h} اللي إلهم حساب`,`Also change the ${h} that already have one`)}</label>`:''}<p class="err" id="jse" role="alert"></p><div class="row"><button class="btn p">💾 ${t('save')}</button></div></form>`)};
+forms.jdSetA=async f=>{const v=$('#jsa').value;if(!v){$('#jse').textContent=T('اختار الحساب.','Choose the account.');return}
+  const L=drafts().filter(r=>(!r.acct||$('#jsx')?.checked)&&r.acct!==v&&r.to!==v),U=L.map(r=>['jd',r.id,{acct:r.acct||''}]);$('#dlg').close();if(!L.length)return toast(T('ما في شي يتغيّر.','Nothing to change.'));
+  await data.saveAll(L.map(r=>['jd',r.id,{acct:v}]));unpick('jd');data.redraw();toast(T(`✓ انحط الحساب على ${L.length}`,`✓ Account set on ${L.length}`),{label:t('undo'),fn:()=>data.saveAll(U).then(()=>data.redraw())})};
 /* ---- البنود: الأكثر استعمالاً، وبعدها كل قسم ببنوده ---- */
 function itemO(dir,sel){
   const io=dir==='in'?'in':'out',C=items('cat'),CT=new Map(C.map(c=>[c.id,c])),I=items('item').filter(i=>{const y=i.type||CT.get(i.cat)?.type||'both';return y==='both'||y===io}),U=new Map();for(const x of [...data.list('tx'),...data.list('jd')]){const i=x.item&&CTI(x)||x.it;if(i)U.set(i,(U.get(i)||0)+1)}

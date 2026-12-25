@@ -10,8 +10,10 @@ const T=(a,e)=>prefs.lang==='ar'?a:e,S={},ids={},of=k=>S[k]||(S[k]=new Set());
 /* اللي معلّم وظاهر بالقائمة هلأ بس: الفلتر بيخبّي سطر فما بينحذف بالغلط */
 const on=k=>(ids[k]||[]).filter(id=>of(k).has(id));
 export const ck=(k,id)=>`<input type="checkbox" class="sck np" data-change="selOne" data-k="${k}" data-id="${esc(id)}" ${of(k).has(id)?'checked':''} aria-label="${esc(T('علّم','Select')+' '+titleOf(k,data.get(k,id)))}">`;
+/* أزرار زيادة على المعلّم، كل نوع بيضيف تبعته */
+export const EXTRA={},chosen=k=>on(k),unpick=k=>of(k).clear();
 const inner=k=>{const n=on(k).length,all=(ids[k]||[]).length;
-  return `<label class="scka"><input type="checkbox" class="sck" data-change="selAll" data-k="${k}" ${n&&n===all?'checked':''}> ${T('تعليم الكل','Select all')} (${all})</label>${n?`<b>${T('معلّم: ','Selected: ')+n}</b><button class="btn sm" data-act="selNone" data-v="${k}">✕ ${T('إزالة التعليم','Clear selection')}</button><button class="btn sm" data-act="selArc" data-v="${k}">🗄️ ${T('أرشفة المعلّم','Archive selected')}</button><button class="btn sm sdel" data-act="selDel" data-v="${k}">🗑 ${T('حذف المعلّم','Delete selected')} (${n})</button>`:''}`};
+  return `<label class="scka"><input type="checkbox" class="sck" data-change="selAll" data-k="${k}" ${n&&n===all?'checked':''}> ${T('تعليم الكل','Select all')} (${all})</label>${n?`<b>${T('معلّم: ','Selected: ')+n}</b><button class="btn sm" data-act="selNone" data-v="${k}">✕ ${T('إزالة التعليم','Clear selection')}</button>${EXTRA[k]?.()||''}<button class="btn sm" data-act="selArc" data-v="${k}">🗄️ ${T('أرشفة المعلّم','Archive selected')}</button><button class="btn sm sdel" data-act="selDel" data-v="${k}">🗑 ${T('حذف المعلّم','Delete selected')} (${n})</button>`:''}`};
 export const selBar=(k,L)=>{ids[k]=L;return L.length?`<div class="selb np" data-selb="${k}">${inner(k)}</div>`:''};
 const paint=k=>{document.querySelectorAll(`[data-selb="${k}"]`).forEach(e=>e.innerHTML=inner(k));document.querySelectorAll(`.sck[data-k="${k}"][data-id]`).forEach(e=>e.checked=of(k).has(e.dataset.id))};
 changes.selOne=i=>{const s=of(i.dataset.k);i.checked?s.add(i.dataset.id):s.delete(i.dataset.id);paint(i.dataset.k)};

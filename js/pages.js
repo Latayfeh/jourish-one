@@ -95,7 +95,7 @@ export function page([gid,sid,extra,act,more]){
     const an=/^(docs|cars|people|heritage)$/.test(pg)?attNote():'';
     if(old&&!act){lgTab(tab,L[4]);return {group:gid,title:nm,html:head(g,nm,s0.icon)+tabs+an+lgBody(pg)}}
     if(lst&&!act&&s0.kind)return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+tabs+an+listPage(s0.kind)}}}
-  if(gid==='building'&&sid==='main'&&!extra){const nm=pick(s0.name);if(!ready())return {group:gid,title:nm,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title:nm,live:true,html:head(g,nm,s0.icon)+buildBody()}}
+  if(gid==='building'&&sid==='main'&&!extra){const nm=pick(s0.name);if(!ready())return {group:gid,title:nm,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title:nm,live:true,html:head(g,nm,s0.icon,'',1)+buildBody()}}
   if(gid==='daily'&&sid==='notes'&&ready()&&(!extra||extra==='day'||extra==='list')){const nm=pick(s0.name);
     if(extra==='list')return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+`<p class="lgsw seg np"><a href="#/daily/notes">📒 ${nm}</a><a href="#/daily/notes/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('note')};
     return {group:gid,title:nm,html:head(g,nm,s0.icon)+notebookBody(act)}}
