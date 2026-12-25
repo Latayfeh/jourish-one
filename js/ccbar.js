@@ -67,7 +67,8 @@ export function pickCc(S,v){
   paint(S);return cleared;
 }
 const $=s=>document.querySelector(s);
-function paint(S){
+export function paint(S){
+  if(!CFG[S.kind])return;
   const b=$('#ccb'),m=$('#ccb2');if(b)b.innerHTML=inner(S);if(m){m.innerHTML=mini(S);m.hidden=S.raw.type!=='move'}
   STEP.paint(S);
   for(const f of [...CFG[S.kind].money,...CFG[S.kind].acc,'trip']){if(!S.F[f]||S.loose[f])continue;const mo=S.F[f].t==='money',i=$('#f_'+f+(mo?'_c':''));if(i)i.value=mo?S.raw[f].c||'':S.raw[f]?titleOf(S.F[f].t==='acct'?'acct':'trip',data.get(S.F[f].t==='acct'?'acct':'trip',S.raw[f])):''}

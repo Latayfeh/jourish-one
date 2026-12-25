@@ -161,7 +161,7 @@ const shot=(s,i,cls)=>{const x=find(s.k);return x?`<button class="rcf" data-act=
 const recent=()=>LS('j1.rrec',[]).filter(s=>find(s.k)&&(!s.pid||pn(s.pid))&&(!s.acct||an(s.acct)));
 const ready=x=>!(x.o||'').includes('p')&&!(x.o||'').includes('a')||!!((x.o||'').includes('p')?R.pid:R.acct);
 const keepRec=x=>{if(!ready(x))return;const s=state();put('j1.rrec',[s,...LS('j1.rrec',[]).filter(r=>!(r.k===s.k&&r.pid===s.pid&&r.acct===s.acct&&r.sup===s.sup))].slice(0,4))};
-actions.rcFav=v=>open(favs()[+v]);actions.rcRec=v=>open(recent()[+v]);
+actions.rcFav=v=>open(favs()[+v]);actions.rcLast=v=>open(recent()[+v]);
 actions.rcSave=async()=>{const s=state(),L=favs(),i=L.findIndex(f=>same(f,s));if(i>=0)L.splice(i,1);else L.unshift(s);await data.save('user',me().id,{rfav:JSON.stringify(L.slice(0,24))});toast(i>=0?T('انشال من المفضلة','Removed from favourites'):T('⭐ انحفظ بالمفضلة','⭐ Saved to favourites'))};
 /* ---- فتح تقرير ---- */
 actions.rpK=v=>{if(!v){R.k='';data.redraw();return scrollTo(0,0)}const x=find(v);if(!x)return;if(x.h&&!x.f){location.hash=x.h;return}if(x.f)return oldRep(x);
@@ -232,7 +232,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='rcq')return;const r=$('#
 export function reportsBody(){
   const x=R.k&&find(R.k);if(!x){const F=favs(),C=recent();
     return `${quickHead()}<section class="panel np rcs"><input type="search" id="rcq" autocomplete="off" placeholder="${T('اكتب اسم تقرير أو شخص أو حساب…','Type a report, person or account…')}" aria-label="${T('بحث بالتقارير','Search reports')}"><div id="rcres" role="status"></div><div class="row start rcq"><a class="btn" href="#/reports/stats">📊 ${T('الإحصائيات','Statistics')}</a><a class="btn" href="#/reports/month">🗓 ${T('روتين الشهر','Month routine')}</a><a class="btn" href="#/reports/checks">🔎 ${T('النواقص والتكرار','Gaps & duplicates')}</a><button class="btn p" data-act="rpK" data-v="mega">📚 ${T('التقرير الشامل','Combined report')}</button></div></section><div id="rchome">
-    ${F.length?`<section class="panel"><h2>⭐ ${T('المفضلة','Favourites')}</h2><div class="rcfs">${F.map((s,i)=>shot(s,i,'rcFav')).join('')}</div></section>`:''}${C.length?`<section class="panel"><h2>🕘 ${T('آخر تقارير فتحتها','Recent reports')}</h2><div class="rcfs">${C.map((s,i)=>shot(s,i,'rcRec')).join('')}</div></section>`:''}
+    ${F.length?`<section class="panel"><h2>⭐ ${T('المفضلة','Favourites')}</h2><div class="rcfs">${F.map((s,i)=>shot(s,i,'rcFav')).join('')}</div></section>`:''}${C.length?`<section class="panel"><h2>🕘 ${T('آخر تقارير فتحتها','Recent reports')}</h2><div class="rcfs">${C.map((s,i)=>shot(s,i,'rcLast')).join('')}</div></section>`:''}
     <div class="rcg">${CAT().map(([i,n,L])=>`<section class="panel"><h2>${i} ${esc(n)}</h2><div class="rcl">${L.map(x=>`<button data-act="rpK" data-v="${esc(x.k)}"><i>${x.i}</i><span><b>${esc(x.n)}</b><small>${esc(x.d)}</small></span></button>`).join('')}</div></section>`).join('')}</div></div>`}
   const v=view(x),nav=`<aside class="rpnav np"><button data-act="rpK" data-v="">↩ ${T('كل التقارير','All reports')}</button>${CAT().map(([i,n,L])=>{const on=L.some(y=>y.k===x.k);return on?`<div class="rpg"><small>${i} ${esc(n)}</small>${L.filter(y=>!y.h).map(y=>`<button data-act="rpK" data-v="${esc(y.k)}" aria-pressed="${y.k===x.k}">${y.i} ${esc(y.n)}</button>`).join('')}</div>`:''}).join('')}</aside>`;
   return `<div class="rpl">${nav}<div class="rpmain"><section class="panel np rpopts">${v.o}</section>${v.p}</div></div>`}

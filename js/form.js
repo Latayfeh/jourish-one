@@ -5,6 +5,7 @@ import {TYPES,Bad,west,options,labelOf,canAdd,addItem,chips,items,itemName,isEmp
 import {check as checkRec,after,isAncestor,fullName} from './people.js';
 import {checkTx,confirmTx} from './money.js';
 import * as cc from './ccbar.js';
+import * as rw from './rows.js';
 import {flip} from './keys.js';
 import * as data from './data.js';
 import {newId} from './crypto.js';
@@ -29,7 +30,7 @@ export const hopping=()=>{const h=hop;hop=false;return h};
 const J=JSON.stringify,fid=f=>'f_'+f,go=h=>{location.hash=h};
 const visible=f=>!S.F[f].when||S.F[f].when(S.raw);
 const changed=f=>J(S.raw[f])!==S.orig[f];
-export const dirty=()=>!!S&&Object.keys(S.F).some(f=>changed(f)||S.loose[f]);
+export const dirty=()=>!!S&&(Object.keys(S.F).some(f=>changed(f)||S.loose[f])||!!S.multi&&S.rows.some((r,i)=>i!==S.at&&rw.filled(r)));
 function open(kind,id,copy,tok=''){
   const key=kind+'|'+(copy?'new':id||'new')+(tok?'|'+tok:''),way=key+(copy?id:'');if(S?.way===way)return true;
   flush();const rec=id?data.get(kind,id):null,F=fieldsOf(kind);if(id&&(!rec||rec._del))return false;
@@ -44,6 +45,7 @@ function open(kind,id,copy,tok=''){
   const d=!copy&&data.draft(key);if(d){for(const f in d.raw)if(F[f])S.raw[f]=d.raw[f];Object.assign(S.loose,d.loose);if(d.base)S.base=d.base;S.from=d.t}
   const P=pre.get(tok);if(P&&!d){for(const f in P)if(F[f])S.raw[f]=P[f];later()}
   cc.init(S,d);
+  if(kind==='tx'&&!id&&!ret.has(tok))rw.start(S,blank,d);
   if(give.has(key)){const {f,v}=give.get(key);give.delete(key);S.raw[f]=v;delete S.loose[f];later()}
   if(copy)later();
   return true;
@@ -57,26 +59,40 @@ function later(){clearTimeout(timer);timer=setTimeout(flush,300);mark()}
 export function flush(){
   clearTimeout(timer);timer=0;if(!S||S.done)return queue;
   const s=S,raw={};for(const f in s.F)if(changed(f))raw[f]=s.raw[f];
-  const d=Object.keys(raw).length||Object.keys(s.loose).length?{raw:structuredClone(raw),loose:{...s.loose},base:s.base,t:Date.now()}:null;
-  const sig=J([d?.raw,d?.loose]);if(sig===s.sig||(!d&&!s.sig&&!s.from))return queue;s.sig=sig;
+  const many=s.multi&&s.rows.length>1;if(many)rw.stash(s);
+  const d=many||Object.keys(raw).length||Object.keys(s.loose).length?{raw:structuredClone(raw),loose:{...s.loose},base:s.base,t:Date.now(),...(many?{rows:structuredClone(s.rows),at:s.at}:{})}:null;
+  const sig=J([d?.raw,d?.loose,d?.rows,d?.at]);if(sig===s.sig||(!d&&!s.sig&&!s.from))return queue;s.sig=sig;
   return queue=queue.then(()=>data.putDraft(s.key,d,s.enc)).catch(e=>{s.sig='';console.warn('draft:',e?.name);toast(t('draftFail'))});
 }
 function mark(){const e=$('#fstate');if(!e)return;const k=dirty()?'stDraft':S.id?'stEdit':'stNew';e.textContent=t(k);e.className='badge '+k}
 /* ---- الرسم ---- */
 const OPENS=['person','acct','rec'],ofK=f=>S.F[f].of||S.F[f].t,linked=f=>{const r=S.raw[f]&&data.get(ofK(f),S.raw[f]);return !!r&&!r._del};
 const label=(f,x)=>`<span class="lb"><label ${['yes','select','files','flags'].includes(x.t)?'':`for="${fid(f)}"`} id="${fid(f)}_n">${esc(pick(x.n))}${x.req?` <b class="rq" aria-hidden="true">*</b>`:''}</label>${(x.ar||x.en)&&prefs.lang==='ar'?`<button type="button" class="kb" data-kb="${f}" aria-label="${esc(t('kbHint'))}" title="${esc(t('kbHint'))}"></button>`:''}${OPENS.includes(x.t)?`<button type="button" class="opb" data-act="fOpen" data-v="${f}" ${linked(f)?'':'hidden'}>✏️ ${t(x.t==='person'?'fOpenP':'fOpenR')}</button>`:''}</span>${x.h?`<small class="fh">${esc(pick(x.h))}</small>`:''}`;
-const one=f=>{const x=S.F[f];return `<div class="fld ${x.wide||cc.scoped(S,f)&&S.kind!=='lease'?'wide2':''}" data-f="${f}" ${visible(f)&&!x.quiet?'':'hidden'}>${cc.barTo(S,f)}${label(f,x)}${cc.stepBox(S,f)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
+const one=(f,row)=>{let x=S.F[f];if(row===true)x=f==='dir'?{...x,o:rw.DIR}:f==='memo'&&!String(S.raw.memo).includes('\n')?{...x,t:'text'}:x;return `<div class="fld ${row===true?'c-'+f:x.wide||cc.scoped(S,f)&&S.kind!=='lease'?'wide2':''}" data-f="${f}" ${visible(f)&&!x.quiet?'':'hidden'}>${cc.barTo(S,f)}${label(f,x)}${cc.stepBox(S,f)}${TYPES[x.t].html(fid(f),x,S.raw[f])}<p class="err" id="${fid(f)}_e" role="alert"></p><p class="note" id="${fid(f)}_w"></p></div>`};
 export function formPage(kind,id,copy,tok){
   const K=KINDS[kind];if(!open(kind,id,copy,tok))return null;S.up=false;
   const secs=K.sections,nm1=pick(S.kind==='person'?TP[tpOf(S.raw)][1]:K.one),title=t(S.id?'editX':'newX',{x:nm1});
   return {title,form:true,key:'',html:`<div class="fhead"><button class="ib" data-act="fBack" aria-label="${esc(t('back'))}"><span class="bk" aria-hidden="true"></span></button><span class="ic">${K.icon}</span><h1>${esc(title)}</h1><span id="fstate"></span></div>
    ${S.from?`<p class="info" id="fdraft">${t('draftBack',{x:ago(S.from)})} <button class="lk" data-act="fDrop">${t('draftDrop')}</button></p>`:''}${ret.has(tok)?`<p class="info">${t('backAfter')}</p>`:from.has(kind+'/'+S.id)?`<p class="info">↩ ${t('backEdit')}</p>`:kind==='marriage'?`${S.home&&!S.id?`<p class="info">💍 ${t('whoSpouse')}</p>`:''}<details class="info"><summary>❓ ${t('marHelpT')}</summary><ol>${t('marHelp').split('|').map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}<p class="info warnbox" id="fnew" hidden>${t('changedWhile')}</p>
    ${secs.length>1?`<div class="fsecs" role="group" aria-label="${esc(t('sections'))}">${secs.map((s,i)=>`<button data-act="fSec" data-v="${i}">${s.icon} ${esc(pick(s.n))}<span class="reddot" data-sd="${i}" hidden></span></button>`).join('')}</div>`:''}
-   <form id="rec" novalidate>${secs.map((s,i)=>`<section class="panel fsec ${s.fold&&s.fold(S.raw)&&!Object.keys(s.f).some(f=>S.F[f].t!=='files'&&(S.loose[f]||S.raw[f]&&typeof S.raw[f]!=='object'))?'fcl':''}" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}${s.fold?` <button type="button" class="ib" data-act="fFold" data-v="${i}" aria-label="${esc(t('foldT'))} ${esc(pick(s.n))}"><span class="chev" aria-hidden="true"></span></button>`:''}</h2>${i?'':cc.bar(S)}<div class="fgrid">${Object.keys(s.f).map(one).join('')}</div></section>`).join('')}</form>
+   <form id="rec" novalidate ${S.multi?'class="mr"':''}>${secs.map((s,i)=>`<section class="panel fsec ${s.fold&&s.fold(S.raw)&&!Object.keys(s.f).some(f=>S.F[f].t!=='files'&&(S.loose[f]||S.raw[f]&&typeof S.raw[f]!=='object'))?'fcl':''}" id="sec${i}"><h2>${s.icon} ${esc(pick(s.n))}${S.multi&&i?'<span data-rn></span>':''}${s.fold?` <button type="button" class="ib" data-act="fFold" data-v="${i}" aria-label="${esc(t('foldT'))} ${esc(pick(s.n))}"><span class="chev" aria-hidden="true"></span></button>`:''}</h2>${i?'':cc.bar(S)}<div class="fgrid">${(S.multi&&!i?rw.HEAD:Object.keys(s.f)).map(f=>one(f)).join('')}</div>${S.multi&&!i?`<div id="txrbox">${rw.html(S,one)}</div>`:''}</section>`).join('')}</form>
    <div class="fbar"><button class="btn p" data-act="fSave">💾 ${t('save')}</button>${S.id?`<button class="btn" data-act="fDrop">${t('dropEdit')}</button>`:`<button class="btn" data-act="fSaveNew">${t('saveNew')}</button><button class="btn" data-act="fClear">🧽 ${t('clearAll')}</button>${S.home||ret.has(tok)?`<button class="btn" data-act="fBack">${t(ret.has(tok)?'cancel':'laterBtn')}</button>`:''}`}</div>`};
 }
 /* بعد ما تنرسم الشاشة */
-export function mounted(){if(!S||!$('#rec'))return;S.up=true;mark();show();for(const f in S.F){kbMark(f);if(S.loose[f])looseText(f);if(S.err[f])err(f,S.err[f]);dup(f)}check();if(!S.id&&!dirty()&&matchMedia('(pointer:fine)').matches)$('#rec input')?.focus()}
+const dress=()=>{show();for(const f in S.F){kbMark(f);if(S.loose[f])looseText(f);if(S.err[f])err(f,S.err[f]);dup(f)}if(S.multi)rw.paint(S,t('save'))};
+/* تبديل السطر المفتوح: بينرسموا الأسطر وتفاصيل السطر بس، والحساب اللي فوق بيضل مكانه */
+function rowsDraw(f){
+  S.up=false;$('#txrbox').innerHTML=rw.html(S,one);KINDS[S.kind].sections.forEach((s,i)=>{if(i)$('#sec'+i+' .fgrid').innerHTML=Object.keys(s.f).map(x=>one(x)).join('')});
+  S.up=true;dress();paintThumbs();if(f){const i=$('#'+fid(f)),b=i?.matches('input,textarea')?i:i&&$('button',i);b?.focus({preventScroll:true});b?.closest('.txr')?.scrollIntoView({block:'nearest'})}later();
+}
+const rowOk=()=>S?.multi&&!S.busy&&(S.adding?(toast(t('filesBusy')),false):true);
+actions.txrGo=v=>{if(!rowOk())return;const [i,f]=v.split('~');rw.stash(S);rw.load(S,+i);rowsDraw(f)};
+actions.txrNew=f=>{if(!rowOk())return;rw.stash(S);const n=S.rows.length-1;if(rw.filled(S.rows[n]))rw.add(S);else rw.load(S,n);rowsDraw(f||'date')};
+actions.txrDel=v=>{if(!rowOk())return;const s=S;rw.stash(S);const was=structuredClone({rows:S.rows,at:S.at});rw.del(S,+v);rowsDraw('');if(rw.filled(was.rows[+v]))toast(t('deleted'),{label:t('undo'),fn:()=>{if(S!==s||!rowOk())return;S.rows=was.rows;rw.load(S,was.at);rowsDraw('')}})};
+actions.txrF=v=>{if(!rowOk())return;if(+v!==S.at){rw.stash(S);rw.load(S,+v);rowsDraw('')}$('#sec2').scrollIntoView({block:'center',behavior:'smooth'})};
+/* آخر خانة بالسطر: السطر اللي بعده، وإذا ما في بينعمل جديد */
+const rowNext=()=>{if(!S.raw.amount.a&&!S.loose.amount)return $('#f_amount').focus();if(S.at<S.rows.length-1)actions.txrGo(S.at+1+'~date');else actions.txrNew('date')};
+export function mounted(){if(!S||!$('#rec'))return;S.up=true;mark();dress();check();if(!S.id&&!dirty()&&matchMedia('(pointer:fine)').matches)$('#rec input')?.focus()}
 export function check(){const e=$('#fnew');if(S?.id&&e)e.hidden=!Object.keys(S.F).some(f=>J(data.heads(S.kind,S.id,f))!==J(S.base[f]||[]))}
 const kbLang=f=>S.F[f].en?(S.en[f]?'':'en'):S.F[f].ar?(S.en[f]?'':'ar'):'';
 function kbMark(f){const b=$(`[data-kb="${f}"]`);if(b){b.textContent=kbLang(f)==='ar'?t('kbAr'):kbLang(f)==='en'?'EN':t('kbOff');b.classList.toggle('off',!kbLang(f))}}
@@ -103,12 +119,42 @@ async function nest(f,name,d,tp){
 }
 /* أقسام كل حقولها مخفية بتختفي كمان */
 function show(){KINDS[S.kind].sections.forEach((s,i)=>{const off=!Object.keys(s.f).some(visible),a=$('#sec'+i),b=$(`.fsecs [data-v="${i}"]`);if(a)a.hidden=off;if(b)b.hidden=off})}
-function set(f,v){S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c'),i=$('#'+fid(x));if(c)c.value=P[x].c;else if(i?.matches('input')){delete S.loose[x];i.value=labelOf(S.F[x],P[x])||''}}cc.touched(S,f);if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);const ob=$(`[data-act=fOpen][data-v="${f}"]`);if(ob)ob.hidden=!linked(f);if(f==='fa'&&S.F.name)dup('name');later()}
+function set(f,v){const c0=S.multi&&S.raw.amount.c;S.raw[f]=v;const P=KINDS[S.kind].onSet?.(f,v,S.raw);if(P)for(const x in P){S.raw[x]=P[x];const c=$('#'+fid(x)+'_c'),i=$('#'+fid(x));if(c)c.value=P[x].c;else if(i?.matches('input')){delete S.loose[x];i.value=labelOf(S.F[x],P[x])||''}}cc.touched(S,f);if(S.multi){rw.pair(S);if(f!=='amount')rw.coins(S,c0);if(f==='date')rw.day(S);cc.paint(S)}if(S.err[f])err(f,null);for(const x in S.F)if(S.F[x].when)$(`[data-f="${x}"]`).hidden=!visible(x);show();dots();dup(f);const ob=$(`[data-act=fOpen][data-v="${f}"]`);if(ob)ob.hidden=!linked(f);if(f==='fa'&&S.F.name)dup('name');if(S.multi){if(f==='type'&&S.up)rowsDraw('');else rw.paint(S,t('save'))}later()}
 /* اختيار من برّا الحقل (خطوات الحساب) */
 export function putField(f,v){if(!S||!S.F[f])return;delete S.loose[f];set(f,v);const i=$('#'+fid(f));if(i?.matches('input'))i.value=labelOf(S.F[f],v)}
 /* ---- الحفظ ---- */
+/* حفظ كل الأسطر مرة وحدة: يا بينحفظوا كلهم يا ولا واحد */
+async function saveRows(again){
+  const s=S,at=s.at,out=[];rw.stash(s);let bad=-1;
+  for(let i=0;i<s.rows.length;i++){
+    const r=s.rows[i];r.bad=false;if(!rw.filled(r))continue;rw.load(s,i);const v=vet(s);
+    if(v.first){r.bad=!rw.HEAD.includes(v.first);if(bad<0)bad=i}else out.push(v);
+  }
+  if(bad>=0||!out.length){rw.load(s,Math.max(0,bad));const v=vet(s);rowsDraw('');for(const f in v.E)err(f,v.E[f]);return stop(v.first)}
+  rw.load(s,at);s.busy=true;
+  const ok=await ask(rw.sure(s,out.map(o=>o.now)),t('saveIt'),t('cancel'));if(!ok||S!==s){s.busy=false;return}
+  const L=out.map(o=>['tx',newId(),o.vals]);
+  try{
+    const ids=L.flatMap(x=>(x[2].files||[]).map(f=>f.i));if(ids.length)await data.files().keep(ids);
+    await data.saveAll(L);s.done=true;clearTimeout(timer);await queue;await data.putDraft(s.key,null,s.enc);data.setCoin(L.at(-1)[2].amount.c);
+  }catch(e){console.error(e);s.busy=false;s.done=false;return toast(t('saveFail'))}
+  if(again)cc.keep(s);if(S===s)S=null;pre.delete(s.tok);const home=KINDS.tx.home;
+  toast(L.length>1?rw.done(L.length):t('savedX',{x:titleOf('tx',data.get('tx',L[0][1]))}));
+  if(again){if(location.hash.startsWith(home+'/new'))data.redraw(true);else go(home+'/new')}else go(s.home?KINDS.person.home+'/'+s.home:L.length>1?home:home+'/'+L[0][1]);
+}
+function stop(f){const i=$('#'+fid(f));(i.matches('input,textarea,button')?i:$('button',i)).focus({preventScroll:true});i.closest('.fld').scrollIntoView({block:'center'});return toast(t('fixFields'))}
+/* فحص اللي بالشاشة: vals للحفظ، now كل الظاهر، E الأخطاء */
+function vet(s){
+  const vals={},now={},E={};let first=null;
+  for(const f in s.F){
+    if(!visible(f))continue;
+    try{if(s.loose[f])throw new Bad(canAdd(s.F[f])?'looseAdd':'loosePick');const v=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);if(s.F[f].req&&isEmpty(v))throw new Bad('required');now[f]=v;if(!isEmpty(v))vals[f]=v}catch(x){if(!(x instanceof Bad))throw x;E[f]=x;first||=f}
+  }
+  if(!first){const bad={...checkRec(s.kind,now,null),...checkTx(s.kind,now,null)};for(const f in bad){E[f]=new Bad(bad[f]);first||=f}}
+  return {vals,now,E,first};
+}
 async function save(again){
-  if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));const s=S,vals={};let first=null;
+  if(!S||S.busy)return;if(S.adding)return toast(t('filesBusy'));if(S.multi&&S.rows.length>1)return saveRows(again);const s=S,vals={};let first=null;
   for(const f in s.F){
     if(!visible(f)){if(s.id&&s.F[f].wipe&&isEmpty(s.raw[f])&&changed(f))vals[f]='';continue}let e=null,v;
     try{if(s.loose[f])throw new Bad(canAdd(s.F[f])?'looseAdd':'loosePick');v=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);if(s.F[f].req&&isEmpty(v))throw new Bad('required')}catch(x){if(!(x instanceof Bad))throw x;e=x}
@@ -116,7 +162,7 @@ async function save(again){
     if(s.id?changed(f):!isEmpty(v))vals[f]=v;
   }
   const now={};if(!first){for(const f in s.F)if(visible(f))now[f]=TYPES[s.F[f].t].value(s.raw[f],s.F[f]);const bad={...checkRec(s.kind,now,s.id),...checkTx(s.kind,now,s.id)};for(const f in bad){err(f,new Bad(bad[f]));first||=f}}
-  if(first){const i=$('#'+fid(first));(i.matches('input,textarea,button')?i:$('button',i)).focus({preventScroll:true});i.closest('.fld').scrollIntoView({block:'center'});return toast(t('fixFields'))}
+  if(first)return stop(first);
   if(s.kind==='tx'){const q=confirmTx(now,s.id);if(q){s.busy=true;const ok=await ask(q,t('saveIt'),t('cancel'));s.busy=false;if(!ok||S!==s)return}}
   if(KINDS[s.kind].sure){s.busy=true;const ok=await KINDS[s.kind].sure(now,s.id);s.busy=false;if(!ok||S!==s)return}
   const id=s.id||newId(),home=KINDS[s.kind].home;let A={};s.busy=true;
@@ -148,14 +194,14 @@ actions.fSec=i=>$('#sec'+i).classList.remove('fcl')||$('#sec'+i).scrollIntoView(
 async function drop(s){s.done=true;await queue;await data.putDraft(s.key,null,s.enc);if(S===s)S=null}
 actions.fDrop=async()=>{const s=S;if(dirty()&&!await ask(t('dropAsk'),t('dropYes'),t('keepEdit')))return;await drop(s);const bk=s.id&&from.get(s.kind+'/'+s.id);if(bk){from.delete(s.kind+'/'+s.id);hop=true;return go(bk)}s.id?go(KINDS[s.kind].home+'/'+s.id):data.redraw(true)};
 actions.fClear=()=>{
-  const was=structuredClone({raw:S.raw,loose:S.loose}),way=S.way;for(const f in S.F)S.raw[f]=JSON.parse(S.orig[f]);S.loose={};S.err={};cc.init(S);later();data.redraw();
+  const was=structuredClone({raw:S.raw,loose:S.loose,...(S.multi?{rows:S.rows,at:S.at}:{})}),way=S.way;for(const f in S.F)S.raw[f]=JSON.parse(S.orig[f]);S.loose={};S.err={};cc.init(S);if(S.multi)rw.reset(S);later();data.redraw();
   toast(t('cleared'),{label:t('undo'),fn:()=>{if(S?.way!==way)return;Object.assign(S,was);later();data.redraw()}});
 };
 /* ---- القائمة مع البحث والإضافة ---- */
 const fieldOf=e=>e.closest?.('[data-f]')?.dataset.f;
 const coinOf=i=>i.id.endsWith('_c')&&S.F[fieldOf(i)].t==='money';
 const defOf=i=>{if(coinOf(i))return {t:'coin'};const d=S.F[fieldOf(i)];return d.t==='person'&&S.kind==='person'?{...d,not:S.id}:d};
-actions.fCc=v=>{if(!S)return;for(const f of cc.pickCc(S,v))if(S.err[f])err(f,null);later();const i=document.activeElement;if(i?.matches('#rec [role=combobox]')&&!$('#'+i.id+'_l').hidden&&defOf(i).t==='acct'){cur=0;wide='';menu(i,'')}};
+actions.fCc=v=>{if(!S)return;const c0=S.multi&&S.raw.amount.c;for(const f of cc.pickCc(S,v))if(S.err[f])err(f,null);if(S.multi){rw.pair(S);rw.coins(S,c0);cc.paint(S);rw.paint(S,t('save'))}later();const i=document.activeElement;if(i?.matches('#rec [role=combobox]')&&!$('#'+i.id+'_l').hidden&&defOf(i).t==='acct'){cur=0;wide='';menu(i,'')}};
 let cur=0,opts=[],wide='';
 function menu(i,q){
   const d=defOf(i),f=fieldOf(i),ul=$('#'+i.id+'_l'),w=norm(q);
@@ -224,7 +270,7 @@ export function startForm(){
   on('input',(e,i)=>{
     const f=fieldOf(i);if(!f||i.type==='file')return;
     if(i.matches('[data-ft]')){const id=i.closest('[data-fid]').dataset.fid;return set(f,S.raw[f].map(x=>x.i===id?{...x,n:i.value}:x))}
-    if(i.matches('[role=combobox]')){cur=0;S.loose[f]=i.value.trim();if(!S.loose[f])delete S.loose[f];if(S.err[f])err(f,null);menu(i,i.value);return later()}
+    if(i.matches('[role=combobox]')){cur=0;S.loose[f]=i.value.trim();if(!S.loose[f])delete S.loose[f];if(S.err[f])err(f,null);menu(i,i.value);if(S.multi)rw.paint(S,t('save'));return later()}
     const w=west(i.value);if(w!==i.value){const p=i.selectionStart;i.value=w;try{i.setSelectionRange(p,p)}catch{}}
     set(f,S.F[f].t==='money'?{...S.raw[f],a:i.value}:i.value);
   });
@@ -257,6 +303,7 @@ export function startForm(){
     if(e.key==='Escape'){e.preventDefault();return cb?shut(i):actions.fBack()}
     if(cb&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();cur=Math.max(0,Math.min(opts.length-1,cur+(e.key==='ArrowDown'?1:-1)));return menu(i,S.loose[fieldOf(i)]||'')}
     if(e.key==='Backspace'&&i.matches('[role=combobox]')&&!i.value&&defOf(i).t==='tags'){const f=fieldOf(i);if(S.raw[f].length){set(f,S.raw[f].slice(0,-1));$('#'+fid(f)+'_t').innerHTML=chips(fid(f),S.F[f],S.raw[f]);menu(i,'')}return}
+    if(S.multi&&i.id==='f_memo'&&i.matches('input')&&!e.shiftKey&&(e.key==='Enter'||e.key==='Tab'&&S.raw.amount.a&&S.at===S.rows.length-1)){e.preventDefault();return rowNext()}
     if(e.key==='Enter'&&i.matches('#rec input')){
       e.preventDefault();if(cb&&opts.length&&(i.value.trim()||cur)&&(S.loose[fieldOf(i)]||cur))return choose(i,opts[cur]);
       const L=[...document.querySelectorAll('#rec input:not([type=file]):not([data-ft]),#rec textarea,#rec .sw,#rec .seg')].filter(x=>x.offsetParent),n=L[L.indexOf(i)+1];n?(n.matches('.seg')?$('button',n):n).focus():$('[data-act=fSave]').focus();
