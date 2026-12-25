@@ -3,7 +3,7 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,showField,dateText,decimals} from './fields.js';
 import {t,pick} from './i18n.js';
-import {esc,norm,actions} from './ui.js';
+import {esc,norm,actions,viewOf} from './ui.js';
 import {convert} from './fx.js';
 import {OLD} from './templates.js';
 const A=id=>data.get('acct',id),iso=s=>'⁨'+s+'⁩';
@@ -91,6 +91,7 @@ export function totals(ty){
 }
 const mt=(n,c)=>moneyText({n,c})+' '+c,ccName=cc=>cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{type:'region'}).of(cc):'—';
 const TS={cc:localStorage.getItem('j1.totcc')||'',ty:localStorage.getItem('j1.totty')||''};
+viewOf(()=>TS.ty,v=>{TS.ty=v;v?localStorage.setItem('j1.totty',v):localStorage.removeItem('j1.totty')},'');
 export const here=()=>TS.cc;
 KINDS.acct.head=()=>{const all=totals('');if(!all.length)return '';
   if(!all.some(x=>x.cc===TS.cc))TS.cc=all[0].cc;

@@ -8,11 +8,12 @@ import {openRep,kbox} from './repwin.js';
 import {lgHas} from './lg.js';
 import {S as LS,loadS} from './lg_shim.js';
 import {prefs} from './prefs.js';
-import {$,esc,norm,actions} from './ui.js';
+import {$,esc,norm,actions,viewObj} from './ui.js';
 import {paintThumbs} from './viewer.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,F=()=>fieldsOf('person'),name=p=>titleOf('person',p);
 const BANDS=[[0,17,()=>T('أقل من 18','Under 18')],[18,39,()=>'18 – 39'],[40,59,()=>'40 – 59'],[60,74,()=>'60 – 74'],[75,89,()=>'75 – 89'],[90,200,()=>T('90 وأكثر','90 and over')]];
 const U={v:localStorage.getItem('j1.dth.v')||'cards',s:localStorage.getItem('j1.dth.s')||'dod',q:'',f:{}};
+viewObj(U,['v','s']);
 export const dead=()=>data.list('person').filter(p=>!p._del&&!p._arc&&(p.dod||p.roles?.includes('dead')));
 /* العمر: من التاريخ الكامل بالزبط، ومن سنة الميلاد بس تقريباً */
 export function age(p){const d=p.dod;if(!d)return null;const y=p.dob?+p.dob.slice(0,4):+p.doby||0;if(!y)return null;let a=+d.slice(0,4)-y;if(p.dob&&d.slice(5)<p.dob.slice(5))a--;return a>=0&&a<130?a:null}

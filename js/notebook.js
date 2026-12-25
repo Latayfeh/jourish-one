@@ -9,7 +9,7 @@ import {isOpen} from './vault.js';
 import {openRep} from './repwin.js';
 import {addTo,clip} from './attach.js';
 import {gallery,paintThumbs} from './viewer.js';
-import {$,esc,actions,forms,changes,toast,pDate} from './ui.js';
+import {$,esc,actions,forms,changes,toast,pDate,viewOf} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,H=KINDS.note.home,ISO=/^\d{4}-\d{2}-\d{2}$/;
 const loc=()=>prefs.lang==='en'?'en-GB':'ar-JO-u-nu-latn';
 const fmtD=(d,o,l=loc())=>new Intl.DateTimeFormat(l,{timeZone:'UTC',...o}).format(new Date(d+'T12:00:00Z'));
@@ -19,6 +19,7 @@ const notes=()=>data.list('note').filter(r=>!r._arc&&!r._del),pid=d=>'day-'+d,is
 const filesOf=d=>{const r=data.get('note',pid(d));return r&&!r._del?r.files||[]:[]};
 const bodyOf=d=>{const r=data.get('note',pid(d));return r&&!r._del?r.body||'':''};
 let TB='rem',DAY='',M='',last='',timer=0,rep={y:'',m:''};
+viewOf(()=>[TB,DAY,M],v=>{[TB,DAY,M]=v});
 /* ---- الحفظ التلقائي ---- */
 let chain=Promise.resolve();
 function flush(){clearTimeout(timer);const e=$('#nbt');if(!e||!isOpen())return chain;const d=e.dataset.d,v=e.value;if(v===last)return chain;

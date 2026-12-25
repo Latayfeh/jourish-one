@@ -3,9 +3,10 @@ import * as data from './data.js';
 import {item,itemName,items,allCodes,west} from './fields.js';
 import {newId} from './crypto.js';
 import {t,pick} from './i18n.js';
-import {$,esc,norm,toast,ask,actions,forms} from './ui.js';
+import {$,esc,norm,toast,ask,actions,forms,viewOf} from './ui.js';
 const TABS=[['cat','🗂️','lCats'],['noteTag','🏷️','lTags'],['project','🏗️','lProjects'],['market','🏛️','lMarkets'],['pay','💳','lPays'],['trade','🔧','lTrades'],['rel','👪','lRels'],['country','🌍','lCountries'],['coin','💱','lCoins']],CODE=['country','coin'];
 let tab='cat',arc=false,D=null;
+viewOf(()=>[tab,arc],v=>{[tab,arc]=v});
 const TYPE={out:'tOut',in:'tIn',both:'tBoth'},ON={xfer:'tBanks',card:'tCards',cash:'tCash',wallet:'tWallet',cus:'tCus'};
 function row(r,U,i,n){
   const c=CODE.includes(r.list),u=U.get(r.id)||0,id=esc(r.id),x=itemName(r);

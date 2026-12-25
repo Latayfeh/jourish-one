@@ -3,7 +3,7 @@ import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText} from './fields.js';
 import {t,pick} from './i18n.js';
-import {esc,actions,changes,toast} from './ui.js';
+import {esc,actions,changes,toast,viewOf} from './ui.js';
 import {me} from './vault.js';
 import {lastShop} from './oldmoney.js';
 import {closeBox} from './shopfix.js';
@@ -39,6 +39,7 @@ export function calc(){const bx=live('sbox'),cash=bx.find(b=>b.kind==='cash')?.i
   return {bal,Y,mb,sets,cash,bank,usa,rcv,inT,outT}}
 
 let T='sum',YS='',BV='lines';
+viewOf(()=>[T,YS,BV],v=>{[T,YS,BV]=v});
 actions.shTab=v=>{T=v;data.redraw()};actions.shY=v=>{YS=v;data.redraw()};actions.shBv=v=>{BV=v;data.redraw()};
 const TABS=[['sum','🏠','shTSum'],['bank','🏦','shTBank'],['out','💸','shTOut'],['in','💰','shTIn'],['cont','🚢','shTCont'],['cars','🚗','shTCars'],['emp','👷','shTEmp'],['pt','🤝','shTPt'],['usa','🌎','shTUsa'],['rep','📑','shTRep']];
 const years=()=>[...new Set(live('shop').map(x=>yr(x.date)).filter(Boolean))].sort().reverse();

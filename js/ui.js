@@ -10,6 +10,13 @@ export function toast(m,act){
 export const norm=s=>String(s??'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[\u0623\u0625\u0622]/g,'\u0627').replace(/\u0629/g,'\u0647').replace(/\u0649/g,'\u064A').replace(/\s+/g,' ').trim();
 /* كل زر: data-act="اسم" وdata-v="قيمة". ما في كود جوّا الـ HTML */
 export const actions={};
+/* حالة العرض (بحث، فرز، تبويبات، سنة): كل شاشة بتسجّل تبعتها هون، والدخول من رابط بيرجّعها للأصل. التفضيلات (دولة، عملة، شكل العرض) مش منها */
+const VS=[],cp=o=>structuredClone(o),js=o=>JSON.stringify(o,(k,v)=>v instanceof Set?[...v]:v instanceof Map?[...v]:v);
+export const viewOf=(get,set,def=cp(get()))=>{VS.push([get,set,def])};
+export const viewObj=(o,keep=[])=>viewOf(()=>Object.fromEntries(Object.entries(o).filter(([k])=>!keep.includes(k))),v=>{for(const k of Object.keys(o))if(!keep.includes(k))delete o[k];Object.assign(o,v)});
+export const viewNow=()=>VS.map(v=>cp(v[0]()));
+/* بلا قيمة: الأصل. soft: بس اللي لسا على الأصل بيرجع للمحفوظ */
+export const viewSet=(A,soft)=>VS.forEach((v,i)=>{if(!soft||js(v[0]())===js(v[2]))v[1](cp(A?A[i]:v[2]))});
 export const forms={},changes={};
 /* سؤال نعم/لا. التسكير بأي طريقة = لا */
 /* صوت قصير للتأكيد (بدون ملفات صوت) */

@@ -15,13 +15,14 @@ import {listRep} from './repwin.js';
 import {prefs} from './prefs.js';
 import {t} from './i18n.js';
 import {steps,wayOf,moveName,inW,pmSet} from './banks.js';
-import {$,esc,norm,toast,ask,actions,changes,forms,chime} from './ui.js';
+import {$,esc,norm,toast,ask,actions,changes,forms,chime,viewObj} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,PAGE='#/daily/journal',BUILD='project-build',live=k=>data.list(k).filter(r=>!r._del&&!r._arc),A=id=>id&&data.get('acct',id),acN=id=>A(id)?titleOf('acct',A(id)):'',pN=id=>id&&data.get('person',id)?titleOf('person',data.get('person',id)):'',mt=v=>moneyText(v)+' '+v.c;
 const K=()=>({out:['🧾',T('صرفت','Spent')],in:['💰',T('قبضت','Received')],pay:['💸',T('دفعت لشخص','Paid a person')],recv:['📥',T('استلمت من شخص','Got from a person')],move:['🔁',T('حوّلت بين حساباتي','Moved between accounts')]});
 const SEC=()=>[['me','👤',T('شخصي','Personal')],['fam','👨‍👩‍👧',T('العائلة','Family')],['trip','✈️',T('سفرة','Trip')],['hb','🏗',T('البناء','Building')]];
 const minus=r=>r.dir==='out'||r.dir==='pay';
 export const posted=r=>{const x=r.tx&&data.get('tx',r.tx);return !!x&&!x._del};
 const V={f:'all',sec:'me',n:8};
+viewObj(V);
 /* ---- الإعدادات: الدولة على هالجهاز، والحساب الافتراضي وطريقة الترحيل مع بياناتك ---- */
 const user=()=>data.get('user',me()?.id)||{},J=s=>{try{return JSON.parse(s||'{}')||{}}catch{return {}}};
 export const cc=()=>{const L=countries(),x=localStorage.getItem('j1.jcc');if(x&&L.includes(x))return x;const tr=tripAt(today())?.country;return tr&&L.includes(tr)?tr:L.includes('AE')||!L.length?'AE':L[0]};
@@ -148,6 +149,8 @@ actions.jdNew=v=>{if(v==='pay:hb')return actions.conPay('');const [dir,sec,pre='
   const s=sec||'me',keep=F&&F.dir===dir&&F.sec===s&&(F.pre||'')===pre&&F.rows.some(r=>r.a||r.memo);if(!keep){const c=cc(),tr=s==='trip'?(tripAt(today())||live('trip').sort((a,b)=>(b.from||'').localeCompare(a.from||''))[0]):null,ac=tr&&tr.country&&tr.country!==c?defOf(tr.country)||defOf(c):defOf(c);
     F={dir,sec:s,acct:ac||'',to:'',cur:A(ac)?.coin||curOf(c),date:today(),mem:'',trip:tr?.id||'',who:'',rows:[blank()],pre,st:{acct:{},to:{}},cs:{acct:A(ac)?.country||c,to:c}};if(pre)preset(pre,c)}
   draw();if(keep)toast(T('رجّعتلك اللي كنت كاتبه','Your unsaved lines are back'));((!F.who&&$('#jm_who'))||$('#jmf .jma'))?.focus()};
+/* سكّرت بلا حفظ: المرة الجاي بتفتح فاضية، واللي كان مكتوب بيرجع بكبسة */
+$('#dlg').addEventListener('close',()=>{if(!F||$('#dlg').open)return;read();const was=F;F=null;if(was.who||was.rows.some(r=>r.a||r.memo))toast(T('سكّرت بلا ما تسجّل.','Closed without saving.'),{label:T('رجّع اللي كتبته','Bring it back'),fn:()=>{F=was;draw()}})});
 changes.jmHead=i=>{read();if(i.id==='jm_acct'&&A(i.value)&&!F.rows.some(r=>r.a))F.cur=A(i.value).coin;else if(i.id==='jm_acct'&&A(i.value)&&F.cur!==A(i.value).coin)toast(T(`انتبه: عملة الحساب ${A(i.value).coin}`,`Account currency is ${A(i.value).coin}`));draw();$('#'+i.id)?.focus()};
 changes.jmDay=i=>{for(const d of document.querySelectorAll('.jmt'))if(!d.dataset.own)d.value=i.value};changes.jmDate=i=>{i.dataset.own='1'};
 changes.jmItem=s=>{if(s.value!=='__new')return;s.closest('.jmi').insertAdjacentHTML('beforeend',`<input class="jmn" autocomplete="off" dir="auto" maxlength="60" placeholder="${T('اسم البند الجديد','New item name')}">`);s.hidden=true;s.nextElementSibling.focus()};

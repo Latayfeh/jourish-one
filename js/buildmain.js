@@ -8,7 +8,7 @@ import {conTable,bar as conBar} from './deals.js';
 import {prefs} from './prefs.js';
 import {ranks} from './rank.js';
 import {conOf,supOf} from './supbal.js';
-import {esc,actions} from './ui.js';
+import {esc,actions,viewOf} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del&&!r._arc),C='ILS';
 const mm=(n,c=C)=>moneyText({n:Math.round(n),c})+' '+c,N=(n,c)=>`<td class="num ${n<0?'neg':''}" dir="ltr">${n?esc(mm(n,c)):''}</td>`;
 const sum=L=>L.reduce((n,x)=>n+(x.amount?.c===C?x.amount.n:0),0),yr=d=>(d||'').slice(0,4);
@@ -18,6 +18,7 @@ const a=(k,r)=>`<a href="${KINDS[k].home}/${esc(r.id)}">${esc(titleOf(k,r))}</a>
 const group=(L,f)=>{const M=new Map();for(const x of L){const k=f(x);M.set(k,(M.get(k)||0)+(x.amount?.c===C?x.amount.n:0))}return [...M].sort((p,q)=>q[1]-p[1])};
 const coins=L=>{const M=new Map();for(const x of L)if(x.amount?.n)M.set(x.amount.c,(M.get(x.amount.c)||0)+x.amount.n);return [...M].map(([c,n])=>mm(n,c)).join(' · ')||'—'};
 let V='sum',Y='';
+viewOf(()=>[V,Y],v=>{[V,Y]=v});
 actions.bmTab=v=>{V=v;data.redraw()};actions.bmY=v=>{Y=v;data.redraw()};
 const TABS=()=>[['sum','🏠',T('الملخص','Summary')],['st','🧱',T('المراحل','Stages')],['cost','💸',T('المصاريف','Costs')],['who','👷',T('المعلمين والموردين','Contractors')],['deal','🤝',T('الاتفاقيات','Agreements')],['mat','📦',T('المواد','Materials')],['land','🌱',T('ثمن الأرض','Land price')]];
 const state=s=>s.gen?'📂':!s.from?'⏳':s.to?'✅':'🟠';

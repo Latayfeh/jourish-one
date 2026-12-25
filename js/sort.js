@@ -1,5 +1,6 @@
 /* الفرز: مفتاح مقارنة من النص الظاهر (تاريخ، رقم، أو اسم)، وكبسة على راس العمود بأي جدول بالموقع */
 import {prefs} from './prefs.js';
+import {viewOf} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
 export function keyOf(v){
   const s=String(v??'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').trim();if(!s||s==='—'||s==='؟')return '';
@@ -8,7 +9,8 @@ export function keyOf(v){
   return s.replace(/^[^\p{L}\d]+/u,'')||s}
 /* الفاضي بالآخر دايماً، والأرقام قبل الأسماء */
 export function cmpKey(a,b,d=1){const x=a==='',y=b==='';if(x||y)return x-y;const p=typeof a==='number',q=typeof b==='number';if(p!==q)return (p?-1:1)*d;return (p?a-b:a.localeCompare(b,prefs.lang,{numeric:true}))*d}
-const M=new Map(),idOf=(tb,i)=>location.hash+'#'+i+'#'+tb.tHead.textContent;
+const M=new Map();viewOf(()=>M,v=>{M.clear();for(const x of v)M.set(...x)});
+const idOf=(tb,i)=>location.hash+'#'+i+'#'+tb.tHead.textContent;
 /* الجداول اللي فيها «الرصيد بعد الحركة» أو سطور مدموجة ترتيبها من التاريخ، فما بتنفرز */
 const okT=tb=>{const H=tb.tHead,B=tb.tBodies;if(!H||H.rows.length!==1||B.length!==1||B[0].rows.length<3||tb.closest('.lgx,.paper,.ltab'))return false;const n=H.rows[0].cells.length;
   return !/رصيد بعد|الرصيد الجاري|Running|Balance after/.test(H.textContent)&&[...B[0].rows].every(r=>r.cells.length===n&&[...r.cells].every(c=>c.colSpan===1&&c.rowSpan===1))};

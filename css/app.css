@@ -238,6 +238,7 @@ label.lk{display:inline-flex;align-items:center}
 .sw[aria-checked=true]{background:#1f7a4d;border-color:#1f7a4d}
 .sw[aria-checked=true] span{background:#fff;transform:translateX(28px)}
 [dir=rtl] .sw[aria-checked=true] span{transform:translateX(-28px)}
+.sw{position:relative}.sw::after{position:absolute;inset-inline-start:calc(100% + 10px);top:50%;transform:translateY(-50%);font-weight:700;color:var(--ink,inherit);white-space:nowrap}[lang=ar] .sw::after{content:'لا'}[lang=ar] .sw[aria-checked=true]::after{content:'نعم'}[lang=en] .sw::after{content:'No'}[lang=en] .sw[aria-checked=true]::after{content:'Yes'}
 .fbar{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 18px rgb(0 0 0/.08);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .fbar .p{min-width:130px}
 .warnbox{border:2px solid #e2a017}

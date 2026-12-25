@@ -8,7 +8,7 @@ import {face,tyBox} from './people.js';
 import {supBals} from './supbal.js';
 import {heldKind,user,saveU} from './seclock.js';
 import {prefs} from './prefs.js';
-import {esc,norm,actions,changes,toast,ask} from './ui.js';
+import {esc,norm,actions,changes,toast,ask,viewObj} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del&&!r._arc),P=id=>id?data.get('person',id):null,u=(k,id)=>KINDS[k].home+'/'+esc(id),m=(n,c)=>moneyText({n,c})+' '+c;
 const OFF=new Set(['person','heir','lgcy','mtot','semp']),PF={};
 const pf=k=>PF[k]||=Object.entries(fieldsOf(k)).filter(([,f])=>f.t==='person').map(x=>x[0]);
@@ -25,6 +25,7 @@ export function linksOf(pid){const out=[],R=rentsOf(pid);
 const NM={tx:['الحركات','Transactions'],acct:['حسابات وصناديق معه أو إله','Accounts & boxes'],lease:['عقود الإيجار','Leases'],rentp:['دفعات الإيجار','Rent payments'],doc:['الوثائق','Documents'],cost:['مصاريف البناء','Building costs'],deal:['الاتفاقيات','Agreements'],vbill:['كشف المعلم أو المورّد','Contractor statement'],mat:['فواتير المواد','Material invoices'],recur:['الدفعات المتكررة','Recurring'],event:['المناسبات','Occasions'],edu:['التعليم','Education'],note:['المذكرات','Notes'],will:['الوصية','Will'],val:['المقتنيات','Valuables'],gua:['الضمانات والشيكات','Guarantees & cheques'],remit:['الحوالات','Remittances'],jd:['اليومية المؤقتة','Journal'],marriage:['الزواج','Marriages']};
 const nameK=k=>{const n=NM[k];return n?T(...n):KINDS[k].one[prefs.lang==='en'?1:0]};
 const S={open:new Set(),all:new Set()};
+viewObj(S);
 function mini(k,L){const n=S.all.has(k)?L.length:6,C=columns(k,L).filter(c=>!c.b).slice(0,k==='tx'?7:5),t1=r=>k==='lease'?leaseName(r):KINDS[k].lead?.v(r)||titleOf(k,r);
   return `<div class="tw"><table class="stmt"><thead><tr><th>${esc(nameK(k))}</th>${C.map(c=>`<th class="${c.n?'num':''}">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${L.slice(0,n).map(r=>`<tr><td><a href="${u(k,r.id)}">${esc(t1(r))}</a></td>${C.map(c=>{const v=c.m?c.m(r):0;return c.h?`<td class="${c.c||''}">${c.h(r)}</td>`:`<td class="${c.n?'num':''} ${c.c||''}">${esc(c.m?v?.c?m(v.n,v.c):'':String(c.v(r)||'').slice(0,90))}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>${L.length>n?`<p><button class="btn sm" data-act="tcAll" data-v="${k}">${T(`كلهم (${L.length})`,`All (${L.length})`)}</button></p>`:''}`}
 actions.tcAll=k=>{S.all.add(k);data.redraw()};
@@ -37,7 +38,7 @@ export function traceBox(r){const A=linksOf(r.id);if(!A.length)return '';
 {const o=KINDS.person.top;KINDS.person.top=r=>traceBox(r)+(o?o(r):'')}
 /* ---- كشوف الجهات: كل اللي بتتعامل معهم ---- */
 const G=()=>[['','👥',T('الكل','All')],['ten','🔑',T('مستأجرين','Tenants')],['worker','👷',T('معلمين','Contractors')],['sup','📦',T('مورّدين','Suppliers')],['cus','💼',T('عُهد وصناديق','Custody & boxes')],['oth','🤝',T('غيرهم','Others')]];
-const Q={g:'',q:'',bal:false,t:''},okT=x=>!Q.t||tpOf(x.p)===Q.t;
+const Q={g:'',q:'',bal:false,t:''},okT=x=>!Q.t||tpOf(x.p)===Q.t;viewObj(Q);
 export function partyRows(){
   const M=new Map(),at=id=>{const p=P(id);if(!p||p._del||p._arc)return null;return M.get(id)||M.set(id,{p,g:new Set(),w:[],last:'',B:[]}).get(id)};
   for(const l of live('lease')){const x=at(l.tenant);if(x){x.g.add('ten');x.w.push([l.status==='off'?1:0,'📜 '+leaseName(l),u('lease',l.id)])}}

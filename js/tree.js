@@ -3,9 +3,10 @@ import {KINDS,isOrg} from './kinds.js';
 import * as data from './data.js';
 import {titleOf} from './fields.js';
 import {t} from './i18n.js';
-import {esc,actions,changes} from './ui.js';
+import {esc,actions,changes,viewObj} from './ui.js';
 import {face,deadBox} from './people.js';
 const S={root:localStorage.getItem('j1.troot')||'',me:localStorage.getItem('j1.tme')||'',v:localStorage.getItem('j1.tv')||'all',open:new Set(),q:''};
+viewObj(S,['root','me','v']);
 const live=()=>data.list('person').filter(r=>!r._del&&!isOrg(r));
 function index(){const P=live(),K=new Map(),byId=new Map(P.map(p=>[p.id,p]));
   for(const p of P)for(const x of [p.fa,p.mo])if(x&&byId.has(x)){(K.get(x)||K.set(x,[]).get(x)).push(p)}

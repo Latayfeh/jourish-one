@@ -4,7 +4,7 @@ import * as data from './data.js';
 import {titleOf,labelOf} from './fields.js';
 import {pic} from './records.js';
 import {prefs} from './prefs.js';
-import {esc,norm,actions,toast,ask} from './ui.js';
+import {esc,norm,actions,toast,ask,viewOf} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del&&!r._arc);
 const W=s=>new Set(s.split(' ').map(norm));
 const SVC=W('كهرباء ماء مياه انترنت إنترنت اتصالات اشتراك هاتف غاز نفايات تأمين تامين اتصال electricity water internet telecom subscription insurance gas');
@@ -22,6 +22,7 @@ export function suggest(r,kin=kinOf()){
 /* إله أولاد أو زواج: شخص أكيد */
 function kinOf(){const S=new Set();for(const r of live('person')){if(r.fa)S.add(r.fa);if(r.mo)S.add(r.mo)}for(const m of live('marriage')){S.add(m.h);S.add(m.w)}return S}
 const PK=new Map();let q='',more=60;
+viewOf(()=>[q,more],v=>{[q,more]=v});
 const pend=()=>{const kin=kinOf();return live('person').filter(r=>tpOf(r)!=='am'&&!r.tp).map(r=>({r,s:suggest(r,kin)})).filter(x=>x.s.n).sort((a,b)=>(a.s.t?0:1)-(b.s.t?0:1)||titleOf('person',a.r).localeCompare(titleOf('person',b.r),'ar'))};
 const row=(r,v)=>`<li data-ty="${esc(r.id)}"><span class="tyn">${pic('person',r)}<span><a href="${KINDS.person.home}/${esc(r.id)}">${esc(titleOf('person',r))}</a><small class="mut">${esc([r.nick,labelOf({t:'flags'},r.roles)].filter(Boolean).join(' · '))}</small></span></span><span class="seg" role="group" aria-label="${esc(titleOf('person',r))}">${['p','org','svc'].map(k=>`<button data-act="tyPick" data-v="${esc(r.id)}:${k}" aria-pressed="${v===k}">${TP[k][0]} ${esc(T(...TP[k][1]))}</button>`).join('')}</span></li>`;
 const val=(r,s)=>PK.get(r.id)??(s?s.t:tpOf(r));

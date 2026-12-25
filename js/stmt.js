@@ -4,11 +4,12 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,dateText} from './fields.js';
 import {t} from './i18n.js';
-import {esc,actions} from './ui.js';
+import {esc,actions,viewObj} from './ui.js';
 import {HOOK} from './people.js';
 import {BLD} from './money.js';
 const L=k=>data.list(k).filter(r=>!r._del);
 const S={yr:''};
+viewObj(S);
 const own=pid=>[pid,...L('person').filter(p=>p.owner===pid).map(p=>p.id)];
 /* الباقي إله بحساب البناء، هو واللي تابعين إله */
 export const bldOf=pid=>own(pid).reduce((n,p)=>n+(BLD.has(p)?BLD.bal(p):0),0);

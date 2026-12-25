@@ -4,7 +4,7 @@ import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf} from './fields.js';
 import {t,pick} from './i18n.js';
-import {esc,actions,toast,ask} from './ui.js';
+import {esc,actions,toast,ask,viewOf} from './ui.js';
 import {ck,selBar} from './sel.js';
 import {effect,balances,totals,netBal,SAVING} from './money.js';
 import {newId} from './crypto.js';
@@ -91,7 +91,7 @@ export function shopReport(yr){const Y=[...new Set(live('shop').map(x=>(x.date||
   ${!yr&&Y.length>1?`<h3>📅 ${t('shByYear')}</h3><table class="stmt"><thead><tr><th>${t('shYear')}</th><th class="num">${t('shIn')}</th><th class="num">${t('shOut')}</th><th class="num">${t('shNet')}</th></tr></thead><tbody>${Y.map(y=>{const c=shopCalc(y);return `<tr><td>${y}</td><td class="num">${esc(mm(c.I))}</td><td class="num">${esc(mm(c.X))}</td><td class="num">${esc(mm(c.I-c.X))}</td></tr>`}).join('')}</tbody></table>`:''}
   ${cars.length?`<h3>🚗 ${t('shCars')}</h3><table class="stmt"><tbody>${cars.map(c=>`<tr><td>${esc(c.name)}</td><td class="num">${esc(mm(c.cost?.n||0))}</td><td class="num">${esc(mm(c.sold?.n||0))}</td><td class="num">${c.sold?esc(mm((c.sold?.n||0)-(c.cost?.n||0))):''}</td></tr>`).join('')}</tbody></table>`:''}
   </article><p class="np"><button class="btn p" data-act="rpPrint">🖨 ${t('print')}</button></p>`}
-let SY='';actions.shYr=v=>{SY=v;data.redraw()};export const shopYr=()=>SY;
+let SY='';viewOf(()=>[SY,HV,HM],v=>{[SY,HV,HM]=v},['','p','now']);actions.shYr=v=>{SY=v;data.redraw()};export const shopYr=()=>SY;
 /* قسمة الإرث: الأساسي (s1..s5) والحالي (x/t) حسب الأشخاص وحسب القطع */
 let HV='p',HM='now';actions.hrV=v=>{HV=v;data.redraw()};actions.hrM=v=>{HM=v;data.redraw()};
 const hNow=(l,i)=>{const x=l['x'+i]||'ok',b=(l['s'+i]||'').trim();return x==='ok'||x==='mort'||x==='bought'?b:x==='sold'?'':(l['t'+i]||'').trim()||b};

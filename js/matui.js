@@ -3,7 +3,7 @@ import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,titleOf,dateText} from './fields.js';
 import {t} from './i18n.js';
-import {esc,actions,changes,toast,ask,$} from './ui.js';
+import {esc,actions,changes,toast,ask,$,viewOf} from './ui.js';
 import {newId} from './crypto.js';
 import {pdfLines,matParse,mtCat} from './matpdf.js';
 import {cmpBody} from './matcmp.js';
@@ -19,6 +19,7 @@ function supBox(w){const L=live('mat').filter(r=>r.who===w),o=lastOf(w),T=r=>(SG
   const ids=new Set(String(o.ids||'').split('\n').filter(Boolean)),bal=o.open.n+L.filter(r=>inS(o,ids,r)).reduce((a,r)=>a+T(r),0);
   return {bal,o,X:L.filter(r=>(r.date||'')>=(o.from||'')&&!inS(o,ids,r))}}
 let TAB='cat',SUP='';
+viewOf(()=>[TAB,SUP],v=>{[TAB,SUP]=v});
 actions.mtTab=v=>{TAB=v;data.redraw()};actions.mtSup=v=>{SUP=v;data.redraw()};
 export const ITM=/^(.+?) — ([\d.]+) × ([\d.]+) = ([\d.]+)$/;
 function itemsOf(L){const out=[];for(const r of L){const sg=r.ty==='ret'?-1:r.ty==='inv'?1:0;if(!sg)continue;for(const ln of String(r.items||'').split('\n')){const m=ln.match(ITM);if(m)out.push({n:m[1].trim(),q:+m[2],p:+m[3],t:+m[4],sg,date:r.date||'',c:mtCat(m[1])})}}return out}

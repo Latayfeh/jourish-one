@@ -5,8 +5,9 @@ import {recShut} from './money.js';
 import {titleOf} from './fields.js';
 import {prefs} from './prefs.js';
 import {t} from './i18n.js';
-import {esc,toast,ask,actions,changes,chime} from './ui.js';
+import {esc,toast,ask,actions,changes,chime,viewObj} from './ui.js';
 const T=(a,e)=>prefs.lang==='ar'?a:e,S={},ids={},of=k=>S[k]||(S[k]=new Set());
+viewObj(S);
 /* اللي معلّم وظاهر بالقائمة هلأ بس: الفلتر بيخبّي سطر فما بينحذف بالغلط */
 const on=k=>(ids[k]||[]).filter(id=>of(k).has(id));
 export const ck=(k,id)=>`<input type="checkbox" class="sck np" data-change="selOne" data-k="${k}" data-id="${esc(id)}" ${of(k).has(id)?'checked':''} aria-label="${esc(T('علّم','Select')+' '+titleOf(k,data.get(k,id)))}">`;

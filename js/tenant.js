@@ -10,7 +10,7 @@ import {convert} from './fx.js';
 import {recShut} from './money.js';
 import {heldKind} from './seclock.js';
 import {prefs} from './prefs.js';
-import {$,esc,toast,actions,changes,forms,pDate} from './ui.js';
+import {$,esc,toast,actions,changes,forms,pDate,viewOf} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,live=k=>data.list(k).filter(r=>!r._del),mt=(n,c)=>moneyText({n:Math.round(n),c})+' '+c,DAY=864e5,gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/DAY),plus=(d,n)=>new Date(Date.parse(d)+n*DAY).toISOString().slice(0,10);
 const url=(k,id)=>KINDS[k].home+'/'+esc(id),pn=id=>id&&data.get('person',id)?titleOf('person',data.get('person',id)):'—',span=(a,b)=>(a?dateText(a):'؟')+' – '+(b?dateText(b):T('مفتوح','open'));
 /* كل دفعات الإيجار اللي إلها عقد، مرة وحدة بكل رسمة */
@@ -74,7 +74,7 @@ changes.tnOn=i=>{LK.R[+i.dataset.i].on=i.checked;cnt()};
 changes.tnTo=i=>{const o=LK.R[+i.dataset.i],c=i.closest('.tnr').querySelector('input');o.l=i.value;o.on=!!i.value;c.disabled=!i.value;c.checked=o.on;cnt()};
 forms.tnLink=async()=>{const S=LK?.R.filter(o=>o.on&&o.l)||[];if(!S.length)return;await data.saveAll(S.map(o=>[o.k,o.id,{[o.f]:o.l}]));$('#dlg').close();LK=null;toast(T(`✓ انربط ${S.length} دفعة`,`✓ ${S.length} linked`),{label:T('تراجع','Undo'),fn:async()=>{await data.saveAll(S.map(o=>[o.k,o.id,{[o.f]:''}]));data.redraw()}});data.redraw()};
 /* ---- التقرير ---- */
-let ONE='';
+let ONE='';viewOf(()=>ONE,v=>{ONE=v});
 actions.tnRep=v=>{const [p,l='']=v.split('/');actions.openRep('ten:'+p);ONE=l;data.redraw()};
 changes.tnOne=i=>{ONE=i.value;data.redraw()};
 export const tenIds=()=>new Set(live('lease').map(l=>l.tenant).filter(Boolean));

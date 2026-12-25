@@ -18,8 +18,12 @@ import {gallery,paintThumbs} from './viewer.js';
 import {t,pick} from './i18n.js';
 import {sumBox} from './sumbar.js';
 import {recShut} from './money.js';
-import {$,esc,norm,toast,ask,actions,changes,chime,pDate} from './ui.js';
+import {$,esc,norm,toast,ask,actions,changes,chime,pDate,viewOf} from './ui.js';
 const L={},st=k=>L[k]||={q:'',tag:'',from:'',to:'',arc:false,n:60,p:{},mk:false,s:localStorage.getItem('j1.sort.'+k)||''};
+/* البحث والفلتر والفرز بكل قائمة: الفاضي ما بينحسب */
+const BL=JSON.stringify({q:'',tag:'',from:'',to:'',arc:false,n:60,p:{},mk:false,s:''}),SK='j1.sort.';
+viewOf(()=>Object.fromEntries(Object.entries(L).filter(([k,{sc,...s}])=>JSON.stringify({...s,p:Object.fromEntries(Object.entries(s.p).filter(x=>x[1]))})!==BL)),v=>{for(const k in L)delete L[k];Object.assign(L,v)},{});
+viewOf(()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(SK)).map(k=>[k,localStorage.getItem(k)])),v=>{for(const k of Object.keys(localStorage))if(k.startsWith(SK))localStorage.removeItem(k);for(const k in v)localStorage.setItem(k,v[k])},{});
 /* الفرز: s.s = «a» أو «d» وبعدها العمود (@ = الاسم). الفاضي بيضل بالآخر بالاتجاهين */
 const colId=c=>c.f||c.l,colsOf=(k,R)=>{const C=columns(k,R);return KINDS[k].lead?.cols?.(C,R)||C};
 function sorted(k,R){

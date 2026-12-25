@@ -6,7 +6,7 @@ import {moneyText,dateText,titleOf} from './fields.js';
 import {convert} from './fx.js';
 import {prefs} from './prefs.js';
 import {RENT} from './assets.js';
-import {esc,norm,actions} from './ui.js';
+import {esc,norm,actions,viewOf} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,B='JOD',HOME='#/property/rents',live=k=>data.list(k).filter(r=>!r._del),mt=m=>moneyText(m)+' '+m.c;
 const near=(a,b)=>Math.abs(Date.parse(a||0)-Date.parse(b||0))<=3*864e5;
 /* مصادر العقار: متعامل أو حساب كان ماسك حساب الشقة بالقديم. prop.src = ['p:شخص','a:حساب','m:تحويلات حساب'، و'!' بالآخر = معكوس]
@@ -47,7 +47,7 @@ function units(P){
 }
 const TY=[['flat','🏢',['الشقق والبيوت','Flats & houses']],['shop','🏪',['المحلات','Shops']],['other','🔖',['أملاك ثانية','Other property']]],url=k=>HOME+'/'+encodeURIComponent(k);
 RENT.pays=()=>[...pays(),...old().filter(x=>x.lease)];
-let Y='';actions.rnY=v=>{Y=v;data.redraw()};
+let Y='';viewOf(()=>Y,v=>{Y=v});actions.rnY=v=>{Y=v;data.redraw()};
 const inY=x=>!Y||(x.date||'').startsWith(Y),years=P=>[...new Set(P.map(x=>(x.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
 const chips=P=>{const L=years(P);if(Y&&!L.includes(Y))L.push(Y);return `<div class="seg chipsf np">${[['',T('كل السنين','All years')],...L.map(y=>[y,y])].map(([v,l])=>`<button data-act="rnY" data-v="${v}" aria-pressed="${Y===v}">${l}</button>`).join('')}</div>`};
 const note=()=>`<p class="mut rntn">${T('التحويل للدينار بسعر يوم القبض إذا محفوظ، وإلا بأقرب سعر عندك بصفحة أسعار الصرف.','Converted at the saved rate of the payment day, or the nearest saved rate.')}</p>`;

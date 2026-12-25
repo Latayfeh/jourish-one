@@ -1,7 +1,7 @@
 import {GROUPS,ordered} from './map.js';
 import {t,pick} from './i18n.js';
 import {prefs,setPref,applyPrefs,isDark,onSystemTheme} from './prefs.js';
-import {$,esc,toast,actions,changes,listen} from './ui.js';
+import {$,esc,toast,actions,changes,listen,viewOf,viewNow,viewSet} from './ui.js';
 import {page,view} from './pages.js';
 import {openSearch} from './search.js';
 import {startUpdates} from './update.js';
@@ -106,8 +106,16 @@ $('#skip').addEventListener('click',e=>{e.preventDefault();$('#main').focus()});
 $('#dlg').addEventListener('click',e=>{const d=$('#dlg');if(e.target!==d||d.querySelector('form'))return;const r=d.getBoundingClientRect(),inn=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;if(!inn&&mayClose())d.close()});
 $('#dlg').addEventListener('cancel',e=>{if(!mayClose())e.preventDefault()});
 changes.lCode=addCode;
+/* الدخول على صفحة من رابط: بتفتح على الأصل. الرجوع (زر المتصفح أو بعد التعديل): على اللي كنت فيه */
+viewOf(()=>localStorage.getItem(FK)||'',v=>v?localStorage.setItem(FK,v):localStorage.removeItem(FK),'');
+const secOf=h=>(h||'#/').split('/').slice(0,3).join('/'),stash=new Map();let trav=false,linked='';
+globalThis.navigation?.addEventListener?.('navigate',e=>{trav=e.navigationType==='traverse'});
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#/"]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target)return;const to=a.getAttribute('href'),now=location.hash||'#/';
+  if(to===now){if(!forming&&a.closest('.gtabs,#head')){viewSet();render(true)}return}
+  if(secOf(to)!==secOf(now)){stash.set(secOf(now),viewNow());stash.delete(secOf(to));linked=to;viewSet()}},true);
+function views(a,b){const l=linked===location.hash;linked='';if(a===b||l)return;stash.set(a,viewNow());const s=stash.get(b);if(s)viewSet(s,!trav)}
 addEventListener('hashchange',e=>{
-  leave();const old=new URL(e.oldURL).hash,now=location.hash;pos[old]=scrollY;
+  leave();const old=new URL(e.oldURL).hash,now=location.hash;pos[old]=scrollY;views(secOf(old),secOf(now));
   const hop=hopping();if(forming&&dirty()){flush();if(!hop)toast(t('draftKept'))}
   const y=(old.startsWith(now+'/')||/^#\/(people\/match|settings\/cmp)$/.test(now)&&old.split('/').length>3)&&pos[now]||true;view.arrange=false;closeViewer();if($('#dlg').open)$('#dlg').close();render(y)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();if(isOpen())openSearch()}});
