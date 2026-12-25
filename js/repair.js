@@ -47,8 +47,10 @@ export function acctOps(aid,pid){
   return {...o,stop,side,n:seen.size,before:personBal(pid),after:[...add].filter(x=>x[1])}}
 /* لمين هالحساب؟ صاحبه المكتوب، أو أكثر واحد حركاته «بالنيابة» عليه، أو اسمه باسم الحساب */
 export function guess(a){if(a.owner&&P(a.owner))return a.owner;const M=new Map();for(const x of live('tx'))if((x.from===a.id||x.to===a.id)&&x.via)M.set(x.via,(M.get(x.via)||0)+1);const v=[...M].sort((x,y)=>y[1]-x[1])[0];if(v&&v[1]>2&&P(v[0]))return v[0];
-  const W=new Set(parts(a.name||''));let b='',n=1;for(const p of live('person')){if(p._arc)continue;for(const s of [p.name,p.en,p.nick]){const k=new Set(parts(s||'').filter(w=>W.has(w))).size;if(k>n){n=k;b=p.id}}}return b}
-export function named(){return live('acct').filter(a=>!a._arc&&!a.trust&&(a.type==='cash'||a.type==='wallet'||a.owner)).map(a=>{const F=live('tx').filter(x=>x.type==='ppl'&&(x.from===a.id||x.to===a.id)),am=F.length>0&&new Set(F.map(x=>x.person)).size===1&&(AM.is(F[0].person)||tpOf(P(F[0].person)||{})!=='p');if(a.keep&&!a.owner)return null;const p=guess(a);return a.owner||am||p?{a,p}:null}).filter(Boolean)}
+  const W=new Set(parts(a.name||''));let b='',n=1;for(const p of live('person')){if(p._arc)continue;for(const s of [p.name,p.en,p.nick,p.aka]){const k=new Set(parts(s||'').filter(w=>W.has(w))).size;if(k>n){n=k;b=p.id}}}return b}
+/* حساب بلا رصيد افتتاحي، كل حركاته تحويلات مع حساباتي، وصار بالسالب: هاد شخص مش بنك */
+const pocket=a=>{if(a.open?.n||a.holder||a.type==='card'||a.type==='cus')return false;const L=live('tx').filter(x=>x.from===a.id||x.to===a.id);return L.length>1&&L.every(x=>x.type==='move')&&(balances().get(a.id)||0)<0};
+export function named(){return live('acct').filter(a=>!a._arc&&!a.trust&&!a.holder&&!(a.owner&&a.open?.n)&&(a.type==='cash'||a.type==='wallet'||a.owner||pocket(a))).map(a=>{if(pocket(a))return {a,p:guess(a)};const F=live('tx').filter(x=>x.type==='ppl'&&(x.from===a.id||x.to===a.id)),am=F.length>0&&new Set(F.map(x=>x.person)).size===1&&(AM.is(F[0].person)||tpOf(P(F[0].person)||{})!=='p');if(a.keep&&!a.owner)return null;const p=guess(a);return a.owner||am||p?{a,p}:null}).filter(Boolean)}
 /* إله بعملة وعليه بعملة ثانية: غالباً تبديل عملة أو وسيط */
 export const mixed=()=>live('person').filter(p=>!p._arc&&!BLD.has(p.id)).map(p=>({p,b:personBal(p.id)})).filter(x=>x.b.some(b=>b[1]>0)&&x.b.some(b=>b[1]<0));
 /* ---- الشاشة ---- */

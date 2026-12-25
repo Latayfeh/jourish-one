@@ -33,14 +33,15 @@ export function issues(){
     if(!a.coin)add('acc',2,`${ln('acct',a,A(a))} — ${t('ckNoCoin')}`);
     const n=B.get(a.id)||0;if(n<0&&(a.type==='bank'||a.type==='cash'))add('acc',2,`${ln('acct',a,A(a))} — ${t('ckNeg',{x:moneyText({n,c:a.coin})+' '+a.coin})}`)}
   /* الحركات */
-  const TX=live('tx'),AC=new Map(data.list('acct').map(a=>[a.id,a])),seen=new Map();
+  const TX=live('tx'),AC=new Map(data.list('acct').map(a=>[a.id,a])),seen=new Map(),noIt=[];
   for(const x of TX){const lbl=`${x.date?dateText(x.date):'?'} · ${x.amount?moneyText(x.amount)+' '+x.amount.c:'?'}`;
     if(!x.amount?.n)add('tx',2,`${ln('tx',x,lbl)} — ${t('ckNoAmt')}`);
     for(const f of ['from','to'])if(x[f]){const a=AC.get(x[f]);if(!a||a._del)add('tx',2,`${ln('tx',x,lbl)} — ${t('ckGoneAcct')}`);else if(x.amount&&a.coin&&a.coin!==x.amount.c&&!(f==='to'&&x.got))add('tx',2,`${ln('tx',x,lbl)} — ${t('ckCoin',{a:A(a),c:a.coin})}`)}
     if(x.type==='move'&&x.from&&x.to&&AC.get(x.from)?.coin!==AC.get(x.to)?.coin&&!x.got)add('tx',2,`${ln('tx',x,lbl)} — ${t('ckGot')}`);
-    if((x.type==='out'||x.type==='in')&&!x.item)add('tx',0,`${ln('tx',x,lbl)} — ${t('ckNoItem')}`);
+    if((x.type==='out'||x.type==='in')&&!x.item)noIt.push([x,lbl]);
     if(x.type==='ppl'&&x.person&&!G(x.person))add('tx',2,`${ln('tx',x,lbl)} — ${t('ckGoneP')}`);
-    if(x.amount){const k=[x.type,x.date,x.amount.n,x.amount.c,x.from||'',x.to||'',x.person||''].join('|');if(seen.has(k))add('tx',1,`${t('ckDupTx')}: ${ln('tx',seen.get(k),lbl)} · ${ln('tx',x,lbl)}`);else seen.set(k,x)}}
+    if(x.amount){const k=[x.type,x.date,x.amount.n,x.amount.c,x.from||'',x.to||'',x.person||'',String(x.memo||'').replace(/\s+/g,' ').trim()].join('|');if(seen.has(k))add('tx',1,`${t('ckDupTx')}: ${ln('tx',seen.get(k),lbl)} · ${ln('tx',x,lbl)}`);else seen.set(k,x)}}
+  if(noIt.length)add('tx',0,noIt.length>3?`${t('ckNoItem')}: <b>${noIt.length}</b> · ${noIt.sort(([p],[q])=>(q.date||'').localeCompare(p.date||'')).slice(0,3).map(([x,lbl])=>ln('tx',x,lbl)).join(' · ')} …`:noIt.map(([x,lbl])=>`${ln('tx',x,lbl)} — ${t('ckNoItem')}`).join(' · '));
   return L;
 }
 export function checksBody(){

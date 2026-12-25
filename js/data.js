@@ -86,7 +86,7 @@ export function uses(){
 export const drafts4=k=>[...drafts].filter(([x])=>x===k+'|new'||x.startsWith(k+'|new|')).map(([x,d])=>({tok:x.slice(k.length+5),t:d.t}));
 /* الحذف علامة بس، والسجل بيضل بالمحذوفات */
 export const remove=(c,id)=>save(c,id,{_del:true});
-export const conflicts=()=>E?E.log.conflicts().filter(x=>!x.k.startsWith('dev/')):[];
+export const conflicts=()=>E?E.log.conflicts().filter(x=>!x.k.startsWith('dev/')&&!(x.k.startsWith('fx/')&&x.f!=='me')):[];
 export const keepOne=async(k,f,v)=>{const i=k.indexOf('/');await save(k.slice(0,i),k.slice(i+1),{[f]:v})};
 export const deviceName=d=>get('dev',d)?.name||'?';
 export function status(){

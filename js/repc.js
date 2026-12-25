@@ -127,8 +127,8 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   lst('dep','📈',T('الودائع','Deposits'),T('المبالغ وتواريخ الانتهاء','Amounts and end dates')),lst('stock','📊',T('الأسهم','Stocks'),T('الكميات والأسعار','Shares and prices')),lst('remit','📨',T('الحوالات','Remittances'),T('لمين ومن وين','To whom and from where')),lst('val','💍',T('المقتنيات','Valuables'),T('الذهب والقطع','Gold and items')),lst('zakat','🌙',T('الزكاة','Zakat'),T('الدفعات حسب الحول','Payments by year')),
   go('ss','🛡️',T('الضمان الاجتماعي','Social security'),T('كشوفه من شاشته','From its own screen'),'#/accounts/ss')]],
  ['👥',T('الأشخاص','People'),[
+  {k:'people',i:'⚖️',n:T('الديون: عليّ ولمين','Debts: what I owe and am owed'),d:T('كل اسم مرة وحدة، ومعهم البطاقات','Each name once, plus cards')},
   {k:'full',i:'📋',n:T('كشف شخص أو جهة كامل','Full statement'),d:T('كل شي إله بورقة وحدة','Everything on one paper'),o:'pdc',s:()=>fullSecs(R.pid)},
-  {k:'people',i:'⚖️',n:T('مين إله ومين عليه','Who owes whom'),d:T('أرصدة كل الناس','Balances with everyone')},
   {k:'ppl',i:'👪',n:T('دليل الأشخاص','People directory'),d:T('حسب الصفة مع التلفون','By role with phones')},
   lst('person','👤',T('قائمة الأشخاص','People list'),T('مع تواريخ الميلاد والأهل','With births and parents')),lst('marriage','💍',T('الزواج','Marriages'),T('القائم والمنتهي','Current and ended')),lst('doc','🪪',T('الوثائق','Documents'),T('الأرقام وتواريخ الانتهاء','Numbers and expiry dates')),lst('edu','🎓',T('التعليم','Education'),T('الأقساط والمصاريف','Fees and costs')),lst('event','🎉',T('المناسبات','Occasions'),T('شو عطينا وشو أخذنا','Given and received')),
   lgHas('mort')&&ol('mort','🕊️',T('سجل الوفيات','Memorial record'),T('مع الأعمار والتواريخ','With ages and dates'),'#/people/deaths/old',()=>LA.mtRep()),

@@ -3,7 +3,7 @@ import {printPaper} from './repwin.js';
 import {KINDS,isOrg,TP,tpOf} from './kinds.js';
 import * as data from './data.js';
 import {moneyText,dateText,itemName,item,titleOf,decimals} from './fields.js';
-import {t} from './i18n.js';
+import {t,pick} from './i18n.js';
 import {esc,actions,changes,pDate} from './ui.js';
 import {funding} from './funding.js';
 import {effect,balances,netBal,totals,SAVING,flag} from './money.js';
@@ -44,10 +44,15 @@ const ccName=cc=>cc?new Intl.DisplayNames(document.documentElement.lang||'ar',{t
 function banks(){
   return totals().map(x=>`<h2>${esc(ccName(x.cc))} · ${esc(m(x.n,x.cur))}${x.miss?' *':''}</h2>`+tbl([t('rpBank'),t('rpAcctN'),t('rpCoin'),t('rpBal')],x.L.flatMap(b=>b.A.map(({a,b:n},i)=>`<tr><td>${i?'':`<b>${esc(b.bank)}</b>`}</td><td>${esc(KINDS.acct.name(a))}</td><td>${esc(a.coin||'')}</td><td class="n ${n<0?'neg':''}">${esc(m(n,a.coin))}</td></tr>`).concat(b.A.length>1?[`<tr><td></td><td colspan="2"><i>${t('rpTot')} ${esc(b.bank)}</i></td><td class="n"><b>${esc((b.trust?'(':'')+m(b.n,x.cur)+(b.trust?')':''))}</b></td></tr>`]:[])),`<tr><td colspan="3">${t('rpTot')} ${esc(ccName(x.cc))}</td><td class="n">${esc(m(x.n,x.cur))}</td></tr>`)).join('')||`<p>${t('rpNone')}</p>`;
 }
+/* الديون: عليّ ولمين، وإلي عند مين. كل اسم مرة وحدة برصيده الموحّد، ومعهم البطاقات والحسابات اللي بالسالب */
 function people(){
-  const sv=SAVING.ids(),rows=live('person').filter(p=>!sv.has(p.id)).map(p=>({p,b:netBal(p.id)})).filter(x=>x.b.length).sort((a,b)=>titleOf('person',a.p).localeCompare(titleOf('person',b.p))).sort((a,b)=>isOrg(a.p)-isOrg(b.p)),T={};
-  for(const {b} of rows)for(const [c,n] of b){const y=T[c]||(T[c]={me:0,them:0});n>0?y.me+=n:y.them-=n}
-  return K(Object.entries(T).flatMap(([c,y])=>[[t('rpOwesMe')+' · '+c,m(y.me,c),'pos'],[t('rpIOwe')+' · '+c,m(y.them,c),'neg']]))+tbl([t('rpPerson'),t('rpOwesMe'),t('rpIOwe')],rows.map(({p,b})=>`<tr><td>${isOrg(p)?TP[tpOf(p)][0]+' ':''}${esc(titleOf('person',p))}</td><td class="n pos">${b.filter(([,n])=>n>0).map(([c,n])=>esc(m(n,c))).join('<br>')}</td><td class="n neg">${b.filter(([,n])=>n<0).map(([c,n])=>esc(m(-n,c))).join('<br>')}</td></tr>`));
+  const sv=SAVING.ids(),last=new Map(),B=balances(),I=[],O=[];
+  for(const x of live('tx'))for(const id of [x.person,x.who])if(id&&(x.date||'')>(last.get(id)||''))last.set(id,x.date);
+  for(const p of live('person')){if(sv.has(p.id))continue;for(const [c,n] of netBal(p.id)){const r={nm:titleOf('person',p),id:p.id,h:KINDS.person.home+'/'+p.id,k:p.roles?.includes('worker')?t('dbW'):p.roles?.includes('sup')?t('dbS'):isOrg(p)?pick(TP[tpOf(p)][1]):t('dbP'),arc:p._arc,d:last.get(p.id),c,n:Math.abs(n)};(n<0?I:O).push(r)}}
+  for(const a of live('acct')){const n=B.get(a.id)||0;if(!a._arc&&n<0)I.push({nm:KINDS.acct.name?.(a)||a.name,h:KINDS.acct.home+'/'+a.id,k:t(a.type==='card'?'dbC':'dbA'),c:a.coin,n:-n})}
+  const sum=L=>{const M={};for(const r of L)M[r.c]=(M[r.c]||0)+r.n;return Object.entries(M).sort()},cur=['JOD','ILS','AED','USD'],by=(a,b)=>(cur.indexOf(a.c)+9)%9-(cur.indexOf(b.c)+9)%9||b.n-a.n;
+  const tab=(L,cl)=>L.length?tbl([t('rpPerson'),t('dbK'),t('dbL'),t('rpAmt')],L.sort(by).map(r=>`<tr><td>${r.id?`<a href="#/reports/center" data-act="openRep" data-v="full:${esc(r.id)}">${esc(r.nm)}</a>`:`<a href="${esc(r.h)}">${esc(r.nm)}</a>`}${r.arc?' 🗄️ '+t('fArc'):''}</td><td>${esc(r.k)}</td><td class="n">${r.d?esc(dateText(r.d)):''}</td><td class="n ${cl}">${esc(m(r.n,r.c))}</td></tr>`),sum(L).map(([c,n])=>`<tr><td colspan="3">${t('rpTot')} · ${c}</td><td class="n">${esc(m(n,c))}</td></tr>`).join('')):`<p class="none">${t('dbNone')}</p>`;
+  return K([...sum(I).map(([c,n])=>[t('dbMe')+' · '+c,m(n,c),'neg']),...sum(O).map(([c,n])=>[t('dbTh')+' · '+c,m(n,c),'pos'])])+`<h2>🔴 ${t('dbI')} (${I.length})</h2>`+tab(I,'neg')+`<h2>🟢 ${t('dbO')} (${O.length})</h2>`+tab(O,'pos')+`<p class="mut">${t('dbNote')}</p>`;
 }
 export const isDead=p=>!!(p.dod||p.roles?.includes('dead'));
 const ROLES=()=>KINDS.person.sections.flatMap(s=>Object.entries(s.f)).find(([k])=>k==='roles')[1].o;
