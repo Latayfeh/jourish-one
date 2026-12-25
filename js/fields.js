@@ -73,7 +73,7 @@ const text={raw:v=>v??'',value:r=>west(r).trim(),show:id0};
 export const TYPES={
   files:{raw:v=>(v||[]).map(x=>({...x})),html:filesField,value:r=>r.length?r.map(x=>({...x,n:west(x.n).trim()})):'',show:v=>t('nFiles',{n:v.length})+(v.some(x=>x.n)?': '+v.filter(x=>x.n).map(x=>x.n).join(t('comma')):'')},
   text:{...text,html:(id,f,v)=>inp(id,f,v,'autocomplete="off" dir="auto"'+(f.opts?` class="hop" placeholder="${esc(t('pickOrAdd'))}"`:''))},
-  long:{...text,html:(id,f,v)=>`<textarea id="${id}" rows="5" dir="auto">${esc(v)}</textarea>`},
+  long:{...text,html:(id,f,v)=>`<textarea id="${id}" rows="3" dir="auto">${esc(v)}</textarea>`},
   email:{...text,html:(id,f,v)=>inp(id,f,v,'type="email" dir="ltr" autocomplete="off" inputmode="email"'),value:r=>{const s=r.trim();if(s&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s))throw new Bad('badEmail');return s}},
   phone:{...text,html:(id,f,v)=>inp(id,f,v,'type="tel" dir="ltr" autocomplete="off" placeholder="+962…"'),value:r=>{const s=west(r).replace(/[\s()\-.]/g,'').replace(/^00/,'+');if(s&&!/^\+?\d{6,15}$/.test(s))throw new Bad('badPhone');return s}},
   number:{raw:v=>v==null||v===''?'':String(v),html:(id,f,v)=>inp(id,f,v,'inputmode="decimal" dir="ltr" autocomplete="off"'),value:r=>{const s=west(r).replace(/[,\s]/g,'');if(!s)return '';if(!/^-?\d+(\.\d+)?$/.test(s))throw new Bad('badNumber');return Number(s)},show:v=>v.toLocaleString('en',{maximumFractionDigits:6})},
