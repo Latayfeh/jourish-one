@@ -133,7 +133,7 @@ function tot(){const R=[...document.querySelectorAll('#jmrows .jmr')],N=R.map(r=
 document.addEventListener('input',e=>{if(F&&e.target.matches?.('#jmf .jma')){const w=west(e.target.value);if(w!==e.target.value)e.target.value=w;tot()}});
 /* سحب من الصرّاف، إيداع، سداد بطاقة: الطريقة بالجهتين مختارة لحالها */
 function preset(p,c){const [x,y]={atm:['xfer','cash'],dep:['cash','xfer'],pay:['xfer','card']}[p],L=live('acct').filter(a=>(a.country||'')===c),put=(k,w)=>{const M=L.filter(a=>wayOf(a)===w),d=F[k]&&wayOf(A(F[k]))===w?F[k]:M.length===1?M[0].id:'';F[k]=d;if(!d)F.st[k]={cc:c,m:w,b:'',open:true}};put('acct',x);put('to',y);if(A(F.acct))F.cur=A(F.acct).coin}
-actions.jdNew=v=>{const [dir,sec,pre='']=v.split(':');if(!live('acct').length)return toast(T('ضيف حساب واحد على الأقل أول.','Add an account first.'));
+actions.jdNew=v=>{if(v==='pay:hb')return actions.conPay('');const [dir,sec,pre='']=v.split(':');if(!live('acct').length)return toast(T('ضيف حساب واحد على الأقل أول.','Add an account first.'));
   const s=sec||'me',keep=F&&F.dir===dir&&F.sec===s&&(F.pre||'')===pre&&F.rows.some(r=>r.a||r.memo);if(!keep){const c=cc(),tr=s==='trip'?(tripAt(today())||live('trip').sort((a,b)=>(b.from||'').localeCompare(a.from||''))[0]):null,ac=tr&&tr.country&&tr.country!==c?defOf(tr.country)||defOf(c):defOf(c);
     F={dir,sec:s,acct:ac||'',to:'',cur:A(ac)?.coin||curOf(c),date:today(),mem:'',trip:tr?.id||'',who:'',rows:[blank()],pre,st:{acct:{},to:{}},cs:{acct:A(ac)?.country||c,to:c}};if(pre)preset(pre,c)}
   draw();if(keep)toast(T('رجّعتلك اللي كنت كاتبه','Your unsaved lines are back'));$('#jmf .jma')?.focus()};
