@@ -31,7 +31,7 @@ export function held(g,s){const S=sec(),k=s&&(ALIAS[g+'/'+s]||g+'/'+s);if(S[g])r
 const WH={};for(const g of GROUPS)for(const s of g.items)if(s.kind)WH[s.kind]=[g.id,s.id];
 export const heldKind=k=>WH[k]?held(...WH[k]):'';
 /* أي رقم بيطلع بمكان ثاني (ملخص الرئيسية والتقارير) بيتبع قفل قسمه */
-const REP={period:'daily/moves',cmp:'daily/moves',items:'daily/moves',income:'reports/income',mfile:'daily/moves',acct:'accounts/banks',banks:'accounts/banks',worth:'reports/balance',full:'people/all',party:'people/parties',people:'people/parties',ppl:'people/all',hl:'property/inherit',hp:'property/inherit',hd:'property/hdeeds',hf:'property/heirs',shopp:'shop/report',shopr:'shop/report',sal:'shop/staff',build:'building/main'};
+const REP={cxr:'daily/custody',period:'daily/moves',cmp:'daily/moves',items:'daily/moves',income:'reports/income',mfile:'daily/moves',acct:'accounts/banks',banks:'accounts/banks',worth:'reports/balance',full:'people/all',party:'people/parties',people:'people/parties',ppl:'people/all',hl:'property/inherit',hp:'property/inherit',hd:'property/hdeeds',hf:'property/heirs',shopp:'shop/report',shopr:'shop/report',sal:'shop/staff',build:'building/main'};
 export const heldRep=x=>REP[x.k]?held(...REP[x.k].split('/')):x.kind?heldKind(x.kind):'';
 const nameOf=k=>{const [g,s]=k.split('/'),x=s?sectionOf(g,s):groupOf(g);return x.icon+' '+pick(x.name)};
 let pwMode=false;
