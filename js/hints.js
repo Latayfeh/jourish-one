@@ -1,6 +1,6 @@
 /* شرح قصير براس كل صفحة: شو هي، شو بتعمل فيها، ومن وين الأرقام. بيتسكّر بكبسة وبيرجع من «ℹ️» */
 const H={
- 'daily/moves':['كل حركة مصاري: قبض، صرف، دفعة لشخص أو منه، تحويل بين حساباتك. كل الأرصدة بالموقع محسوبة من هون.','Every money movement. All balances come from here.'],
+ 'daily/moves':['مكان واحد لكل المصاري: سجّل من الأزرار الكبيرة، رحّل المسودات، وتحتهم كل الحركات. الأرصدة محسوبة من الحركات المرحّلة بس.','One place for money: enter, post drafts, and see every transaction.'],
  'daily/journal':['دفتر مؤقت: بتكتب الحركات بسرعة، وبعدين بترحّلها للحركات الرسمية لما تتأكد منها.','A scratch journal you post later.'],
  'daily/transfers':['التحويلات بين حساباتك وبين الدول، والحوالات اللي لسا ما وصلت.','Transfers between your accounts.'],
  'daily/custody':['كل العُهد بمكان واحد: «أمانات عندي» مصاري ناس معك لتوصّلها، و«عُهد عند غيري» مصاريك مع حدا بيصرف منها عنك.','Money held by someone on your behalf.'],

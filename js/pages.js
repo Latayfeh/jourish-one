@@ -33,7 +33,7 @@ import {buildBody} from './buildmain.js';
 import {notebookBody} from './notebook.js';
 import {boxBody,cntAlert} from './cashbox.js';import {rentAlert} from './assets.js';
 import {myLandBody,addOwn} from './myland.js';
-import {journalBody,jdAlert} from './journal.js';
+import {quickBody,draftsBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,shopReport,shopYr,inheritBody} from './daily.js';
@@ -74,7 +74,7 @@ const head=(g,title,icon,sub='',solo)=>`<div class="crumb"><a href="#/">${t('hom
 const stabs=(g,h)=>{const L=shownOf(g),id=h.split('/')[2],at=L.find(x=>x.id===id)?.p,a=(u,i,n,on,p)=>`<a href="${u}" class="c-${g.id}${p?' stg':''}"${on?` aria-current="${p?'true':'page'}"`:''}><i aria-hidden="true">${i}</i>${esc(pick(n))}</a>`;
   return `<div class="gtabs sset np" role="navigation" aria-label="${esc(pick(g.name))}">${SETG.map(([p,i,n])=>a('#/'+g.id+'/'+L.find(x=>x.p===p).id,i,n,p===at,1)).join('')}${at?`<b class="gtl" aria-hidden="true"></b>${L.filter(x=>x.p===at).map(x=>a('#/'+g.id+'/'+x.id,x.icon,x.name,x.id===id)).join('')}`:''}</div>`};
 const secN=g=>{const n=shownOf(g).length;return t(n>10?'sectionCountM':'sectionCount',{n})};
-const gtabs=g=>{let h=(location.hash||'').split('/').slice(0,3).join('/');if(h==='#/people/types')h='#/people/orgs';if(g.id==='settings')return stabs(g,h);return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,shownOf(g).filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}${lk(g,it)}</a>`}).join('')).join('')}</div>`};
+const gtabs=g=>{let h=(location.hash||'').split('/').slice(0,3).join('/');if(h==='#/people/types')h='#/people/orgs';if(h==='#/daily/journal')h='#/daily/moves';if(g.id==='settings')return stabs(g,h);return `<div class="gtabs np" role="navigation" aria-label="${esc(pick(g.name))}">${parts(g,shownOf(g).filter(it=>!/^safe(moves|pages)$/.test(it.id))).map(([q,L])=>(q?`<b class="gtl">${q}</b>`:'')+L.map(it=>{const u='#/'+g.id+'/'+it.id;return `<a href="${u}" class="c-${g.id}"${u===h?' aria-current="page"':''}><i aria-hidden="true">${it.icon}</i>${esc(pick(it.name))}${lk(g,it)}</a>`}).join('')).join('')}</div>`};
 export function page([gid,sid,extra,act,more]){
   if(!isOpen())return gatePage();
   if(!gid)return home();
@@ -99,7 +99,10 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='daily'&&sid==='notes'&&ready()&&(!extra||extra==='day'||extra==='list')){const nm=pick(s0.name);
     if(extra==='list')return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+`<p class="lgsw seg np"><a href="#/daily/notes">📒 ${nm}</a><a href="#/daily/notes/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('note')};
     return {group:gid,title:nm,html:head(g,nm,s0.icon)+notebookBody(act)}}
-  if(gid==='daily'&&sid==='journal'&&ready()&&(!extra||extra==='list'&&!act)){const nm=pick(s0.name);return {group:gid,title:nm,key:extra==='list'?'list':'journal',live:true,html:head(g,nm,s0.icon)+(extra?`<p class="lgsw seg np"><a href="#/daily/journal">📒 ${nm}</a><a href="#/daily/journal/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('jd'):journalBody())}}
+  /* شاشة وحدة: إدخال سريع، المسودات، وبعدها الحركات (رابط اليومية المؤقتة بيفتحها) */
+  if(gid==='daily'&&(sid==='journal'||sid==='moves')&&!extra&&ready()){const m0=sectionOf(gid,'moves'),nm=pick(m0.name),lk=lockGate(gid,'moves');if(lk)return {group:gid,title:nm,key:'seclk',html:head(g,nm,m0.icon)+lk};
+    return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,m0.icon)+(held(gid,'journal')?`<p class="np"><a class="btn sm" href="#/daily/journal">🔒 ${pick(sectionOf(gid,'journal').name)}</a></p>`:quickBody()+draftsBody())+listPage('tx')}}
+  if(gid==='daily'&&sid==='journal'&&ready()&&extra==='list'&&!act){const nm=pick(s0.name);return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+(extra?`<p class="lgsw seg np"><a href="#/daily/moves">📥 ${pick(sectionOf(gid,'moves').name)}</a><a href="#/daily/journal/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('jd'):'')}}
   if(gid==='property'&&sid==='rents'&&!act){const nm=pick(s0.name);return {group:gid,title:nm,live:true,html:ready()?head(g,nm,s0.icon)+rentsBody(extra):`<p class="none">${t('wait')}</p>`}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
