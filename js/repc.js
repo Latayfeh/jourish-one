@@ -63,7 +63,7 @@ export function fullSecs(pid){
   const E=new Set(live('semp').filter(e=>e.who===pid||norm(e.name)===norm(p.name||'')).map(e=>e.id)),s=E.size&&salTbl(E);if(s)L.push(['sl','💵 '+T('رواتبه من المحل','Shop salaries'),s]);
   const h=herOf(pid);if(h)L.push(['her','🗺️ '+T('حصصه من الأراضي (الوضع الحالي)','Land shares (current)'),h]);
   for(const k in KINDS){const K=KINDS[k];if(SKIP.has(k)||!K.sections||heldLock(k))continue;const ff=Object.entries(fieldsOf(k)).filter(([,x])=>x.t==='person').map(x=>x[0]);if(!ff.length)continue;
-    const r=live(k).filter(x=>!x._arc&&ff.some(f=>x[f]===pid)&&(K.dates!=='date'||inRange(x.date||'')));if(r.length)L.push([k,K.icon+' '+esc(secName(k)),listHtml(k,r,{},[])])}
+    const r=live(k).filter(x=>!x._arc&&ff.some(f=>x[f]===pid)&&(k!=='jd'||!x.tx)&&(K.dates!=='date'||inRange(x.date||'')));if(r.length)L.push([k,K.icon+' '+esc(secName(k)),listHtml(k,r,{},[])])}
   {const q=rentsOf(pid),Z=q.tx.filter(x=>x.type!=='in'&&inRange(x.date||''));
     if(q.L.size){L.push(['lsn','🔑 '+T('كشف الإيجار','Rent statement'),tenSecs(pid,R).map(x=>x[2]).join('')]);
       if(Z.length)L.push(['rtx','💰 '+T('حركات على عقوده','Entries on their leases'),listHtml('tx',Z,{},[])])}}
@@ -128,7 +128,6 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   go('ss','🛡️',T('الضمان الاجتماعي','Social security'),T('كشوفه من شاشته','From its own screen'),'#/accounts/ss')]],
  ['👥',T('الأشخاص','People'),[
   {k:'full',i:'📋',n:T('كشف شخص أو جهة كامل','Full statement'),d:T('كل شي إله بورقة وحدة','Everything on one paper'),o:'pdc',s:()=>fullSecs(R.pid)},
-  {k:'party',i:'📇',n:T('كشف متعامل','Contact statement'),d:T('شو سلّمته وشو استلمت منه','Given and received'),o:'pdc'},
   {k:'people',i:'⚖️',n:T('مين إله ومين عليه','Who owes whom'),d:T('أرصدة كل الناس','Balances with everyone')},
   {k:'ppl',i:'👪',n:T('دليل الأشخاص','People directory'),d:T('حسب الصفة مع التلفون','By role with phones')},
   lst('person','👤',T('قائمة الأشخاص','People list'),T('مع تواريخ الميلاد والأهل','With births and parents')),lst('marriage','💍',T('الزواج','Marriages'),T('القائم والمنتهي','Current and ended')),lst('doc','🪪',T('الوثائق','Documents'),T('الأرقام وتواريخ الانتهاء','Numbers and expiry dates')),lst('edu','🎓',T('التعليم','Education'),T('الأقساط والمصاريف','Fees and costs')),lst('event','🎉',T('المناسبات','Occasions'),T('شو عطينا وشو أخذنا','Given and received')),
@@ -150,7 +149,8 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   lst('cost','🧾',T('مصاريف البناء','Building costs'),T('مع تجميع حسب المرحلة','Grouped by stage')),lst('deal','🤝',T('الاتفاقيات','Agreements'),T('مع المعلمين','With contractors')),lst('mat','📦',T('كشوف المواد','Materials'),T('فواتير المورّدين','Supplier invoices')),lst('est','📐',T('البنود التقديرية','Estimates'),T('المتوقع لكل بند','Expected per line')),lst('stage','🪜',T('المراحل','Stages'),T('التواريخ والتفاصيل','Dates and details')),lst('landp','🌱',T('ثمن الأرض','Land price'),T('الدفعات','Payments'))]],
  ['🧰',T('متابعة','Follow-up'),[go('month','🗓',T('روتين الشهر والميزانية','Month routine & budget'),T('مطابقة وملاحظة وقفل الشهر','Reconcile, note, lock'),'#/reports/month'),go('stats','📊',T('الإحصائيات','Statistics'),T('أرقام عن كل الأقسام','Figures for all sections'),'#/reports/stats'),go('checks','🔎',T('النواقص والتكرار','Gaps & duplicates'),T('شو ناقص أو مكرر','Missing or repeated'),'#/reports/checks'),go('tree','🌲',T('شجرة العائلة','Family tree'),T('للطباعة على ورقة بالعرض','Print in landscape'),'#/people/tree')]]
  ].map(([i,n,L])=>[i,n,L.filter(Boolean)]).filter(g=>g[2].length)};
-const ALL=()=>CAT().flatMap(g=>g[2]),find=k=>ALL().find(x=>x.k===k);
+const ALL=()=>CAT().flatMap(g=>g[2]),/* انشال من القائمة (الكشف الكامل بيغني عنه)، وبيضل يفتح من التقارير المحفوظة */
+  OLDP=()=>({k:'party',i:'📇',n:T('كشف متعامل','Contact statement'),d:'',o:'pdc'}),find=k=>ALL().find(x=>x.k===k)||(k==='party'?OLDP():undefined);
 /* ---- المفضلة وآخر التقارير ---- */
 const KEYS=['k','acct','pid','sup','stg','q','from','to','yr','cur','grp','sum','vs','det','bk'];
 const state=()=>{const x=find(R.k),o=x?.o||'',s={};for(const f of KEYS){const use=f==='k'||(f==='acct'&&o.includes('a'))||(f==='pid'&&o.includes('p'))||((f==='sup'||f==='stg'||f==='det'||f==='bk')&&o.includes('s'))||(['q','from','to'].includes(f)&&o.includes('d'))||(f==='yr'&&o.includes('y'))||(f==='cur'&&o.includes('c'))||((f==='grp'||f==='sum')&&o.includes('g'))||(f==='vs'&&o.includes('v'));if(use&&R[f])s[f]=R[f]}if(s.q){delete s.from;delete s.to}return s};

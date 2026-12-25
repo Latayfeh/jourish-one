@@ -46,7 +46,7 @@ function stmtHtml(r){
 HOOK.bal=function(r){const R=fullRows(r.id),bb=bldOf(r.id);if(!R.length&&!bb)return '';const T={};for(const x of R){if(x.kind==='via'||x.kind==='bld')continue;const c=x.x.amount.c;T[c]=(T[c]||0)+(x.kind==='give'?1:-1)*x.x.amount.n}
   const priv=T.ILS||0;if(bb)T.ILS=priv-bb;else if(!Object.keys(T).length&&R.some(x=>x.kind==='bld'))T.ILS=0;
   return `<div class="pbal">${Object.entries(T).map(([c,n])=>`<div class="${n>0?'pos':n<0?'neg':''}"><small>${t(n>0?'pOwesMe':n<0?'pIOwe':'pEven')}</small><b dir="ltr">${esc(moneyText({n:Math.abs(n),c}))} ${c}</b>${c==='ILS'&&bb&&priv?`<small>🧱 ${esc(t('bldIn',{x:t(bb>0?'pIOwe':'pOwesMe')+' '+m(Math.abs(bb),c)}))}</small>`:''}</div>`).join('')}
-   <div class="pbtns np"><button class="btn sm" data-act="pStmt">📒 ${t('stTitle')} (${R.length})</button><button class="btn sm" data-act="openRep" data-v="party:${esc(r.id)}">🖨 ${t('rpParty')}</button></div></div>`}
+   <div class="pbtns np"><button class="btn sm" data-act="pStmt">📒 ${t('stTitle')} (${R.length})</button><button class="btn sm" data-act="openRep" data-v="full:${esc(r.id)}">🖨 ${t('rpParty')}</button></div></div>`}
 const pTop=KINDS.person.top;
 KINDS.person.top=r=>(pTop?pTop(r):'')+stmtHtml(r);
 actions.pStmt=()=>{const s=document.querySelector('#main section.stmt');if(!s)return;s.classList.remove('shut');s.querySelector(':scope>h2')?.setAttribute('aria-expanded',true);s.scrollIntoView({behavior:'smooth',block:'start'})};

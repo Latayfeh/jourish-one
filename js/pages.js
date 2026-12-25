@@ -37,7 +37,7 @@ import {journalBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
 import {safeBody,safeIsOpen} from './safe.js';
 import {transfersBody,dueBox,homeSum,archiveBody,shopReport,shopYr,inheritBody} from './daily.js';
-import {parties} from './trace.js';import {typesBody} from './ptypes.js';import {rewindBody} from './rewind.js';import './heldpart.js';import './swapfix.js';import './tenant.js';import './shoplink.js';import './chqback.js';import './pics.js';
+import {parties} from './trace.js';import {typesBody} from './ptypes.js';import {rewindBody} from './rewind.js';import './heldpart.js';import './swapfix.js';import {repairBody} from './repair.js';import './tenant.js';import './shoplink.js';import './chqback.js';import './pics.js';
 import {statBody,homeStat,statHome,hasStat} from './stats.js';
 export const view={arrange:false};
 const ready=data.ready;
@@ -127,7 +127,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='people'&&(sid==='orgs'||sid==='types')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,key:sid==='orgs'?'list':'types',live:true,html:head(g,title,s.icon)+(sid==='orgs'?listPage('person','o'):typesBody())}}
   if(sid==='archive'||sid==='parties'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='archive'?attNote()+oldArchive()+archiveBody():parties())}}
   if(sid==='deaths'||sid==='stats'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='deaths'?deathsBody():statBody())}}
-  if(sid==='checks'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+dupsBody()+checksBody()}}
+  if(sid==='checks'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+repairBody()+dupsBody()+checksBody()}}
   if(gid==='reports'&&(sid==='income'||sid==='balance'||sid==='month')){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+(sid==='income'?incomeBody():sid==='balance'?balanceBody():monthBody())}}
   if(sid==='center'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+reportsBody()}}
   if(gid==='settings'&&sid==='look')return {group:gid,title,html:head(g,title,s.icon)+look()};
