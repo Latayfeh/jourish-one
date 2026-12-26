@@ -1,0 +1,30 @@
+/* كاتب إكسل صغير بلا مكتبة: أوراق بعناوين، والأرقام أرقام، والنص نص (رقم التلفون ما بيضيع منه الصفر).
+   خلية: نص، رقم، {d:'2025-11-01'} تاريخ، {s:ثواني} مدة، {m:مبلغ بالفلس} */
+const enc=new TextEncoder(),X=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TAB=(()=>{const T=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[i]=c>>>0}return T})();
+const crc=b=>{let c=~0;for(const x of b)c=TAB[(c^x)&255]^(c>>>8);return ~c>>>0};
+/* zip بلا ضغط */
+function zip(F){
+  const P=[],C=[];let at=0,n=0;
+  for(const [name,txt] of F){const nm=enc.encode(name),b=enc.encode(txt),c=crc(b),h=new DataView(new ArrayBuffer(30)),d=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,33,true);h.setUint32(14,c,true);h.setUint32(18,b.length,true);h.setUint32(22,b.length,true);h.setUint16(26,nm.length,true);
+    d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint16(14,33,true);d.setUint32(16,c,true);d.setUint32(20,b.length,true);d.setUint32(24,b.length,true);d.setUint16(28,nm.length,true);d.setUint32(42,at,true);
+    P.push(h.buffer,nm,b);C.push(d.buffer,nm);at+=30+nm.length+b.length;n++}
+  const cs=C.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,n,true);e.setUint16(10,n,true);e.setUint32(12,cs,true);e.setUint32(16,at,true);
+  return new Blob([...P,...C,e.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const col=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
+const cell=(v,ref,head)=>{if(v===null||v===undefined||v==='')return '';const N=(x,s)=>`<c r="${ref}" s="${s}"><v>${x}</v></c>`;
+  if(head)return `<c r="${ref}" s="1" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`;
+  if(typeof v==='number')return N(v,0);if(typeof v==='object')return v.d?N(Math.round(Date.parse(v.d+'T00:00:00Z')/864e5)+25569,2):'s' in v?N(v.s/86400,3):N(v.m/100,4);
+  return `<c r="${ref}" s="0" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`};
+const wid=v=>v&&typeof v==='object'?11:String(v??'').length;
+/* sheets: [{name,head:[],rows:[[]]}] */
+export function xlsx(sheets,rtl){
+  const nm=(s,i)=>X((s.name||'').replace(/[\\/?*[\]:]/g,' ').slice(0,28)||'Sheet'+(i+1)),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/';
+  return zip([['[Content_Types].xml',`${H}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+   ['_rels/.rels',`${H}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+   ['xl/workbook.xml',`${H}<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${nm(s,i)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+   ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${P}relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+   ['xl/styles.xml',`${H}<styleSheet xmlns="${M}"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="[h]:mm:ss"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF23408E"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`],
+   ...sheets.map((s,i)=>{const A=[s.head,...s.rows],n=s.head.length;return [`xl/worksheets/sheet${i+1}.xml`,`${H}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"${rtl?' rightToLeft="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.head.map((h,c)=>`<col min="${c+1}" max="${c+1}" width="${Math.min(42,Math.max(10,...A.slice(0,400).map(r=>wid(r[c])+3)))}" customWidth="1"/>`).join('')}</cols><sheetData>${A.map((r,y)=>`<row r="${y+1}">${r.map((v,c)=>cell(v,col(c)+(y+1),!y)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${col(n-1)}${A.length}"/></worksheet>`]})])}
+export function saveAs(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,' ');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}

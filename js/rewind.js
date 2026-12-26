@@ -13,7 +13,7 @@ const T=(a,e)=>prefs.lang==='en'?e:a,J=v=>JSON.stringify(v===undefined||v===null
 const S={t:0,off:new Set(),tok:''},p2=n=>String(n).padStart(2,'0');
 const day=t=>{const d=new Date(t);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`},hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())},show=t=>day(t).split('-').reverse().join('/')+' '+hm(t);
 const split=k=>{const i=k.indexOf('/');return [k.slice(0,i),k.slice(i+1)]},E=()=>data.engine();
-const held=k=>!!KINDS[k]?.sections&&(heldKind(k)||KINDS[k].locked?.());
+const held=k=>!!KINDS[k]&&(heldKind(k)||KINDS[k].locked?.());
 /* [{k,id,f القيم اللي رح ترجع، was القيم هلأ، old السجل وقتها، now السجل هلأ، w شو صار، at آخر تعديل}] */
 export function plan(t){
   const out=[];for(const [key,r] of E().log.recs){const [k,id]=split(key);if(SKIP.has(k)||!KINDS[k])continue;const N=r.ops.filter(o=>o.t>t);if(!N.length)continue;

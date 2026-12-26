@@ -15,7 +15,7 @@ function order(C){
   const fl=()=>{if(!run.length)return;let s='',e=null;for(const g of run.reverse()){if(e!==null&&g.x-e>1.2)s+=' ';s+=g.s;e=g.x+g.w}const m=s.match(/^([^0-9A-Za-z]*)(.*?)([^0-9A-Za-z"]*)$/);out+=m[2]?flip(m[3])+m[2]+flip(m[1]):flip(s);run=[]};
   for(const g of R){const ar=mtAr(g.s.normalize('NFKC')),gap=px!==null&&px-(g.x+g.w)>1.2;if(ar){fl();out+=(gap?' ':'')+g.s.normalize('NFKC')}else{if(gap&&!run.length)out+=' ';run.push(g)}px=g.x}
   fl();return out.replace(/\s+/g,' ').trim()}
-export async function pdfLines(f){const L=await loadPdf(),pdf=await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise,out=[];
+export async function pdfLines(f,password){const L=await loadPdf(),pdf=await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,...(password?{password}:{})}).promise,out=[];
   for(let pn=1;pn<=pdf.numPages;pn++){const tc=await (await pdf.getPage(pn)).getTextContent(),ln={};
     tc.items.forEach(it=>{if(!it.str)return;const y=Math.round(it.transform[5]/2)*2,k=ln[y]||ln[y-2]||ln[y+2]||(ln[y]=[]);k.push({x:it.transform[4],w:it.width||0,s:it.str,h:Math.abs(it.transform[0])||8})});
     Object.keys(ln).sort((a,b)=>b-a).forEach(y=>{const its=ln[y].sort((a,b)=>a.x-b.x);let s='',last=null;

@@ -17,7 +17,7 @@ const H={
  'accounts/deposits':['الودائع: المبلغ والفايدة وتاريخ الاستحقاق، وبيذكّرك قبل ما تخلص.','Deposits.'],
  'accounts/stocks':['الأسهم والمحافظ.','Stocks.'],
  'accounts/wallets':['المحافظ والعملات الرقمية.','Wallets.'],
- 'accounts/safe':['الخزنة: قسم مقفول بكلمة السر، لصفحات وحركات خاصة.','Locked safe.'],
+ 'accounts/safe':['الخزنة: قسم مقفول بكلمة السر، لصفحات وحركات خاصة، وفواتير الاتصالات.','Locked safe.'],
  'accounts/valuables':['الذهب والمقتنيات: الوزن والعيار ومكان الحفظ، وقيمتها اليوم بسعر الغرام اللي بتكتبه.','Gold and valuables.'],
  'property/rentp':['سجل دفعات إيجار المحلات من موقع الحبايل. سجل بس، وما بيغيّر رصيد حساب: المصاري نفسها داخلة بالعُهد أو البنك.','Rent payment log; does not change balances.'],
  'building/land':['كل دفعة من ثمن الأرض. سجل بس، وما بيغيّر رصيد حساب.','Land payments log; does not change balances.'],

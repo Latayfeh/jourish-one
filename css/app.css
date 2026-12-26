@@ -868,7 +868,7 @@ h2.inl{display:inline}
 /* إخفاء الأرقام: تغطية المبالغ بدون تغيير النص */
 ::highlight(hid){color:transparent;background-color:color-mix(in srgb,var(--mut) 30%,transparent)}
 body:is(.hid,.hidp) .hx{filter:blur(7px);user-select:none}
-body.hid input[inputmode=decimal]:not(:focus):not([data-show]):not([data-c]):not([data-ps]):not([type=password]){-webkit-text-security:disc}
+body.hid input[inputmode=decimal]:not(:focus):not([data-show]):not([data-c]):not([data-ps]):not(#clMn):not([type=password]){-webkit-text-security:disc}
 .lk1{font-style:normal;font-size:.8em;margin-inline-start:5px}
 #top .eye[hidden]{display:none}
 /* مفتاح تشغيل/إيقاف */
@@ -1047,3 +1047,7 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
  #nbt{min-height:46dvh;field-sizing:content;overflow:hidden;resize:none;padding-inline:24px 12px}.nbt{padding:10px 24px 8px 12px}.nbt b{font-size:1.08rem}.nbt>span{white-space:nowrap}}
 /* نص المذكرة بالموبايل على قد المكتوب، بشاشة التعديل وبالملاحظة السريعة */
 @media(max-width:900px){#f_body{min-height:38dvh;field-sizing:content;resize:none}#mmt{min-height:24dvh;max-height:46dvh;field-sizing:content}}
+/* فواتير الاتصالات بالخزنة */
+.clf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.clf>input{flex:1 1 220px;min-width:0}.clf>input[type=search]{width:auto}.clf>select,#clOut .row select{width:auto;flex:0 1 auto}.clf>:is(input,select),#clOut .row select,#clPw{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:inherit;background:var(--card);color:var(--ink);max-width:100%}
+.clt .ib{min-width:34px;width:34px;height:32px;min-height:32px;padding:0}.clt td{padding-block:4px}.clt .clw{min-height:32px;padding:0;display:inline-flex;align-items:center;gap:6px}.clm{display:inline-flex;align-items:center;gap:6px}.clm input{width:72px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;background:var(--card);color:var(--ink)}.clw{color:inherit;text-align:start;text-decoration:none}.clsh{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.85rem}.cltabs{margin:0 0 10px}
+@media(max-width:700px){.clt{font-size:.84rem}.clt :is(td,th){padding:7px 6px}.clf>select{flex:1 1 130px}}
