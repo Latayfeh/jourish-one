@@ -4,10 +4,11 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {dateText,moneyText} from './fields.js';
 import {prefs} from './prefs.js';
-import {pdfLines} from './matpdf.js';
+import {loadPdf} from './matpdf.js';
 import {heldKind} from './seclock.js';
 import {openRep} from './repwin.js';
 import {xlsx,saveAs} from './xlsxout.js';
+import {ranks} from './rank.js';
 import {$,esc,actions,forms,changes,toast,ask,norm,viewObj} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
 KINDS.tbill={g:'main',icon:'📞'};KINDS.tnum={g:'main',icon:'📞'};
@@ -26,11 +27,22 @@ const kindOf=(k,n)=>k==='nat'||k==='intl'||!k?(/^00\d/.test(n)?'intl':'nat'):k;
 function names(){const M=new Map();if(!heldKind('person'))for(const p of live('person'))for(const f of ['phone','phone2']){const n=normNum(p[f]);if(n.length>6)M.set(n,p.name||'')}for(const r of live('tnum'))if(r.name)M.set(normNum(r.num),r.name);return M}
 /* ---- قراءة الفاتورة ---- */
 const ROW=/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?\s+(\d{1,2}:\d{2})(?::\d{2})?\s+(.*?)\s*(-?\d[\d,]*\.\d{2,3})(?:\s+\D{0,12})?$/,STARTS=/^\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?\s+\d{1,2}:\d{2}/;
+/* الفاتورة ممكن تكون عمودين جنب بعض: منعرف وين ببلّش كل عمود من خانات التاريخ، ومنقرأ عمود عمود */
+async function billLines(f,password){
+  const L=await loadPdf(),pdf=await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,...(password?{password}:{})}).promise,out=[];
+  for(let p=1;p<=pdf.numPages;p++){const I=(await (await pdf.getPage(p)).getTextContent()).items.filter(i=>i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:i.str}));
+    const X=I.filter(i=>/^\s*\d{1,2}[\/\-]\d{1,2}([\/\-]\d{2,4})?(\s|$)/.test(i.s)).map(i=>i.x).sort((a,b)=>a-b),G=[];for(const x of X){const g=G.at(-1);if(g&&x-g.b<60){g.b=x;g.n++}else G.push({a:x,b:x,n:1})}
+    const cut=G.filter(g=>g.n>2).slice(1).map(g=>g.a-4),C=Array.from({length:cut.length+1},()=>[]);for(const i of I)C[cut.filter(c=>i.x>=c).length].push(i);
+    for(const col of C){const R=[];for(const i of col.sort((a,b)=>b.y-a.y)){const r=R.at(-1);if(r&&r.y-i.y<3)r.L.push(i);else R.push({y:i.y,L:[i]})}
+      for(const r of R){let s='',e=null;for(const i of r.L.sort((a,b)=>a.x-b.x)){if(e!==null&&i.x-e>1.8&&!/\s$/.test(s))s+=' ';s+=i.s;e=i.x+i.w}out.push(s)}}}
+  return out}
+/* مكالمتين بنفس السطر: كل وحدة لحالها */
+const CUT=/\s+(?=\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\s+\d{1,2}:\d{2}(?::\d{2})?\s)/;
 const secOf=s=>{const a=s.split(':').map(Number);return a.length===3?a[0]*3600+a[1]*60+a[2]:a[0]*60+a[1]};
 const catOf=s=>/roam|تجوال/i.test(s)?'roam':/\bsms\b|\bmms\b|messag|رسائل/i.test(s)?'sms':/internation|دولي/i.test(s)?'intl':/\bdata\b|internet|بيانات|إنترنت/i.test(s)?'data':/nation|local|محلي/i.test(s)?'nat':'';
 const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 export function parseBill(lines,now=new Date()){
-  const L=lines.map(s=>String(s).split('\u0001')[0].replace(/\s+/g,' ').trim()).filter(Boolean),C=[],bad=[],full=[];let cat='',sub='',line='',due=null;
+  const L=lines.map(s=>String(s).split('\u0001')[0].replace(/\s+/g,' ').trim()).flatMap(s=>s.split(CUT)).filter(Boolean),C=[],bad=[],full=[];let cat='',sub='',line='',due=null;
   for(const s of L){
     const r=ROW.exec(s);
     if(r&&+r[1]<=31&&+r[2]<=12){let mid=r[5],sec=0;const d=/(?:^|\s)(\d{1,3}:\d{2}(?::\d{2})?)(?=\s|$)/.exec(mid);if(d){sec=secOf(d[1]);mid=mid.replace(d[1],' ')}
@@ -50,7 +62,10 @@ export function parseBill(lines,now=new Date()){
 const iso=(c,ym)=>{const [Y,M]=ym.split('-').map(Number);let y=c.y||Y;if(!c.y&&c.m-M>6)y--;if(!c.y&&M-c.m>6)y++;return `${y}-${String(c.m).padStart(2,'0')}-${String(c.d).padStart(2,'0')}`};
 const clean=s=>String(s).replace(/[\t\n\r]/g,' '),pack=(C,ym)=>C.map(c=>[iso(c,ym),c.t,clean(c.n),c.s,c.c,c.k,clean(c.x)].join('\t')).join('\n');
 const memoC=new Map();
-function rowsOf(b){const o=memoC.get(b.id);if(o&&o[0]===b.rows)return o[1];const R=(b.rows||'').split('\n').filter(Boolean).map(l=>{const [d,t,n0,s,c,k0,x]=l.split('\t'),n=/[^\d+*#]/.test(n0)?n0:normNum(n0);return {d,t,n,o:coOf(n),s:+s||0,c:+c||0,k:kindOf(k0,n),x:x||'',ym:b.ym,line:b.line||''}});memoC.set(b.id,[b.rows,R]);return R}
+function rowsOf(b){const o=memoC.get(b.id);if(o&&o[0]===b.rows)return o[1];const R=(b.rows||'').split('\n').filter(Boolean).flatMap(l=>{const [d,t,n0,s,c,k0,x]=l.split('\t'),n=/[^\d+*#]/.test(n0)?n0:normNum(n0);
+  /* محفوظ من نسخة كانت تقرأ العمودين كسطر واحد: منفصلهم وقت القراءة */
+  if(CUT.test(' '+(x||'')+' ')){const Z=parseBill([`${d.split('-').reverse().join('/')} ${t} ${n0} ${dur(+s||0)} ${x} ${((+c||0)/100).toFixed(2)}`]).C;if(Z.length>1)return Z.map(z=>({d:iso(z,b.ym),t:z.t,n:z.n,o:coOf(z.n),s:z.s,c:z.c,k:kindOf(k0,z.n),x:z.x,ym:b.ym,line:b.line||''}))}
+  return {d,t,n,o:coOf(n),s:+s||0,c:+c||0,k:kindOf(k0,n),x:x||'',ym:b.ym,line:b.line||''}});memoC.set(b.id,[b.rows,R]);return R}
 /* ---- الحالة ---- */
 const S={on:'',tab:'list',q:'',ym:'',line:'',k:'',co:'',paid:'',du:'',mn:'',sort:'d',dir:-1,top:'n',more:200,a:'',b:''};viewObj(S);
 let I=null; /* الفاتورة اللي عم تنراجع: ما بتنحفظ قبل موافقتك */
@@ -67,8 +82,8 @@ const stat=A=>({n:A.length,s:sum(A,x=>x.s),c:sum(A,x=>x.c),u:new Set(A.map(x=>x.
 const allRows=(ym,l=S.line)=>bills().filter(b=>(!ym||b.ym===ym)&&(!l||lineT(b.line)===l)).flatMap(rowsOf);
 /* فلتر المدة: أكثر أو أقل من كم دقيقة */
 const limit=()=>{const v=parseFloat(String(S.mn).replace(',','.'));return S.du&&v>0?v*60:0};
-function found(){const N=names(),lim=limit(),w=norm(S.q),dg=normNum(S.q),dt=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(S.q.trim());
-  const L=allRows(S.ym).filter(r=>(!S.k||r.k===S.k)&&(!S.co||r.o===(S.co==='?'?'':S.co))&&(!S.paid||(S.paid==='y')===r.c>0)&&(!lim||(S.du==='lt'?r.s<lim:r.s>lim))&&(!w||(dt?+r.d.slice(8)===+dt[1]&&+r.d.slice(5,7)===+dt[2]&&(!dt[3]||r.d.slice(0,4)===dt[3]):(dg.length>1&&r.n.includes(dg))||norm(N.get(r.n)||'').includes(w)||norm(r.x).includes(w)||(r.o!=='AE'&&norm(coT(r.o)).includes(w))||norm(r.n).includes(w))));
+function found(){const N=names(),lim=limit(),w=norm(S.q),dg=normNum(S.q),/* رقم مكتوب: بيطابق رقم المكالمة بس */num=/^[\d\s+*#()\-]{2,}$/.test(S.q.trim()),dt=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(S.q.trim());
+  const L=allRows(S.ym).filter(r=>(!S.k||r.k===S.k)&&(!S.co||r.o===(S.co==='?'?'':S.co))&&(!S.paid||(S.paid==='y')===r.c>0)&&(!lim||(S.du==='lt'?r.s<lim:r.s>lim))&&(!w||(dt?+r.d.slice(8)===+dt[1]&&+r.d.slice(5,7)===+dt[2]&&(!dt[3]||r.d.slice(0,4)===dt[3]):num?r.n.includes(dg):norm(N.get(r.n)||'').includes(w)||norm(r.x).includes(w)||(r.o!=='AE'&&norm(coT(r.o)).includes(w))||norm(r.n).includes(w))));
   const V={d:r=>r.d+r.t,h:r=>r.t,s:r=>r.s,c:r=>r.c,n:r=>r.n,w:r=>N.get(r.n)||'\uffff',k:r=>r.k}[S.sort],D=V&&new Map(L.map(r=>[r,V(r)]));
   L.sort((a,b)=>{const x=D.get(a),y=D.get(b);return (x<y?-1:x>y?1:0)*S.dir||(b.d+b.t).localeCompare(a.d+a.t)});return {L,N}}
 function tops(A){const M=new Map();for(const r of A){const y=M.get(r.n)||M.set(r.n,{n:r.n,q:0,s:0,c:0,last:'',first:'9'}).get(r.n);y.q++;y.s+=r.s;y.c+=r.c;if(r.d>y.last)y.last=r.d;if(r.d<y.first)y.first=r.d}return [...M.values()]}
@@ -81,9 +96,14 @@ function coOut(){const M=new Map();for(const r of found().L){const y=M.get(r.o)|
 const th=(k,l,num)=>`<th class="${num?'num':''}"><button type="button" class="soh" data-act="clSort" data-v="${k}">${l}${S.sort===k?S.dir<0?' ↓':' ↑':''}</button></th>`;
 function listOut(full){const {L,N}=found(),K=CAT(),R=full?L:L.slice(0,S.more),ml=lines(bills()).length>1;
   return box(L)+(L.length?`<div class="tw"><table class="stmt clt"><thead><tr>${th('d',T('التاريخ','Date'))}${th('h',T('الساعة','Time'))}${th('w',T('مع مين','With'))}${th('k',T('النوع','Type'))}${th('s',T('المدة','Duration'),1)}${th('c',T('التكلفة','Cost'),1)}${ml?`<th>${T('الخط','Line')}</th>`:''}<th class="np"></th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(dateText(r.d))}</td><td dir="ltr">${esc(r.t)}</td><td>${who(r.n,N)}</td><td>${typ(r,K)}</td><td class="num">${dur(r.s)}</td><td class="num ${r.c>0?'neg':''}">${mm(r.c)}</td>${ml?`<td><bdi dir="ltr">${esc(lineT(r.line))}</bdi></td>`:''}<td class="np">${pen(r.n)}</td></tr>`).join('')}</tbody></table></div>${L.length>R.length?`<p class="np"><button class="btn" data-act="clMore">${T(`اعرض أكثر (باقي ${L.length-R.length})`,`Show more (${L.length-R.length})`)}</button></p>`:''}`:`<p class="none">${T('ما في مكالمات بهالبحث.','No calls match.')}</p>`)}
+/* رسم أعلى 10: بعدد المكالمات وبالمدة، حسب الشهر والخط المختارين. الرسائل والإنترنت مش مكالمات */
+function charts(){const A=tops(allRows(S.ym).filter(r=>r.k!=='sms'&&r.k!=='data'&&/^[\d+*#]+$/.test(r.n))),N=names(),one=(t,f,v,x)=>`<div><h3>${t}</h3>${ranks([...A].sort((a,b)=>f(b)-f(a)||b.q-a.q).filter(a=>f(a)>0).slice(0,10).map(a=>({l:N.get(a.n)||a.n,x:x(a),h:'@clNum:'+a.n,n:f(a),v:v(a)})))}</div>`,q=a=>T(`${a.q} مكالمة`,`${a.q} calls`);
+  return A.length?`<div class="grid2 clg">${one('📞 '+T('أكثر 10 أرقام اتصلت فيهم','Top 10 by calls'),a=>a.q,a=>String(a.q),a=>dur(a.s))}${one('⏱ '+T('أعلى 10 أرقام بالمدة','Top 10 by duration'),a=>a.s,a=>dur(a.s),q)}</div>`:''}
+const topBox=()=>{const h=charts();return h?`<details class="panel clgp np" ${localStorage.getItem('j1.clg')==='0'?'':'open'}><summary>📊 ${T('أعلى 10 أرقام','Top 10 numbers')} · ${esc(S.ym?ymT(S.ym):T('كل الشهور','All months'))}</summary>${h}</details>`:''};
+document.addEventListener('toggle',e=>{if(e.target.classList?.contains('clgp'))localStorage.setItem('j1.clg',e.target.open?'1':'0')},true);
 const topL=()=>{const f={n:x=>x.q,s:x=>x.s,c:x=>x.c}[S.top]||(x=>x.q);return tops(found().L).sort((a,b)=>f(b)-f(a)||b.q-a.q)};
 function topOut(full){const A=topL(),N=names(),R=full?A:A.slice(0,S.more);
-  return `<p class="seg np">${[['n',T('عدد المكالمات','Calls')],['s',T('المدة','Duration')],['c',T('التكلفة','Cost')]].map(([k,l])=>`<button data-act="clTop" data-v="${k}" aria-pressed="${S.top===k}">${l}</button>`).join('')}</p>`+(A.length?`<div class="tw"><table class="stmt clt"><thead><tr><th>#</th><th>${T('الرقم وصاحبه','Number & owner')}</th><th class="num">${T('المكالمات','Calls')}</th><th class="num">${T('المدة','Duration')}</th><th class="num">${T('التكلفة','Cost')}</th><th>${T('أول مكالمة','First')}</th><th>${T('آخر مكالمة','Last')}</th><th class="np"></th></tr></thead><tbody>${R.map((x,i)=>`<tr><td>${i+1}</td><td>${who(x.n,N)}</td><td class="num">${x.q}</td><td class="num">${dur(x.s)}</td><td class="num">${mm(x.c)}</td><td>${esc(dateText(x.first))}</td><td>${esc(dateText(x.last))}</td><td class="np">${pen(x.n)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="none">${T('ما في مكالمات.','No calls.')}</p>`)}
+  return (full?charts():'')+`<p class="seg np">${[['n',T('عدد المكالمات','Calls')],['s',T('المدة','Duration')],['c',T('التكلفة','Cost')]].map(([k,l])=>`<button data-act="clTop" data-v="${k}" aria-pressed="${S.top===k}">${l}</button>`).join('')}</p>`+(A.length?`<div class="tw"><table class="stmt clt"><thead><tr><th>#</th><th>${T('الرقم وصاحبه','Number & owner')}</th><th class="num">${T('المكالمات','Calls')}</th><th class="num">${T('المدة','Duration')}</th><th class="num">${T('التكلفة','Cost')}</th><th>${T('أول مكالمة','First')}</th><th>${T('آخر مكالمة','Last')}</th><th class="np"></th></tr></thead><tbody>${R.map((x,i)=>`<tr><td>${i+1}</td><td>${who(x.n,N)}</td><td class="num">${x.q}</td><td class="num">${dur(x.s)}</td><td class="num">${mm(x.c)}</td><td>${esc(dateText(x.first))}</td><td>${esc(dateText(x.last))}</td><td class="np">${pen(x.n)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="none">${T('ما في مكالمات.','No calls.')}</p>`)}
 const pairOf=M=>{const b=M.includes(S.b)?S.b:M[0],a=M.includes(S.a)?S.a:M[M.indexOf(b)+1]||M.find(m=>m!==b)||b;return [a,b]};
 function diffs(){const [a,b]=pairOf(months(bills())),A=new Map(tops(allRows(a)).map(x=>[x.n,x])),B=new Map(tops(allRows(b)).map(x=>[x.n,x])),z={q:0,s:0,c:0};
   return [...new Set([...A.keys(),...B.keys()])].map(n=>({n,x:A.get(n)||z,y:B.get(n)||z})).sort((p,q)=>Math.abs(q.y.c-q.x.c)-Math.abs(p.y.c-p.x.c)||Math.abs(q.y.s-q.x.s)-Math.abs(p.y.s-p.x.s))}
@@ -106,7 +126,7 @@ function impOut(){
     <button class="btn p">💾 ${T('احفظ الفاتورة','Save the bill')}</button><button type="button" class="btn" data-act="clNo">${T('إلغاء','Cancel')}</button></form>
    <h4>${T('أول 5 أسطر، طابقها مع الفاتورة','First 5 lines, compare with the bill')}</h4><div class="tw"><table class="stmt"><tbody>${X.C.slice(0,5).map(c=>`<tr><td dir="ltr">${c.d}/${c.m}</td><td dir="ltr">${c.t}</td><td dir="ltr">${esc(c.n)}</td><td>${typ({k:c.k,o:coOf(c.n),x:c.x},K)}</td><td class="num">${dur(c.s)}</td><td class="num">${mm(c.c)}</td></tr>`).join('')}</tbody></table></div></section>`}
 async function readIt(pw){const f=I.f,me=I;I.busy=true;data.redraw();
-  try{const X=parseBill(await pdfLines(f,pw));if(I!==me)return;Object.assign(I,{busy:false,pw:0,X})}
+  try{const X=parseBill(await billLines(f,pw));if(I!==me)return;Object.assign(I,{busy:false,pw:0,X})}
   catch(e){if(I!==me)return;I.busy=false;if(e?.name==='PasswordException'){I.pw=e.code===2?2:1}else{console.error(e);I=null;toast(T('ما قدرت أقرأ الملف. تأكد إنه PDF.','Could not read the file. Is it a PDF?'))}}
   data.redraw();setTimeout(()=>$('#clPw')?.focus(),60)}
 changes.clPdf=i=>{const f=i.files[0];i.value='';if(!f||!open())return;I={f};return readIt()};
@@ -157,5 +177,5 @@ export function callsBody(){
   const top=`<div class="row start np"><label class="btn p">⬆ ${T('حمّل فاتورة PDF','Add a PDF bill')}<input type="file" class="vh" accept=".pdf,application/pdf" data-change="clPdf"></label>${B.length?`<button class="btn" data-act="clXls">⬇ ${T('إكسل','Excel')}</button><button class="btn" data-act="clPrint">🖨 ${T('طباعة','Print')}</button>`:''}<button class="btn" data-act="sfLockNow">🔒 ${T('اقفل الخزنة','Lock the safe')}</button></div>`;
   if(I)return top+impOut();
   if(!B.length)return top+`<section class="panel"><h3>📞 ${T('حمّل أول فاتورة','Add your first bill')}</h3><p>${T('اختار ملف الـ PDF. إذا عليه كلمة سر بيسألك عنها. بتشوف الشهر والمكالمات قبل الحفظ.','Pick the PDF. If it has a password you will be asked. You review it before saving.')}</p><p class="mut">${T('الملف بينقرأ على جهازك وما بينحفظ، والمكالمات بتنحفظ مشفّرة وبنفس قفل الخزنة.','The file is read on your device and not kept. Calls are stored encrypted behind the safe lock.')}</p></section>`;
-  return top+`<p class="seg np">${[['list','📋',T('المكالمات','Calls')],['top','🏆',T('أكثر الأرقام','Top numbers')],['co','🌍',T('الدول','Countries')],['cmp','⚖️',T('مقارنة','Compare')],['bills','🗂',T('الفواتير','Bills')+` (${B.length})`]].map(([k,i,l])=>`<button data-act="clTab" data-v="${k}" aria-pressed="${S.tab===k}">${i} ${l}</button>`).join('')}</p>
+  return top+topBox()+`<p class="seg np">${[['list','📋',T('المكالمات','Calls')],['top','🏆',T('أكثر الأرقام','Top numbers')],['co','🌍',T('الدول','Countries')],['cmp','⚖️',T('مقارنة','Compare')],['bills','🗂',T('الفواتير','Bills')+` (${B.length})`]].map(([k,i,l])=>`<button data-act="clTab" data-v="${k}" aria-pressed="${S.tab===k}">${i} ${l}</button>`).join('')}</p>
    ${S.tab==='bills'?'':filters(B,M,LN,K,sel)}<div id="clOut">${out()}</div>`}
