@@ -1057,3 +1057,4 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 @media(max-width:700px){.clt{font-size:.84rem}.clt :is(td,th){padding:6px}.clf{grid-template-columns:1fr 1fr}.clf:has(#clMn) .clm{grid-column:span 2}}
 .clgp>summary{cursor:pointer;font-weight:600;min-height:32px}.clgp[open]>summary{margin-bottom:8px}.clg h3{margin:4px 0 8px;font-size:1rem}.clg{gap:18px}
 @media print{.clg{break-inside:avoid}}
+.clln{margin:10px 0}.clln button{display:inline-flex;align-items:center;gap:6px}
