@@ -45,7 +45,7 @@ const H={
  'building/deals':['الاتفاقيات مع المعلمين: الشغل والكمية والسعر. مجموعها بيطلع بالتقرير تحت «إله».','Agreements (owed).'],
  'building/materials':['كشوف المواد: استورد كشف المورّد PDF، وبيطلعلك الرصيد ومطابقته، والأصناف والفواتير كاملة.','Supplier statements.'],
  'building/estimates':['البنود التقديرية: كم متوقع تكلّف كل مرحلة، لتقارنها مع الفعلي.','Estimates.'],
- 'people/all':['الأشخاص بس. اللي جنبه «💰 بينكم حساب» اكبس عليها وبيفتح كشفه. الشركات والاشتراكات بقسم «الجهات والخدمات».','All people and their statements.'],
+ 'people/all':['الأشخاص بس. اللي جنبه «💰 بينكم حساب» أو «🧾 مصاريف عليه» اكبس عليها وبيفتح كشفه. الشركات والاشتراكات بقسم «الجهات والخدمات».','All people and their statements.'],
  'settings/cmp':['لكل قسم إله شاشة قديمة وقائمة جديدة: شو ناقص، شو مختلف، وأي قيمة الصح. ولا إشي بينمسح من هون.','For each section with two copies: what is missing, what differs, and which value is right.'],
  'settings/fresh':['بداية نظيفة: بتفضّي الموقع الجديد من اللي انجاب بالاستيرادات القديمة، وبتجيب نسخة كاملة مرة وحدة. بتعمل نسخة احتياط لحالها قبل.','Empty this site and import one clean copy.'],
  'settings/rewind':['اختار الوقت اللي كان فيه كل شي مزبوط. بتشوف شو تغيّر بعده وكيف بتصير الأرصدة، وما بيرجع إشي قبل ما تأكد.','Pick a time when all was right. You see what changed since and the resulting balances before confirming.'],

@@ -1036,3 +1036,5 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .txr input::placeholder{text-overflow:ellipsis}.txr input{text-overflow:ellipsis}
 /* مبلغ الشخص المخفي وزر العين */
 .pbal.pshut>div:not(.pbtns){display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut)}.pbal .peye{align-self:center;flex:none}
+/* إشارات الحساب والمصاريف جنب الاسم: بتنزل سطر بالموبايل بدل ما تطلع عن الإطار */
+@media(max-width:767px){.ra.np:has(.dlb){flex-wrap:wrap;justify-content:flex-end;max-width:100%}}

@@ -62,8 +62,10 @@ const rowBtns=(k,r)=>{const K=KINDS[k];return `<a class="ib" href="${K.home}/${e
 const who=id=>{const p=data.get('person',id);return `<td class="lt1 lwho">${p?`<a href="${KINDS.person.home}/${esc(id)}">${face(p)}<b>${esc(titleOf('person',p))}</b></a>`:'—'}</td>`};
 /* مين بينك وبينه حساب: علامة جنب الاسم بتفتح كشفه */
 function dealers(){const S=new Set(),add=(k,...F)=>{if(heldKind(k)||KINDS[k].locked?.())return;for(const r of data.list(k))if(!r._del)for(const f of F)if(r[f])S.add(r[f])};
-  if(!heldKind('tx'))for(const x of data.list('tx'))if(!x._del&&x.type==='ppl'&&x.person)S.add(x.person);add('lease','tenant');add('vbill','who');add('cost','who');add('deal','who');return S}
-const dealB=(D,r)=>D?.has(r.id)?`<button type="button" class="dlb np" data-act="openRep" data-v="full:${esc(r.id)}" title="${esc(t('dlbTip'))}">💰 ${t('dlb')}</button>`:'';
+  if(!heldKind('tx'))for(const x of data.list('tx'))if(!x._del&&x.type==='ppl'&&x.person)S.add(x.person);add('lease','tenant');add('vbill','who');add('cost','who');add('deal','who');
+  /* مصاريف عليه بس (مش دين): إشارة ثانية */
+  S.sp=new Set(heldKind('tx')?[]:data.list('tx').filter(x=>!x._del&&!x._arc&&x.type==='out'&&x.mem&&x.who!==x.mem&&x.amount?.n).map(x=>x.mem));return S}
+const dealB=(D,r)=>(D?.has(r.id)?`<button type="button" class="dlb np" data-act="openRep" data-v="full:${esc(r.id)}" title="${esc(t('dlbTip'))}">💰 ${t('dlb')}</button>`:'')+(D?.sp.has(r.id)?`<button type="button" class="dlb np" data-act="openRep" data-v="full:${esc(r.id)}" title="${esc(t('dlbTip'))}">🧾 ${t('pSpent')}</button>`:'');
 const count=s=>[s.q,s.tag,s.from,s.to,...Object.values(s.p)].filter(Boolean).length;
 const mark=(M,r)=>M?.has(r.id)?` <a class="dupm" href="#/settings/clean" title="${esc(t('dupM',{x:M.get(r.id)}))}">⚠ ${esc(t('dupM',{x:M.get(r.id)}))}</a>`:'';
 function sortBar(k,R){const s=st(k),id=s.s.slice(1),dn=s.s[0]==='d',C=colsOf(k,R).filter(c=>!c.b&&!c.last),pr=KINDS[k].pair;
