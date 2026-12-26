@@ -44,16 +44,19 @@ const catIn=s=>/roam|تجوال/i.test(s)?'roam':/\bsms\b|\bmms\b|messag|رسا�
 const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 /* فاتورة التاريخ فيها باسم الشهر (01 نوفمبر 2026)، عربي أو إنجليزي، والأعمدة من أي جهة: منعرف كل خانة من شكلها.
    في وقتين بالسطر: الأقرب للتاريخ هو ساعة الاتصال، والثاني المدة */
-const plain=s=>String(s).normalize('NFKC').replace(/[\u064b-\u065f\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[أإآ]/g,'ا').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
+const plain=s=>String(s).replace(/[\u00a1-\u00ff]/g,' ').normalize('NFKC').replace(/[\u064b-\u065f\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[أإآ]/g,'ا').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
 const flipAr=s=>s.replace(/[\u0600-\u06ff]+/g,m=>[...m].reverse().join(''));
 const AMON=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
-const monOf=w=>{const i=AMON.findIndex(m=>m===w||m===flipAr(w));if(i>=0)return i+1;return /^[a-z]{3,9}\.?$/i.test(w)&&(x=>x>=0&&/^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i.test(w)?x:-1)(MON.indexOf(w.slice(0,3).toLowerCase()))+1};
+/* بعض الفواتير خطها بيضيّع حرف من الحروف الملزوقة: «نوفمب» = نوفمبر. منقبل حرف ناقص إذا ما بيحتمل إلا شهر واحد */
+const lossy=(w,m)=>{if(w.length<3||m.length-w.length>1||w.length>=m.length)return false;let i=0;for(const c of m)if(c===w[i])i++;return i===w.length};
+const monOf=w=>{const r=flipAr(w),i=AMON.findIndex(m=>m===w||m===r);if(i>=0)return i+1;if(/^[\u0600-\u06ff]+$/.test(w)){const L=AMON.map((m,k)=>lossy(w,m)||lossy(r,m)?k+1:0).filter(Boolean);return L.length===1?L[0]:0}return /^[a-z]{3,9}\.?$/i.test(w)&&(x=>x>=0&&/^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i.test(w)?x:-1)(MON.indexOf(w.slice(0,3).toLowerCase()))+1};
 function namedRow(s){
   const K=plain(s).replace(/([\u0600-\u06ff])(?=\d)|(\d)(?=[\u0600-\u06ff])/g,'$1$2 ').split(/\s+/).filter(Boolean),mi=K.findIndex(monOf);if(mi<0)return null;
-  const tm=K.map((k,i)=>[k,i]).filter(([k])=>/^\d{1,3}:\d{2}(:\d{2})?$/.test(k)),mo=K.map((k,i)=>[k,i]).filter(([k])=>/^-?\d[\d,]*\.\d{2,3}$/.test(k)),dd=[mi-1,mi+1].find(i=>/^(0?[1-9]|[12]\d|3[01])$/.test(K[i]||'')),yy=[mi-1,mi+1,mi-2,mi+2].find(i=>/^20\d\d$/.test(K[i]||''));
+  const tm=K.map((k,i)=>[k,i]).filter(([k])=>/^\d{1,3}:\d{2}(:\d{2})?$/.test(k)),mo=K.map((k,i)=>[k,i]).filter(([k])=>/^-?\d[\d,]*\.\d{2,3}$/.test(k)),dd=[mi-1,mi+1].find(i=>/^(0?[1-9]|[12]\d|3[01])$/.test(K[i]||'')),yy=[mi-1,mi+1,mi-2,mi+2,...K.keys()].find(i=>/^20\d\d$/.test(K[i]||''));
   if(!tm.length||!mo.length||dd===undefined)return null;
   tm.sort((a,b)=>Math.abs(a[1]-mi)-Math.abs(b[1]-mi));const used=new Set([mi,dd,yy,tm[0][1],tm[1]?.[1]]),cost=mo.sort((a,b)=>Math.abs(b[1]-mi)-Math.abs(a[1]-mi))[0];used.add(cost[1]);
   const rest=K.map((k,i)=>[k,i]).filter(([,i])=>!used.has(i)),nu=rest.find(([k])=>/^\+?[\d*#][\d*#-]{2,}$/.test(k)),x=rest.filter(r=>r!==nu).map(r=>r[0]).join(' ');
+  if(cost[0][0]==='-'||(!nu&&!tm[1]))return null; /* سطر دفعة، مش مكالمة */
   return {d:+K[dd],m:monOf(K[mi]),y:yy===undefined?0:+K[yy],t:tm[0][0].split(':').slice(0,2).join(':').padStart(5,'0'),n:nu?normNum(nu[0]):x||'?',s:tm[1]?secOf(tm[1][0]):0,c:Math.round(parseFloat(cost[0].replace(/,/g,''))*100),x:nu?x:''}}
 export function parseBill(lines,now=new Date()){
   const L=lines.map(s=>String(s).split('\u0001')[0].replace(/\s+/g,' ').trim()).flatMap(s=>s.split(CUT)).filter(Boolean),C=[],bad=[],full=[];let cat='',sub='',line='',maybe='',due=null;
