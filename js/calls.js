@@ -26,9 +26,9 @@ let DN=null;const coT=c=>{if(!c)return T('دولة غير معروفة','Unknown
 const kindOf=(k,n)=>k==='nat'||k==='intl'||!k?(/^00\d/.test(n)?'intl':'nat'):k;
 function names(){const M=new Map();if(!heldKind('person'))for(const p of live('person'))for(const f of ['phone','phone2']){const n=normNum(p[f]);if(n.length>6)M.set(n,p.name||'')}for(const r of live('tnum'))if(r.name)M.set(normNum(r.num),r.name);return M}
 /* ---- قراءة الفاتورة ---- */
-const ROW=/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?\s+(\d{1,2}:\d{2})(?::\d{2})?\s+(.*?)\s*(-?\d[\d,]*\.\d{2,3})(?:\s+\D{0,12})?$/,STARTS=/^\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?\s+\d{1,2}:\d{2}/;
+const ROW=/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?\s+(\d{1,2}:\d{2})(?::\d{2})?\s+(.*?)\s*(-?\d[\d,]*\.\d{2,3})(?:\s+\D{0,12})?$/,STARTS=/^\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\s+\d{1,2}:\d{2}/;
 /* الفاتورة ممكن تكون عمودين جنب بعض: منعرف وين ببلّش كل عمود من خانات التاريخ، ومنقرأ عمود عمود */
-async function billLines(f,password){
+export async function billLines(f,password){
   const L=await loadPdf(),pdf=await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,...(password?{password}:{})}).promise,out=[];
   for(let p=1;p<=pdf.numPages;p++){const I=(await (await pdf.getPage(p)).getTextContent()).items.filter(i=>i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:i.str}));
     const X=I.filter(i=>/^\s*\d{1,2}[\/\-]\d{1,2}([\/\-]\d{2,4})?(\s|$)/.test(i.s)).map(i=>i.x).sort((a,b)=>a-b),G=[];for(const x of X){const g=G.at(-1);if(g&&x-g.b<60){g.b=x;g.n++}else G.push({a:x,b:x,n:1})}
@@ -39,26 +39,44 @@ async function billLines(f,password){
 /* مكالمتين بنفس السطر: كل وحدة لحالها */
 const CUT=/\s+(?=\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\s+\d{1,2}:\d{2}(?::\d{2})?\s)/;
 const secOf=s=>{const a=s.split(':').map(Number);return a.length===3?a[0]*3600+a[1]*60+a[2]:a[0]*60+a[1]};
-const catOf=s=>/roam|تجوال/i.test(s)?'roam':/\bsms\b|\bmms\b|messag|رسائل/i.test(s)?'sms':/internation|دولي/i.test(s)?'intl':/\bdata\b|internet|بيانات|إنترنت/i.test(s)?'data':/nation|local|محلي/i.test(s)?'nat':'';
+const catOf=s0=>{const s=plain(s0)+' '+flipAr(plain(s0));return catIn(s)};
+const catIn=s=>/roam|تجوال/i.test(s)?'roam':/\bsms\b|\bmms\b|messag|رسائل/i.test(s)?'sms':/internation|دولي/i.test(s)?'intl':/مكالمات|\bcalls?\b/i.test(s)?'nat':/\bdata\b|internet|بيانات|انترنت/i.test(s)?'data':/nation|local|محلي/i.test(s)?'nat':'';
 const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+/* فاتورة التاريخ فيها باسم الشهر (01 نوفمبر 2026)، عربي أو إنجليزي، والأعمدة من أي جهة: منعرف كل خانة من شكلها.
+   في وقتين بالسطر: الأقرب للتاريخ هو ساعة الاتصال، والثاني المدة */
+const plain=s=>String(s).normalize('NFKC').replace(/[\u064b-\u065f\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[أإآ]/g,'ا').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
+const flipAr=s=>s.replace(/[\u0600-\u06ff]+/g,m=>[...m].reverse().join(''));
+const AMON=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+const monOf=w=>{const i=AMON.findIndex(m=>m===w||m===flipAr(w));if(i>=0)return i+1;return /^[a-z]{3,9}\.?$/i.test(w)&&(x=>x>=0&&/^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i.test(w)?x:-1)(MON.indexOf(w.slice(0,3).toLowerCase()))+1};
+function namedRow(s){
+  const K=plain(s).replace(/([\u0600-\u06ff])(?=\d)|(\d)(?=[\u0600-\u06ff])/g,'$1$2 ').split(/\s+/).filter(Boolean),mi=K.findIndex(monOf);if(mi<0)return null;
+  const tm=K.map((k,i)=>[k,i]).filter(([k])=>/^\d{1,3}:\d{2}(:\d{2})?$/.test(k)),mo=K.map((k,i)=>[k,i]).filter(([k])=>/^-?\d[\d,]*\.\d{2,3}$/.test(k)),dd=[mi-1,mi+1].find(i=>/^(0?[1-9]|[12]\d|3[01])$/.test(K[i]||'')),yy=[mi-1,mi+1,mi-2,mi+2].find(i=>/^20\d\d$/.test(K[i]||''));
+  if(!tm.length||!mo.length||dd===undefined)return null;
+  tm.sort((a,b)=>Math.abs(a[1]-mi)-Math.abs(b[1]-mi));const used=new Set([mi,dd,yy,tm[0][1],tm[1]?.[1]]),cost=mo.sort((a,b)=>Math.abs(b[1]-mi)-Math.abs(a[1]-mi))[0];used.add(cost[1]);
+  const rest=K.map((k,i)=>[k,i]).filter(([,i])=>!used.has(i)),nu=rest.find(([k])=>/^\+?[\d*#][\d*#-]{2,}$/.test(k)),x=rest.filter(r=>r!==nu).map(r=>r[0]).join(' ');
+  return {d:+K[dd],m:monOf(K[mi]),y:yy===undefined?0:+K[yy],t:tm[0][0].split(':').slice(0,2).join(':').padStart(5,'0'),n:nu?normNum(nu[0]):x||'?',s:tm[1]?secOf(tm[1][0]):0,c:Math.round(parseFloat(cost[0].replace(/,/g,''))*100),x:nu?x:''}}
 export function parseBill(lines,now=new Date()){
-  const L=lines.map(s=>String(s).split('\u0001')[0].replace(/\s+/g,' ').trim()).flatMap(s=>s.split(CUT)).filter(Boolean),C=[],bad=[],full=[];let cat='',sub='',line='',due=null;
+  const L=lines.map(s=>String(s).split('\u0001')[0].replace(/\s+/g,' ').trim()).flatMap(s=>s.split(CUT)).filter(Boolean),C=[],bad=[],full=[];let cat='',sub='',line='',maybe='',due=null;
   for(const s of L){
     const r=ROW.exec(s);
     if(r&&+r[1]<=31&&+r[2]<=12){let mid=r[5],sec=0;const d=/(?:^|\s)(\d{1,3}:\d{2}(?::\d{2})?)(?=\s|$)/.exec(mid);if(d){sec=secOf(d[1]);mid=mid.replace(d[1],' ')}
       const tk=mid.trim().split(/\s+/).filter(Boolean),i=tk.findIndex(x=>/^\+?[\d*#][\d*#-]{2,}$/.test(x)),num=i<0?tk.join(' '):normNum(tk[i]),x=i<0?'':tk.filter((_,j)=>j!==i).join(' ');
       C.push({d:+r[1],m:+r[2],y:r[3]?+(r[3].length===2?'20'+r[3]:r[3]):0,t:r[4].padStart(5,'0'),n:num||'?',s:sec,c:Math.round(parseFloat(r[6].replace(/,/g,''))*100),k:kindOf(cat,num),x:x||sub});continue}
+    const nr=namedRow(s);if(nr){C.push({...nr,k:kindOf(cat,nr.n),x:nr.x||sub});continue}
     if(STARTS.test(s)){bad.push(s);continue}
+    if(/\d:\d{2}/.test(s)&&/(?:^|\s)(?:00)?\+?\d{9,14}(?=\s|$)/.test(s)&&/\d\.\d{2}(\s|$)/.test(s)){bad.push(s);continue}
     for(const m of s.matchAll(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d)\b/g))if(+m[2]<=12)full.push([+m[3],+m[2]]);
     for(const m of s.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(20\d\d)\b/gi))full.push([+m[2],MON.indexOf(m[1].toLowerCase())+1]);
     if(!line){const m=/(?:mobile|phone|number|account|رقم)\D{0,25}((?:\+|00)?971\s?5\d[\s-]?\d{3}[\s-]?\d{4}|05\d[\s-]?\d{3}[\s-]?\d{4})(?!\d)/i.exec(s);if(m)line=normNum(m[1])}
+    if(!line){const v=plain(s),m=/(?:^|\s)((?:00)?\+?9715\d{8}|05\d{8})(?=\s|$)/.exec(v);if(m&&/هاتف|متحرك|محمول|الخط|رقم/.test(v+' '+flipAr(v)))line=normNum(m[1]);else if(m&&!maybe)maybe=normNum(m[1])}
+    if(due===null){const v=plain(s),z=v.match(/\d[\d,]*\.\d{2}(?!\d)/g);if(z?.length===1&&/المستحق|اجمالي الفاتور/.test(v+' '+flipAr(v)))due=Math.round(parseFloat(z[0].replace(/,/g,''))*100)}
     if(due===null){const m=/(?:total\s+(?:amount\s+)?due|amount\s+due|total\s+bill|bill\s+total|total\s+amount\s+payable)[^\d-]{0,20}([\d,]+\.\d{2})\s*$/i.exec(s);if(m)due=Math.round(parseFloat(m[1].replace(/,/g,''))*100)}
     /* عناوين الأقسام: سطر قصير بلا أرقام، مش راس الجدول */
-    if(s.length<48&&!/\d/.test(s)&&!/date.*(time|number)/i.test(s)){const k=catOf(s);if(k){cat=k;sub=''}else if(/network|landline|fixed|toll|special|premium|شبكة/i.test(s))sub=s}}
+    if(s.length<60&&(!/\d/.test(s)||/[\u0600-\u06ff\ufb50-\ufeff]/.test(s))&&!/date.*(time|number)/i.test(s)){const k=catOf(s);if(k){cat=k;sub=''}else if(/network|landline|fixed|toll|special|premium|شبكة/i.test(s))sub=s}}
   /* الشهر = أكثر شهر فيه مكالمات، والسنة من تواريخ الفاتورة */
   const cnt={};for(const c of C)cnt[c.m]=(cnt[c.m]||0)+1;const mo=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||0;let y=C.find(c=>c.y&&c.m===mo)?.y||0;
   if(!y&&mo){const F=full.filter(([Y])=>Y<=now.getFullYear()+1).sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0]||[now.getFullYear(),now.getMonth()+1];y=F[0]-(mo>F[1]?1:0)}
-  return {C,bad,ym:mo?y+'-'+String(mo).padStart(2,'0'):'',line,due,shape:L.filter(s=>/\d:\d\d/.test(s)).slice(0,6).map(s=>s.replace(/\d/g,'0').replace(/[^\W\d_]{4,}/gu,'xxxx'))}}
+  return {C,bad,ym:mo?y+'-'+String(mo).padStart(2,'0'):'',line:line||maybe,due,shape:L.filter(s=>/\d:\d\d/.test(s)).slice(0,6).map(s=>s.replace(/\d/g,'0').replace(/[^\W\d_]{4,}/gu,'xxxx'))}}
 const iso=(c,ym)=>{const [Y,M]=ym.split('-').map(Number);let y=c.y||Y;if(!c.y&&c.m-M>6)y--;if(!c.y&&M-c.m>6)y++;return `${y}-${String(c.m).padStart(2,'0')}-${String(c.d).padStart(2,'0')}`};
 const clean=s=>String(s).replace(/[\t\n\r]/g,' '),pack=(C,ym)=>C.map(c=>[iso(c,ym),c.t,clean(c.n),c.s,c.c,c.k,clean(c.x)].join('\t')).join('\n');
 const memoC=new Map();
