@@ -1038,3 +1038,12 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .pbal.pshut>div:not(.pbtns){display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut)}.pbal .peye{align-self:center;flex:none}
 /* إشارات الحساب والمصاريف جنب الاسم: بتنزل سطر بالموبايل بدل ما تطلع عن الإطار */
 @media(max-width:767px){.ra.np:has(.dlb){flex-wrap:wrap;justify-content:flex-end;max-width:100%}}
+/* المفكرة بالموبايل: الأزرار فوق وثابتة، وقسم واحد بكل مرة، والورقة على قد المكتوب */
+@media(min-width:901px){.nbm{display:none}}
+@media(max-width:900px){main:has(.nbw) :is(.crumb,.hintb){display:none}main:has(.nbw) .banner{padding:6px 14px;margin-bottom:8px}main:has(.nbw) .banner h1{font-size:1.1rem}
+ .nbl{display:none}.nbtop{gap:8px}.nbtop .nbh{flex:1 1 100%;display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto 44px;gap:6px}.nbh>*{min-width:0;margin:0!important;padding-inline:6px!important;justify-content:center;text-align:center}.nbh .dtx{width:100%;order:2}.nbh>a:nth-of-type(1){order:1}.nbh>a:nth-of-type(3){order:3}.nbh>a:nth-of-type(2){order:4}.nbh>button{order:5}
+ .nbw{display:flex;flex-direction:column;align-items:stretch;gap:0}.nbw>div{display:contents}.nbtb{order:-1;grid-template-columns:repeat(6,minmax(0,1fr));position:sticky;top:var(--head,58px);z-index:5;background:var(--bg);padding:6px 0;margin:0 0 6px}.nbtb button{min-width:0;min-height:48px;padding:3px 1px;font-size:.95rem;line-height:1.25}.nbtb button span{display:block;font-size:.66rem;white-space:nowrap;overflow:hidden}
+ .nbw:not([data-mb=page])>div:first-child>*,.nbw:not([data-mb=cal]) #nbcal,.nbw:is([data-mb=page],[data-mb=cal]) [data-nbp]{display:none!important}
+ #nbt{min-height:46dvh;field-sizing:content;overflow:hidden;resize:none;padding-inline:24px 12px}.nbt{padding:10px 24px 8px 12px}.nbt b{font-size:1.08rem}.nbt>span{white-space:nowrap}}
+/* نص المذكرة بالموبايل على قد المكتوب، بشاشة التعديل وبالملاحظة السريعة */
+@media(max-width:900px){#f_body{min-height:38dvh;field-sizing:content;resize:none}#mmt{min-height:24dvh;max-height:46dvh;field-sizing:content}}

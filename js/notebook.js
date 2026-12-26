@@ -19,7 +19,12 @@ const notes=()=>data.list('note').filter(r=>!r._arc&&!r._del),pid=d=>'day-'+d,is
 const filesOf=d=>{const r=data.get('note',pid(d));return r&&!r._del?r.files||[]:[]};
 const bodyOf=d=>{const r=data.get('note',pid(d));return r&&!r._del?r.body||'':''};
 let TB='rem',DAY='',M='',last='',timer=0,rep={y:'',m:''};
-viewOf(()=>[TB,DAY,M],v=>{[TB,DAY,M]=v});
+/* بالموبايل: قسم واحد بكل مرة (الورقة، التقويم، المرفقات…) بدل صفحة طويلة. MB = القسم المفتوح */
+let MB='page';const mq=matchMedia('(max-width:900px)'),mob=()=>mq.matches;
+viewOf(()=>[TB,DAY,M,MB],v=>{[TB,DAY,M]=v;MB=v[3]||'page'});
+/* الورقة بالموبايل بتطول مع الكتابة، فالنزول لآخرها بتمرير الصفحة العادي */
+const GROW=!CSS.supports('field-sizing','content');
+function grow(){const e=$('#nbt');if(!e||!GROW)return;if(!mob()){e.style.height='';return}const y=scrollY;e.style.height='auto';e.style.height=e.scrollHeight+4+'px';scrollTo(0,y)}
 /* ---- الحفظ التلقائي ---- */
 let chain=Promise.resolve();
 function flush(){clearTimeout(timer);const e=$('#nbt');if(!e||!isOpen())return chain;const d=e.dataset.d,v=e.value;if(v===last)return chain;
@@ -28,7 +33,7 @@ function flush(){clearTimeout(timer);const e=$('#nbt');if(!e||!isOpen())return c
     .then(()=>{const s=$('#nbs');if(s)s.textContent=T('✔ محفوظ','✔ Saved');const c=$('#nbcal');if(c)c.innerHTML=cal()})
     .catch(x=>{console.error(x);if(last===v)last=was;const s=$('#nbs');if(s)s.textContent=T('⚠ ما انحفظت، جرّب مرة ثانية','⚠ Not saved, try again')});
   return chain}
-document.addEventListener('input',e=>{if(e.target.id!=='nbt')return;const s=$('#nbs');if(s)s.textContent='…';clearTimeout(timer);timer=setTimeout(flush,700)});
+document.addEventListener('input',e=>{if(e.target.id!=='nbt')return;grow();const s=$('#nbs');if(s)s.textContent='…';clearTimeout(timer);timer=setTimeout(flush,700)});
 document.addEventListener('focusout',e=>{if(e.target.id==='nbt')flush()});
 addEventListener('hashchange',()=>{flush()},true);addEventListener('pagehide',()=>{flush()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
@@ -40,27 +45,38 @@ function cal(){const R=notes(),N=new Set(R.filter(r=>r.date&&!r.remind).map(r=>r
    <p class="mut nblg"><u class="n"></u> ${T('ملاحظة','Note')} <u class="r"></u> ${T('تذكير','Reminder')}</p>`}
 const remRow=r=>`<li class="${r.done?'dn':''}"><a href="${H}/${esc(r.id)}"><b>${esc(r.title||'?')}</b><small>📅 ${esc(dateText(r.due))}${r.time?' · 🕒 '+esc(r.time):''}${+r.bef?' · 🔔 '+T(`قبل ${r.bef} يوم`,`${r.bef} day(s) before`):''}</small></a>${clip('note',r)}${r.done?'✅':`<button class="btn sm" data-act="nbDone" data-v="${esc(r.id)}">✓ ${T('تم','Done')}</button>`}</li>`;
 /* مرفقات اليوم: قد ما بدك صور وملفات، عرض مباشر */
-const atts=()=>{const L=filesOf(DAY);return `<h3>📎 ${T('مرفقات هاليوم','Files of the day')}${L.length?` (${L.length})`:''}</h3><div class="row start"><label class="btn p">⬆ ${T('ارفع','Upload')}<input type="file" multiple class="vh" data-change="nbUp"></label><label class="btn cam">📷 ${T('صوّر','Camera')}<input type="file" accept="image/*" capture="environment" class="vh" data-change="nbUp"></label>${L.length?`<button class="btn" data-act="aMenu" data-v="note/${pid(DAY)}">✏️ ${T('رتّب أو احذف','Manage')}</button>`:''}</div><p class="fprog" id="nbup" role="status"></p>${L.length?gallery(L,'note/'+pid(DAY)+'/files'):`<p class="mut">${T('ما في مرفقات. بتقدر ترفع أكثر من ملف مع بعض.','No files yet. You can pick several at once.')}</p>`}`};
+const atts=()=>{const L=filesOf(DAY);return `<h3>📎 ${T('مرفقات هاليوم','Files of the day')}${L.length?` (${L.length})`:''}</h3><div class="row start"><label class="btn p">⬆ ${T('ارفع','Upload')}<input type="file" multiple class="vh" data-change="nbUp"></label><button class="btn" data-act="nbPaste">📋 ${T('الصق صورة','Paste image')}</button><label class="btn cam">📷 ${T('صوّر','Camera')}<input type="file" accept="image/*" capture="environment" class="vh" data-change="nbUp"></label>${L.length?`<button class="btn" data-act="aMenu" data-v="note/${pid(DAY)}">✏️ ${T('رتّب أو احذف','Manage')}</button>`:''}</div><p class="fprog" id="nbup" role="status"></p>${L.length?gallery(L,'note/'+pid(DAY)+'/files'):`<p class="mut">${T('ما في مرفقات. بتقدر ترفع أكثر من ملف مع بعض.','No files yet. You can pick several at once.')}</p>`}`};
 const refresh=()=>{const a=$('#nbatt');if(!a)return;a.innerHTML=atts();const n=filesOf(DAY).length;for(const e of document.querySelectorAll('[data-nbn]'))e.textContent=n||'';$('#nbcal').innerHTML=cal();paintThumbs()};
 changes.nbUp=async i=>{const d=DAY,L=[...i.files];i.value='';if(!L.length)return;await flush();const r=data.get('note',pid(d));if(!r||r._del)await data.save('note',pid(d),{title:dateText(d),date:d,body:'',files:[],_del:false});
   const p=$('#nbup');if(p)p.textContent=T('عم برفع…','Uploading…');const x=await addTo('note',pid(d),L);if(DAY===d)refresh();toast(x.bad.length?T('ما زبط: ','Failed: ')+x.bad.join('، '):T(`✓ انرفع ${x.n}`,`✓ Added ${x.n}`))};
 $('#dlg').addEventListener('close',()=>{if($('#nbatt'))refresh()});
-const TABS=()=>[['rem','⏰',T('تذكيرات','Reminders')],['att','📎',T('مرفقات','Files')],['up','📅',T('الجاية','Coming')],['rep','🖨',T('تقرير','Report')]];
-actions.nbTab=v=>{TB=v;for(const b of document.querySelectorAll('.nbtb button'))b.setAttribute('aria-pressed',b.dataset.v===v);for(const p of document.querySelectorAll('[data-nbp]'))p.hidden=p.dataset.nbp!==v;if(v==='att')paintThumbs()};
+/* لصق صورة منسوخة: من الزر، أو Ctrl+V وإنت بالمفكرة. النص المنسوخ بيضل ينلصق عادي */
+const putPics=async L=>{if(!mob())actions.nbTab('att');await changes.nbUp({files:L,value:''})};
+actions.nbPaste=async()=>{let L=[];try{for(const c of await navigator.clipboard.read()){const y=c.types.find(x=>x.startsWith('image/'));if(y)L.push(new File([await c.getType(y)],`${T('صورة','image')}-${L.length+1}.${y.slice(6).split('+')[0]}`,{type:y}))}}
+  catch{return toast(mob()?T('المتصفح ما سمح باللصق. اسمح لما يسألك، أو استعمل «ارفع».','The browser did not allow pasting. Allow it, or use Upload.'):T('المتصفح ما سمح. جرّب Ctrl+V.','The browser did not allow it. Try Ctrl+V.'))}
+  return L.length?putPics(L):toast(T('ما في صورة منسوخة. انسخ الصورة أول.','No copied picture. Copy one first.'))};
+document.addEventListener('paste',e=>{const F=[...e.clipboardData?.files||[]];if(!$('#nbatt')||!F.length||document.querySelector('dialog[open]')||e.clipboardData.getData('text/plain'))return;e.preventDefault();putPics(F)});
+const TABS=()=>[['page','📝',T('الورقة','Page')],['cal','🗓',T('التقويم','Calendar')],['rem','⏰',T('تذكيرات','Reminders')],['att','📎',T('مرفقات','Files')],['up','📅',T('الجاية','Coming')],['rep','🖨',T('تقرير','Report')]];
+const cur=k=>k===(mob()?MB:TB),two=k=>k==='page'||k==='cal';
+function tabsOn(){const w=$('.nbw');if(!w)return;w.dataset.mb=MB;for(const b of document.querySelectorAll('.nbtb button'))b.setAttribute('aria-pressed',cur(b.dataset.v));for(const p of document.querySelectorAll('[data-nbp]'))p.hidden=p.dataset.nbp!==TB;grow()}
+actions.nbTab=v=>{MB=v;if(!two(v))TB=v;tabsOn();if(v==='att')paintThumbs()};
+mq.addEventListener('change',tabsOn);
+/* كبسة على يوم بالتقويم بترجّع لورقته */
+document.addEventListener('click',e=>{if(e.target.closest?.('#nbcal .nbc a'))actions.nbTab('page')});
 export function notebookBody(d){
-  d=ISO.test(d||'')&&!isNaN(Date.parse(d))?d:today();if(d!==DAY||!M)M=d.slice(0,7);DAY=d;last=bodyOf(d);
+  d=ISO.test(d||'')&&!isNaN(Date.parse(d))?d:today();if(d!==DAY||!M)M=d.slice(0,7);if(d!==DAY)MB='page';requestAnimationFrame(grow);DAY=d;last=bodyOf(d);
   const R=notes(),same=R.filter(r=>r.date===d&&!isPage(r)),rem=R.filter(r=>r.remind&&r.due===d),up=R.filter(r=>r.remind&&!r.done&&r.due>=today()&&r.due!==d).sort((a,b)=>(a.due+(a.time||'')).localeCompare(b.due+(b.time||''))).slice(0,30);
   if(!rep.y)rep={y:today().slice(0,4),m:today().slice(5,7)};
   const Y=[...new Set([today().slice(0,4),rep.y,...R.map(r=>(r.date||'').slice(0,4)).filter(Boolean)])].sort().reverse();
   let hij='';try{hij=fmtD(d,{day:'numeric',month:'long',year:'numeric'},(prefs.lang==='en'?'en-GB':'ar-SA')+'-u-ca-islamic-umalqura-nu-latn')}catch{}
   const pn=k=>`data-nbp="${k}" ${TB===k?'':'hidden'}`;
   return `<div class="nbtop np"><p class="lgsw seg np"><a href="${H}" aria-current="page">📒 ${T('المفكرة','Notebook')}</a><a href="${H}/list">☰ ${T('كل المذكرات','All notes')} (${R.length})</a></p>
-  <div class="row start np nbh"><a class="btn" href="${H}/day/${add(d,-1)}">${T('→ اليوم اللي قبل','← Previous day')}</a><a class="btn p" href="${H}/day/${today()}">${T('اليوم','Today')}</a><a class="btn" href="${H}/day/${add(d,1)}">${T('اليوم اللي بعد ←','Next day →')}</a><input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${dateText(d)}" data-change="nbGo" aria-label="${T('روح ليوم','Go to day')}"><button class="btn" data-act="nbShow">🖨 ${T('اعرض أو اطبع','View or print')}</button></div></div>
-  <div class="nbw"><div><div class="nbp"><div class="nbt"><div><b>${esc(fmtD(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}${d===today()?` <em>${T('اليوم','Today')}</em>`:''}</b><small>${esc(hij)}</small></div><span><span id="nbs" class="mut" role="status"></span> <button class="nbclip np" data-act="nbTab" data-v="att" aria-label="${T('مرفقات هاليوم','Files of the day')}">📎 <b data-nbn>${filesOf(d).length||''}</b></button></span></div>
+  <div class="row start np nbh"><a class="btn" href="${H}/day/${add(d,-1)}" aria-label="${T('اليوم اللي قبل','Previous day')}">${T('→','←')}<span class="nbl"> ${T('اليوم اللي قبل','Previous day')}</span></a><a class="btn p" href="${H}/day/${today()}">${T('اليوم','Today')}</a><a class="btn" href="${H}/day/${add(d,1)}" aria-label="${T('اليوم اللي بعد','Next day')}"><span class="nbl">${T('اليوم اللي بعد','Next day')} </span>${T('←','→')}</a><input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${dateText(d)}" data-change="nbGo" aria-label="${T('روح ليوم','Go to day')}"><button class="btn" data-act="nbShow" aria-label="${T('اعرض أو اطبع','View or print')}">🖨<span class="nbl"> ${T('اعرض أو اطبع','View or print')}</span></button></div></div>
+  <div class="nbw" data-mb="${MB}"><div><div class="nbp"><div class="nbt"><div><b>${esc(fmtD(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}${d===today()?` <em>${T('اليوم','Today')}</em>`:''}</b><small>${esc(hij)}</small></div><span><span id="nbs" class="mut" role="status"></span> <button class="nbclip np" data-act="nbPaste" title="${T('الصق صورة منسوخة','Paste a copied picture')}" aria-label="${T('الصق صورة منسوخة','Paste a copied picture')}">📋</button> <button class="nbclip np" data-act="nbTab" data-v="att" aria-label="${T('مرفقات هاليوم','Files of the day')}">📎 <b data-nbn>${filesOf(d).length||''}</b></button></span></div>
     <textarea id="nbt" data-d="${d}" dir="auto" aria-label="${T('ورقة اليوم','Page of the day')}" placeholder="${T('اكتب ملاحظاتك لهاليوم… بتنحفظ لحالها','Write for this day… it saves itself')}">${esc(last)}</textarea></div>
     ${same.length?`<section class="panel"><h3>📌 ${T('مذكرات ثانية بهاليوم','Other notes on this day')}</h3><ul class="plain mml">${same.map(r=>`<li><a href="${H}/${esc(r.id)}"><b>${esc(r.title||'?')}</b>${r.body?`<small>${esc(r.body.slice(0,160))}</small>`:''}</a>${clip('note',r)}</li>`).join('')}</ul></section>`:''}</div>
    <div class="nbside"><section class="panel" id="nbcal">${cal()}</section>
-    <div class="seg nbtb np">${TABS().map(([k,i,l])=>`<button data-act="nbTab" data-v="${k}" aria-pressed="${TB===k}" title="${l}">${i} <span>${l}</span></button>`).join('')}</div>
+    <div class="seg nbtb np">${TABS().map(([k,i,l])=>`<button class="${two(k)?'nbm':''}" data-act="nbTab" data-v="${k}" aria-pressed="${cur(k)}" title="${l}">${i} <span>${l}</span></button>`).join('')}</div>
     <section class="panel" id="nbatt" ${pn('att')}>${atts()}</section>
     <section class="panel" ${pn('rem')}><h3>⏰ ${T('تذكيرات هاليوم','Reminders this day')}</h3>${rem.length?`<ul class="plain nbr">${rem.map(remRow).join('')}</ul>`:`<p class="mut">${T('ما في تذكيرات على هاليوم','No reminders on this day')}</p>`}
      <form data-form="nbRem" novalidate class="nbf"><input id="nbrT" maxlength="120" dir="auto" placeholder="${T('بشو أذكّرك؟','Remind you of what?')}" aria-label="${T('بشو أذكّرك؟','Remind you of what?')}"><div><input id="nbrD" type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${dateText(d)}" aria-label="${T('يوم الموعد','Date')}"><input id="nbrH" type="time" aria-label="${T('الساعة','Time')}"></div>
