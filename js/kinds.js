@@ -49,7 +49,7 @@ export const KINDS={
       rel:{t:'pick',n:['صلة القرابة','Relationship'],list:'rel',when:v=>v.roles?.includes('fam')},
       trade:{t:'pick',n:['الشغل أو المهنة','Trade'],list:'trade',when:v=>v.roles?.some(x=>x==='worker'||x==='sup'||x==='party')},
       job:{t:'text',n:['المهنة','Occupation'],ar:1,when:v=>!v.trade&&isP(v)},
-      code:{t:'text',n:['كود المعلم أو المورّد','Contractor code'],h:['رقم قصير بتلاقيه فيه بأي خانة. اتركه فاضي وبياخذ رقم لحاله','A short number to find them by. Leave empty to get one automatically'],when:v=>!!v.code||v.roles?.some(x=>x==='worker'||x==='sup')},
+      code:{t:'text',n:['الكود','Code'],h:['رقم قصير بتلاقيه فيه بأي خانة. اتركه فاضي وبياخذ رقم لحاله','A short number to find them by. Leave empty to get one automatically'],when:v=>!!v.code||v.roles?.some(x=>x==='worker'||x==='sup')},
       nat:{t:'text',opts:'nat',n:['الجنسية','Nationality'],ar:1,when:isP},
       recOnly:{t:'yes',n:['للتسجيل بس؟ (رصيده مش دين)','For the record only? (not a debt)'],h:['حركاته بتضل بكشفه، بس ما بتنحسب بالديون ولا بصافي الثروة','Moves stay in the statement but are not counted as debts or net worth'],when:v=>!isP(v)||!!v.recOnly},
       subno:{t:'text',n:['رقم الاشتراك أو الحساب عندهم','Subscription / customer no.'],when:v=>!isP(v)}}},

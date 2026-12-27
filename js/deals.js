@@ -43,17 +43,21 @@ KINDS.deal.xcols=()=>{const F=v=>v?v.toLocaleString('en-US',{maximumFractionDigi
    {l:T('الكمية','Qty'),v:q,h:r=>esc(q(r))+old(r,'qA','qE')},{l:T('السعر ₪','Price ₪'),v:r=>F(dealV(r).p),n:1,h:r=>F(dealV(r).p)+old(r,'pA','pE')},{l:T('الخصم','Discount'),m:r=>m(dealV(r).disc),n:1},{l:T('الصافي','Net'),m:r=>m(dealV(r).net),n:1},{l:T('ملاحظات','Notes'),v:r=>r.memo||'',w:1,last:1}]};
 KINDS.deal.gview={i:'👷',n:()=>T('حسب المعلم','By contractor'),html:R=>bar()+dupBox()+conTable(new Set(R.map(r=>r.who).filter(Boolean)),{D:R})+(R.some(r=>!r.who)?`<p class="info">${T('في بنود بلا معلم. افتح «جدول» وحدّد مع مين.','Some lines have no contractor.')}</p>`:'')};
 /* كود لكل معلم: 101، 102… واللي إله كود ما بيتغيّر */
-const nextCode=(more=[])=>{const used=new Set([...data.list('person'),...data.deleted('person')].map(p=>p.code).concat(more).filter(Boolean));let n=100;return ()=>{do n++;while(used.has(String(n)));return String(n)}};
-/* الجديد بياخذ كوده لحاله من أي مكان انضاف منه: صفته معلم أو مورّد، أو أول اتفاق أو دفعة أو مصروف باسمه. المستورد من القديم إله الزر */
-data.pre.push(L=>{const pt=new Map(L.filter(x=>x[0]==='person').map(x=>[x[1],x[2]])),ids=new Set();
-  for(const [k,id,f] of L){if(f._del||f.oid)continue;if(k==='person'){if(Array.isArray(f.roles)&&isCon(f))ids.add(id)}else if(['deal','vbill','mtot','cost'].includes(k)&&f.who&&!data.get(k,id))ids.add(f.who)}
-  const need=[...ids].filter(id=>{const r={...P(id),...pt.get(id)};return (P(id)||pt.has(id))&&!r._del&&!r.code});if(!need.length)return L;
-  const nx=nextCode([...pt.values()].map(f=>f.code)),C=new Map(need.map(id=>[id,nx()])),out=L.map(([k,id,f])=>{if(k!=='person'||!C.has(id))return [k,id,f];const code=C.get(id);C.delete(id);return [k,id,{...f,code}]});
+/* كل فئة إلها بداية، والجديد بيكمّل بعد أكبر رقم فيها. كود المحذوف محجوز إله */
+const RG={con:[101,999],fam:[1001,1999],friend:[2001,2999],ten:[3001,3999],org:[4001,4999],etc:[5001,5999]},FULL=[10001,99999];
+const rgOf=r=>isCon(r)?'con':tpOf(r)!=='p'||r.roles?.includes('party')?'org':['fam','friend','ten'].find(x=>r.roles?.includes(x))||'etc';
+const nextCode=(more=[])=>{const N=[...data.list('person'),...data.deleted('person')].map(p=>p.code).concat(more).filter(c=>/^\d+$/.test(c||'')).map(Number),used=new Set(N),top={};
+  const at=(k,[a,b])=>{let n=(top[k]??=N.reduce((m,x)=>x>=a&&x<=b&&x>m?x:m,a-1))+1;while(used.has(n))n++;if(n>b&&k!=='full')return at('full',FULL);top[k]=n;used.add(n);return String(n)};return k=>at(k,RG[k])};
+/* الجديد بياخذ كوده لحاله من أي مكان انضاف منه: حسب صفته، أو أول اتفاق أو دفعة أو مصروف باسمه. المستورد من القديم إله الزر */
+data.pre.push(L=>{const pt=new Map(L.filter(x=>x[0]==='person').map(x=>[x[1],x[2]])),ids=new Map();
+  for(const [k,id,f] of L){if(f._del||f.oid)continue;if(k==='person'){if(!P(id)?f.name:Array.isArray(f.roles))ids.set(id,'')}else if(['deal','vbill','mtot','cost'].includes(k)&&f.who&&!data.get(k,id))ids.set(f.who,'con')}
+  const need=[...ids.keys()].filter(id=>{const r={...P(id),...pt.get(id)};return (P(id)||pt.has(id))&&!r._del&&!r.code});if(!need.length)return L;
+  const nx=nextCode([...pt.values()].map(f=>f.code)),C=new Map(need.map(id=>[id,nx(ids.get(id)||rgOf({...P(id),...pt.get(id)}))])),out=L.map(([k,id,f])=>{if(k!=='person'||!C.has(id))return [k,id,f];const code=C.get(id);C.delete(id);return [k,id,{...f,code}]});
   return [...out,...[...C].map(([id,code])=>['person',id,{code}])]});
-const codeBtn=()=>{const N=newCodes().length;return N?`<button class="btn" data-act="dlCodes">🔢 ${T(`أعطِ كل معلم كود (${N})`,`Give codes (${N})`)}</button>`:''};
-{const o=KINDS.person.head;KINDS.person.head=()=>{const b=codeBtn();return (o?o():'')+(b?`<p class="np">${b}</p>`:'')}}
-export function newCodes(){const next=nextCode();return [...new Set([...conIds(),...live('person').filter(isCon).map(p=>p.id)])].filter(id=>!P(id).code).sort((a,b)=>pn(a).localeCompare(pn(b))).map(id=>['person',id,{code:next()}])}
-actions.dlCodes=async()=>{const W=newCodes();if(!W.length||!await ask(T(`رح ينعطى كود لـ${W.length} معلم ومورّد، من ${W[0][2].code} لـ ${W.at(-1)[2].code}. بتقدر تبحث فيه بأي خانة شخص، وتغيّره من ملفه.`,`${W.length} contractors get codes ${W[0][2].code}–${W.at(-1)[2].code}.`),T('أعطيهم','Give codes'),t('cancel')))return;await data.saveAll(W);toast(T('✓ صار لكل معلم كود','✓ Codes given'),{label:t('undo'),fn:async()=>{await data.saveAll(W.map(([k,i])=>[k,i,{code:''}]));data.redraw()}});data.redraw()};
+const codeBtn=(all='')=>{const N=newCodes(all).length;return N?`<button class="btn" data-act="dlCodes" data-v="${all}">🔢 ${all?T(`أعطِ الكل أكواد (${N})`,`Give everyone codes (${N})`):T(`أعطِ كل معلم كود (${N})`,`Give codes (${N})`)}</button>`:''};
+{const o=KINDS.person.head;KINDS.person.head=()=>{const b=codeBtn('all');return (o?o():'')+(b?`<p class="np">${b}</p>`:'')}}
+export function newCodes(all){const next=nextCode(),con=conIds();return [...new Set([...con,...live('person').filter(p=>all||isCon(p)).map(p=>p.id)])].filter(id=>!P(id).code).sort((a,b)=>pn(a).localeCompare(pn(b))).map(id=>['person',id,{code:next(con.has(id)?'con':rgOf(P(id)))}])}
+actions.dlCodes=async all=>{const W=newCodes(all);if(!W.length||!await ask(all?T(`رح ينعطى كود لـ${W.length} اسم حسب فئته: معلم ومورّد من 101، عائلة 1001، أصدقاء 2001، مستأجرين 3001، جهات وخدمات 4001، والباقي 5001. اللي إله كود ما بيتغيّر.`,`${W.length} names get a code by group: contractors 101+, family 1001+, friends 2001+, tenants 3001+, organisations 4001+, others 5001+. Existing codes stay.`):T(`رح ينعطى كود لـ${W.length} معلم ومورّد، من ${W[0][2].code} لـ ${W.at(-1)[2].code}. بتقدر تبحث فيه بأي خانة شخص، وتغيّره من ملفه.`,`${W.length} contractors get codes ${W[0][2].code}–${W.at(-1)[2].code}.`),T('أعطيهم','Give codes'),t('cancel')))return;await data.saveAll(W);toast(all?T(`✓ انعطى كود لـ${W.length} اسم`,`✓ ${W.length} codes given`):T('✓ صار لكل معلم كود','✓ Codes given'),{label:t('undo'),fn:async()=>{await data.saveAll(W.map(([k,i])=>[k,i,{code:''}]));data.redraw()}});data.redraw()};
 
 /* ---- النافذة الكبيرة ---- */
 let W=null;
