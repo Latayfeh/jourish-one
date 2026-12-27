@@ -22,10 +22,11 @@ export const forms={},changes={};
 /* صوت قصير للتأكيد (بدون ملفات صوت) */
 let AC=null;export function chime(hi){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type='sine';o.frequency.setValueAtTime(hi?880:620,n);if(hi)o.frequency.setValueAtTime(1320,n+.09);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.18,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+.28);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+.3)}catch{}}
 export function ask(text,yes,no){chime();return new Promise(ok=>{
-  const d=$('#dlg');let r=false;if(d.open)d.close();d.className='ask';d.setAttribute('aria-label',text);
+  const d=$('#dlg');let r=false,did=false;if(d.open)d.close();d.className='ask';d.setAttribute('aria-label',text);
   d.innerHTML=`<p>${esc(text)}</p><div class="row"><button class="btn">${esc(no)}</button><button class="btn p">${esc(yes)}</button></div>`;
-  const [n,y]=d.querySelectorAll('button');n.onclick=()=>d.close();y.onclick=()=>{r=true;d.close()};
-  d.addEventListener('close',()=>ok(r),{once:true});d.showModal();
+  const [n,y]=d.querySelectorAll('button');n.onclick=()=>{did=true;d.close()};y.onclick=()=>{r=did=true;d.close()};
+  /* خبر إغلاق النافذة اللي كانت مفتوحة قبل السؤال بيوصل متأخر: مش جواب */
+  const end=()=>{if(d.open&&!did)return;d.removeEventListener('close',end);ok(r)};d.addEventListener('close',end);d.showModal();
 })}
 export function listen(){document.addEventListener('change',e=>{const el=e.target;/* التاريخ وهو بينكتب: السنة بتمرّ بـ 0002، 0020… ما نحدّث الشاشة لحد ما تكمل */if(el.type==='date'&&el.value&&+el.value.slice(0,4)<1900)return;changes[el.dataset.change]?.(el)});document.addEventListener('submit',e=>{e.preventDefault();forms[e.target.dataset.form]?.(e.target)});document.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey)return;
