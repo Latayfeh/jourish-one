@@ -3,6 +3,7 @@
    2) البطاقات: الحد، المتاح، المستحق على الكشف الأخير، وتذكير السداد
    3) اختيار الحساب خطوة خطوة: الدولة ← الطريقة ← البنك ← الحساب
    4) رقم القيد: سنة شهر يوم وتسلسل، ورقم شجرة لكل حساب */
+import {boxOf} from './boxes.js';
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {me} from './vault.js';
@@ -172,7 +173,7 @@ STEP.html=(S,f)=>{S.ap||={};const mv=S.kind==='tx'&&S.raw.type==='move',key='f:'
 /* وصف العملية بين حسابين، من نوعهم */
 export const moveName=(a,b)=>{const x=A(a),y=A(b);if(!x||!y)return '';const p=wayOf(x),q=wayOf(y);return q==='card'&&y.sub!=='prepaid'?'💳 '+T('سداد بطاقة','Card payment'):q==='card'?'💳 '+T('تعبئة بطاقة','Card top-up'):p!=='cash'&&q==='cash'?'🏧 '+T('سحب كاش','Cash withdrawal'):p==='cash'&&q==='xfer'?'🏦 '+T('إيداع بالبنك','Bank deposit'):p==='cash'&&q==='cash'?'💱 '+T('صرف عملة','Cash exchange'):'🔁 '+T('تحويل بين حساباتي','Transfer between my accounts')};
 /* صندوق الدولة: سحب، إيداع، صرف، قبض */
-actions.bxGo=v=>{const [k,c]=v.split(':'),L=live().filter(a=>a.type==='cash'&&!a.owner&&(a.country||'')===c),id=L.length===1?L[0].id:'',coin=L[0]?.coin||HOME[c]||'AED';prefill('tx',{type:k==='out'||k==='in'?k:'move',[k==='out'||k==='dep'?'from':'to']:id,amount:{a:'',c:coin}},c,'#/accounts/box')};
+actions.bxGo=v=>{const [k,c,b]=v.split(':'),L=live().filter(a=>a.type==='cash'&&!a.owner&&(b?boxOf(a)===b:(a.country||'')===c)),id=L.length===1?L[0].id:'',coin=L[0]?.coin||HOME[c]||'AED';prefill('tx',{type:k==='out'||k==='in'?k:'move',[k==='out'||k==='dep'?'from':'to']:id,amount:{a:'',c:coin}},c,'#/accounts/box'+(b?'/'+b:''))};
 /* ---- الحوالات: الحساب الحقيقي بيعبّي الباقي، وتسجيلها حركة بكبسة (القديمة ما بتنخصم لحالها) ---- */
 {const o=KINDS.remit.onSet;KINDS.remit.onSet=(f,v,raw)=>{
   const a=(f==='fromAcc'||f==='toAcc')&&A(v);if(a){const to=f==='toAcc',P={[to?'toCc':'fromCc']:a.country||'',[to?'toBank':'fromBank']:a.bank||a.name||''};for(const m of to?['got']:['sent','fee'])if(raw[m].c!==a.coin)P[m]={...raw[m],c:a.coin};return P}

@@ -7,7 +7,7 @@ const H={
  'daily/recurring':['المصاريف والقبوضات اللي بتتكرر كل شهر أو سنة، والموقع بيذكّرك فيها.','Repeating items with reminders.'],
  'daily/trips':['السفرات: صندوق لكل سفرة، بدولتها وعملتها، ومصاريفها لحالها.','Trips with their own box.'],
  'property/mine':['حصصك من أراضي الإرث محسوبة من القسمة. علّم اللي بدك إياه وضيفه لأملاكك بكبسة.','Your shares of the inherited land, added to your property in one click.'],
- 'accounts/box':['كل الكاش اللي معك بكل العملات بمكان واحد. ضيف العملة ومبلغها، والموقع بيحسب كم بيساوي بالدرهم.','All your cash, every currency, in one place.'],
+ 'accounts/box':['كل صندوق كاش لحاله: البيت، المكتب، فلسطين، الأردن. افتح الصندوق لتجرده أو تعدّل عملاته.','Each cash box on its own. Open one to count it or edit its currencies.'],
  'daily/notes':['ورقة لكل يوم، بتنحفظ لحالها. اختار اليوم من التقويم، وضيف تذكير، واطلع تقرير شهر أو سنة. ومن أي صفحة اكبس 📝 فوق واكتب بسرعة.','Free notes.'],
  'accounts/banks':['حساباتك بالبنوك والصناديق والكاش، ورصيد كل حساب = رصيد أول + حركاته.','Your accounts and balances.'],
  'accounts/rates':['أسعار الصرف اللي بتستعملها لتحويل المجاميع لعملة وحدة.','Exchange rates.'],

@@ -31,7 +31,7 @@ import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';
 import {buildBody} from './buildmain.js';
 import {notebookBody} from './notebook.js';
-import {boxBody,cntAlert} from './cashbox.js';import {rentAlert} from './assets.js';
+import {boxBody,boxTitle,cntAlert} from './cashbox.js';import {rentAlert} from './assets.js';
 import {myLandBody,addOwn} from './myland.js';
 import {quickBody,draftsBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
@@ -84,7 +84,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='settings'&&sid==='privacy'&&!extra){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),key:'privacy',live:true,html:ready()?head(g,pick(S0.name),S0.icon)+privacyBody():`<p class="none">${t('wait')}</p>`}}
   if(g&&!sid)return {group:gid,title:pick(g.name),html:head(g,pick(g.name),g.icon,secN(g))+`<div class="c-${g.id}">${tiles(g)}</div>`};
   if(extra==='list'&&!act&&!(LEG[gid+'/'+sid]&&lgHas(LEG[gid+'/'+sid][1]))&&sid!=='notes'&&sid!=='journal')extra=undefined; /* القائمة هي نفسها الشاشة إذا ما في بيانات قديمة */
-  const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody')&&!more&&s0;
+  const s0=g&&sectionOf(gid,sid),s=s0&&(!extra||s0.kind||sid==='custody'||sid==='box'&&!act)&&!more&&s0;
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   if(gid==='property'&&sid==='guarantees'&&!safeIsOpen()){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
@@ -114,7 +114,7 @@ export function page([gid,sid,extra,act,more]){
   if(!s)return {title:t('notFound'),html:`<section class="panel empty"><h1>${t('notFound')}</h1><p>${t('notFoundText')}</p><a class="btn p" href="#/">${t('home')}</a></section>`};
   const title=pick(s.name);
   if(gid==='property'&&sid==='mine'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,key:'mine',live:true,html:head(g,title,s.icon)+myLandBody()}}
-  if(gid==='accounts'&&sid==='box'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,key:'box',live:true,html:head(g,title,s.icon)+boxBody()}}
+  if(gid==='accounts'&&sid==='box'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};const bt=boxTitle()||title;return {group:gid,title:bt,key:'box'+(extra||''),live:true,html:head(g,bt,s.icon)+boxBody()}}
   if(gid==='accounts'&&sid==='rates'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};return {group:gid,title,live:true,html:head(g,title,s.icon)+fxPage()}}
   if(gid==='daily'&&sid==='custody'){if(!ready())return {group:gid,title,live:true,html:`<p class="none">${t('wait')}</p>`};
     if(extra==='ext')return {group:gid,title,html:head(g,title,s.icon)+'<p class="np"><a class="btn sm" href="#/daily/custody">↩ '+esc(title)+'</a></p>'+lgBody('cx')};
