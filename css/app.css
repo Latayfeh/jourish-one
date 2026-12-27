@@ -1068,3 +1068,4 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 /* الختم */
 .stmp{margin-top:26px;break-inside:avoid;direction:ltr;text-align:left}.stmp svg{width:240px;max-width:100%;height:auto;display:inline-block}.stmp svg text,.paper .stmp svg text{fill:#16308c;text-anchor:middle;font-weight:700}.stmp .sta{font-family:'Sakkal Majalla','Traditional Arabic','Geeza Pro','Noto Naskh Arabic',serif}.stmp .ste{font-family:Georgia,'Times New Roman',serif}.stmp .std{font-family:Arial,sans-serif;letter-spacing:2px}
 .paper.stamped .sig>.sg,.paper.stamped .sig>.sg0,.paper.stamped .sig.sgx{display:none}.stck{margin:10px 0 0}
+.paper.stamped .sigft>.sgme:first-child,.paper.stamped .sigft>.sgbox:first-child,.paper.stamped .sgon .sgnm{display:none}

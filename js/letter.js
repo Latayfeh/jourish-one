@@ -32,7 +32,11 @@ const dmy=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.g
 export function stampSvg(){const r=rec(),{a,e}=stampNames(),s=r.sign,x=s?452:320,W=s?292:560,fit=(t,z,k)=>Math.min(z,Math.floor(W/(Math.max(1,t.length)*k))),ya=e?100:122,ye=a?156:122;
   return `<svg viewBox="0 0 640 250" role="img" aria-label="${esc(T('ختم','Stamp')+' '+(a||e))}"><g fill="none" stroke="#16308c"><rect x="5" y="5" width="630" height="240" rx="26" stroke-width="6"/><rect x="15" y="15" width="610" height="220" rx="18" stroke-width="2"/><path d="${s?'M290 38V176':''}M34 190H606" stroke-width="2"/></g>${s?`<image href="${esc(s)}" x="34" y="36" width="244" height="142" preserveAspectRatio="xMidYMid meet"/>`:''}${a?`<text class="sta" x="${x}" y="${ya}" direction="rtl" font-size="${fit(a,62,.42)}">${esc(a)}</text>`:''}${e?`<text class="ste" x="${x}" y="${ye}" direction="ltr" font-size="${fit(e,36,.6)}">${esc(e)}</text>`:''}<text class="std" x="320" y="223" direction="ltr" font-size="26">${dmy()}</text></svg>`}
 /* نفس الورقة بتنرسم أكثر من مرة: دايماً ختم واحد بتاريخ هلأ. وفوق الورقة إشارة التشغيل، إلا بنافذة التقرير لأنها بشريطها */
-function stampIt(p){if(p.classList.contains('lhp')||p.closest('#rprint'))return;const on=stampOn(),g=p.querySelector('.sig');let b=p.querySelector(':scope>.stmp');p.classList.toggle('stamped',on);
+/* شاشات القديم عندها صورة توقيع لحالها من إعدادات القديم: التوقيع المحفوظ هون هو المعتمد بكل مكان */
+const OLDS='.sigft img,.sgon img',oldSign=p=>{const s=rec().sign;if(s)for(const i of p.querySelectorAll(OLDS))if(i.getAttribute('src')!==s)i.setAttribute('src',s)};
+/* بعد تغيير الصورة: كل ختم وتوقيع ظاهر هلأ بيتبدّل فوراً */
+const fresh=()=>{for(const b of document.querySelectorAll('.stmp'))b.innerHTML=stampSvg();for(const s of document.querySelectorAll('.paper .sg'))s.innerHTML=signHtml();for(const p of document.querySelectorAll('.paper'))oldSign(p)};
+function stampIt(p){oldSign(p);if(p.classList.contains('lhp')||p.closest('#rprint'))return;const on=stampOn(),g=p.querySelector('.sig');let b=p.querySelector(':scope>.stmp');p.classList.toggle('stamped',on);
   if(g)g.classList.toggle('sgx',![...g.children].slice(0,-1).some(c=>!/^sg0?$/.test(c.className))&&!!g.querySelector('.sg,.sg0'));
   if(!on)b?.remove();else{if(!b){b=document.createElement('div');b.className='stmp';p.append(b)}b.innerHTML=stampSvg()}
   const box=p.closest('#main,#lgmodal');if(box&&!p.closest('#rep')&&!box.querySelector('.stck'))p.insertAdjacentHTML('beforebegin',`<p class="stck np"><label class="chk"><input type="checkbox" data-change="stampCk" ${on?'checked':''}> 🔏 ${T('ختم آخر الورقة','Stamp at the end')}</label></p>`)}
@@ -64,11 +68,11 @@ forms.letter=async f=>{await keep({rhead:f.lhh.value.trim(),rline:f.lhl.value.tr
 actions.shopPicOff=async()=>{await keep({slogo:''})};
 changes.shopPic=async i=>{try{const b=await createImageBitmap(i.files[0],{imageOrientation:'from-image'}),s=Math.min(1,360/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*s));c.height=Math.max(1,Math.round(b.height*s));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);
   await keep({slogo:c.toDataURL('image/png')});toast(T('✓ انحفظ شعار المحل','✓ Shop logo saved'))}catch(e){console.warn('shop logo',e?.name);toast(T('الصورة ما انفتحت','Could not open the image'))}};
-actions.signOff=async()=>{await keep({sign:''})};
+actions.signOff=async()=>{await keep({sign:''});fresh()};
 /* الخلفية البيضا بتصير شفافة حتى يبيّن التوقيع لحاله */
 changes.signPic=async i=>{try{const b=await createImageBitmap(i.files[0],{imageOrientation:'from-image'}),s=Math.min(1,420/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let k=0;k<p.length;k+=4){const l=(p[k]+p[k+1]+p[k+2])/3;if(l>165)p[k+3]=Math.min(p[k+3],Math.max(0,(225-l)/60*255))}x.putImageData(d,0,0);
-  await keep({sign:c.toDataURL('image/png')});toast(T('✓ انحفظ التوقيع','✓ Signature saved'))}catch(e){console.warn('sign',e?.name);toast(T('الصورة ما انفتحت','Could not open the image'))}};
+  await keep({sign:c.toDataURL('image/png')});fresh();toast(T('✓ انحفظ التوقيع','✓ Signature saved'))}catch(e){console.warn('sign',e?.name);toast(T('الصورة ما انفتحت','Could not open the image'))}};
 
 /* تقارير الشاشات المنقولة بتنفتح بنافذة لحالها: كمان بتاخذ نفس الترويسة */
-const MN=document.getElementById('main');if(MN)new MutationObserver(()=>{const b=document.getElementById('lgmodal');if(b&&[...b.querySelectorAll('.paper')].some(p=>!p.querySelector('.lh')))dress(b)}).observe(MN,{childList:true,subtree:true});
+const MN=document.getElementById('main');if(MN)new MutationObserver(()=>{const b=document.getElementById('lgmodal');if(!b)return;if([...b.querySelectorAll('.paper')].some(p=>!p.querySelector('.lh')))dress(b);oldSign(b)}).observe(MN,{childList:true,subtree:true});
