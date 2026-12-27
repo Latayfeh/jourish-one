@@ -62,7 +62,7 @@ export function confirmTx(v,id){
   return L.length?L.join('\n'):'';
 }
 const NAME={out:'💸',in:'💰',move:'🔁',ppl:'🤝'};
-KINDS.tx.name=r=>{const F=KINDS.tx.sections[0].f,ty=F.type.o.find(o=>o[0]===r.type);const who=r.type==='ppl'&&r.person?titleOf('person',data.get('person',r.person)):r.type==='move'?[r.from,r.to].map(x=>x?titleOf('acct',A(x)):'?').join(' → '):[r.item?showField(F.item,r.item):'',r.who?titleOf('person',data.get('person',r.who)):'',r.memo?cleanMemo(r.memo).slice(0,60):''].filter(Boolean).join(' · ');return (NAME[r.type]||'')+' '+(r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(who?' · '+who:ty?' · '+pick(ty[1]):'')};
+KINDS.tx.name=r=>{const F=KINDS.tx.sections[0].f,ty=F.type.o.find(o=>o[0]===r.type);const who=r.type==='ppl'&&r.person?titleOf('person',data.get('person',r.person)):r.adj?titleOf('acct',A(r.from||r.to)):r.type==='move'?[r.from,r.to].map(x=>x?titleOf('acct',A(x)):'?').join(' → '):[r.item?showField(F.item,r.item):'',r.who?titleOf('person',data.get('person',r.who)):'',r.memo?cleanMemo(r.memo).slice(0,60):''].filter(Boolean).join(' · ');return (r.adj?'⚖️ '+t('txAdj'):NAME[r.type]||'')+' '+(r.amount?moneyText(r.amount)+' '+r.amount.c:'')+(who?' · '+who:ty?' · '+pick(ty[1]):'')};
 /* العملة بتمشي مع الحساب المختار */
 KINDS.tx.onSet=(f,v,raw)=>{const a=(f==='from'||f==='to')&&v&&A(v);if(!a)return null;if(f==='to'&&raw.type==='move')return raw.got?.a||raw.amount.c===a.coin?null:{got:{...raw.got,c:a.coin}};return raw.amount.a&&raw.amount.c!==a.coin&&f==='to'&&raw.from?null:{amount:{...raw.amount,c:a.coin}}};
 /* القيد المؤقت والدفعة المتكررة: العملة بتمشي مع الحساب كمان */

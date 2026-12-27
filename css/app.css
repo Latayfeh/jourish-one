@@ -1058,3 +1058,4 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .clgp>summary{cursor:pointer;font-weight:600;min-height:32px}.clgp[open]>summary{margin-bottom:8px}.clg h3{margin:4px 0 8px;font-size:1rem}.clg{gap:18px}
 @media print{.clg{break-inside:avoid}}
 .clln{margin:10px 0}.clln button{display:inline-flex;align-items:center;gap:6px}
+.bxm{margin:12px 0;display:grid;gap:8px}.bxm .ck{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.bxm .ck:has(:checked){border-color:var(--pri)}.bxm small{display:block;margin-top:2px}
