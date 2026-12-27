@@ -5,7 +5,7 @@ import {today} from './kinds.js';
 import {t} from './i18n.js';
 import {esc,toast,actions,forms,$} from './ui.js';
 import {histRate} from './fxhist.js';
-import {decimals,west,moneyText} from './fields.js';
+import {decimals,west,moneyText,coinFlag} from './fields.js';
 const URL_='https://open.er-api.com/v6/latest/USD';
 const days=()=>data.list('fx').filter(r=>r.r).sort((a,b)=>b.date.localeCompare(a.date));
 /* سعر العملة (كم منها = 1 دولار) بتاريخ معيّن: سعر محفوظ عندنا لحد شهر قبله، وإلا معدل شهره من الأسعار التاريخية،
@@ -22,12 +22,13 @@ export function convert(n,from,to,d){
 }
 export const used=()=>[...new Set(['USD','JOD','ILS','AED',...data.list('acct').filter(a=>!a._arc).map(a=>a.coin),...data.list('list').filter(r=>r.list==='coin').map(r=>r.code)].filter(Boolean))];
 let busy=false;
-export async function fetchToday(force){
+/* add: عملة جديدة لسا مش مسجّلة بالحسابات. quiet: بلا رسالة */
+export async function fetchToday(force,add,quiet){
   if(busy||!data.ready())return;const d=today(),id='d-'+d,ex=data.get('fx',id);if(ex?.net&&!force&&used().every(c=>c==='USD'||+ex.r?.[c]))return;busy=true;
   try{const j=await fetch(URL_,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json());if(j.result!=='success')throw 0;
-    const r={};for(const c of used())if(+j.rates[c])r[c]=+j.rates[c];
-    await data.save('fx',id,{date:d,net:{...r},r:{...r,...(ex?.me||{})},...(ex?.me?{me:ex.me}:{})});if(force)toast(t('fxGot'))}
-  catch(e){if(force)toast(t('fxFail'))}busy=false;
+    const r={};for(const c of new Set([...used(),...Object.keys(ex?.net||{}),...(add?[add]:[])]))if(+j.rates[c])r[c]=+j.rates[c];
+    await data.save('fx',id,{date:d,net:{...r},r:{...(ex?.r||{}),...r,...(ex?.me||{})},...(ex?.me?{me:ex.me}:{})});if(force&&!quiet)toast(t('fxGot'))}
+  catch(e){if(force&&!quiet)toast(t('fxFail'))}busy=false;
 }
 data.onStart.push(()=>{fetchToday()});
 addEventListener('online',()=>fetchToday());
@@ -36,7 +37,7 @@ export function fxPage(){
   const d=today(),L=used().filter(c=>c!=='USD'),last=days()[0];
   return psBox()+metBox()+`<section class="panel"><h2>💱 ${t('fxTitle')}</h2><p class="mut">${t('fxNote')}</p>
    ${last?`<p class="mut">${t('fxFrom',{d:esc(last.date)})}</p>`:`<p class="info">${t('fxNone')}</p>`}
-   <form data-form="fxSave" novalidate><div class="fxg">${L.map(c=>{const v=rate(c,d),me=data.get('fx','d-'+d)?.me?.[c];return `<div class="f"><label for="fx_${c}">${t('fxOne',{c})}${me?' ✏️':''}</label><input id="fx_${c}" data-c="${c}" inputmode="decimal" dir="ltr" autocomplete="off" value="${v?esc(String(+v.toFixed(6))):''}"></div>`}).join('')}</div>
+   <form data-form="fxSave" novalidate><div class="fxg">${L.map(c=>{const v=rate(c,d),me=data.get('fx','d-'+d)?.me?.[c];return `<div class="f"><label for="fx_${c}">${coinFlag(c)} ${t('fxOne',{c})}${me?' ✏️':''}</label><input id="fx_${c}" data-c="${c}" inputmode="decimal" dir="ltr" autocomplete="off" value="${v?esc(String(+v.toFixed(6))):''}"></div>`}).join('')}</div>
    <div class="row start"><button class="btn p">💾 ${t('save')}</button><button class="btn" type="button" data-act="fxNet">🌐 ${t('fxNow')}</button></div></form></section>`;
 }
 /* فلسطين: 3 أزواج، كل زوج بالرسمي (تلقائي) وسعر البنك والصراف (بإيدك، بتاريخه) */

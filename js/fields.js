@@ -15,6 +15,8 @@ const REG='AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ 
 const COUNTRIES=front(REG,['JO','KW','SA','AE','QA','BH','OM','EG','PS','SY','LB','IQ','TR']);
 const COINS=front(Intl.supportedValuesOf('currency'),['JOD','KWD','SAR','AED','QAR','BHD','OMR','EGP','USD','EUR','GBP','TRY']);
 const flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+/* علم العملة: أول حرفين من رمزها هم الدولة. عملات بلا دولة (X..) بلا علم */
+export const coinFlag=c=>!/^[A-Z]{3}$/.test(c||'')||c[0]==='X'?'':flag({ILS:'PS',ANG:'CW'}[c]||c.slice(0,2));
 export const decimals=c=>new Intl.NumberFormat('en',{style:'currency',currency:c}).resolvedOptions().maximumFractionDigits;
 export function parseMoney(a,c){
   const s=west(a).replace(/[,\s]/g,'');if(!s)return null;
@@ -51,7 +53,7 @@ export function options(f,q=''){
   else if(f.t==='rec'&&f.of==='tx'){const U=f.free?new Set([...data.list('vbill'),...data.list('cost').filter(c=>c.who)].filter(r=>!r._del).map(r=>r.tx)):new Set();L=data.list('tx').filter(r=>!r._arc&&!U.has(r.id)).sort((a,b)=>String(b.date||'').localeCompare(a.date||'')).map(r=>({v:r.id,l:txLine(r),s:[r.date,r.memo,r.chq,r.amount&&String(r.amount.n/10**decimals(r.amount.c))].join(' ')}))}
   else if(f.t==='rec')L=data.list(f.of).filter(r=>!r._arc).map(r=>({v:r.id,l:titleOf(f.of,r),s:titleOf(f.of,r)})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='acct')L=data.list('acct').filter(r=>!r._arc&&(!f.only||f.only(r))).map(r=>({v:r.id,l:titleOf('acct',r),d:[r.main&&r.by&&titleOf('person',data.get('person',r.by)),r.bank,r.coin].filter(Boolean).join(' · '),s:[r.name,r.bank,r.bankEn,r.no,r.code,r.coin,r.main&&r.by?titleOf('person',data.get('person',r.by)):''].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
-  else if(f.t==='coin')L=enabled('coin',COINS).map(c=>({v:c,l:c,d:dn('currency',c),s:c}));
+  else if(f.t==='coin')L=enabled('coin',COINS).map(c=>({v:c,l:c,i:coinFlag(c),d:dn('currency',c),s:c}));
   else L=items(f.list).map(r=>({v:r.id,l:itemName(r),s:(r.ar||'')+' '+(r.en||'')}));
   const hit=L.filter(o=>!w||norm(o.l+' '+(o.d||'')+' '+o.s).includes(w));
   if(w)hit.sort((a,b)=>norm(b.l).startsWith(w)-norm(a.l).startsWith(w));
