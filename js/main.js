@@ -35,6 +35,7 @@ import './faces.js';
 import './fit.js';
 import './lgsel.js';import './clr.js';import './sugg.js';
 import './cashbox.js';
+import './boxcount.js';
 import {dressSort} from './sort.js';
 import './trips.js';
 import './rates.js';
