@@ -1070,3 +1070,4 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 .paper.stamped .sig>.sg,.paper.stamped .sig>.sg0,.paper.stamped .sig.sgx{display:none}.stck{margin:10px 0 0}
 .paper.stamped .sigft>.sgme:first-child,.paper.stamped .sigft>.sgbox:first-child,.paper.stamped .sgon .sgnm{display:none}
 @media print,(min-width:701px){.paper.stamped .sig:not(.sgx){margin-top:80px;margin-left:378px}.paper.stamped .sig:not(.sgx)+.stmp{margin-top:-90px}}
+.paper .sig>div{position:relative}.paper .sig .sgd{position:absolute;inset:auto 0 100%;padding-bottom:6px;color:#16308c;font-weight:700;font-size:15px}

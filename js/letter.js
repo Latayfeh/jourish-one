@@ -37,7 +37,9 @@ export function stampSvg(){const r=rec(),{a,e}=stampNames(),s=r.sign,x=s?456:320
 const OLDS='.sigft img,.sgon img',oldSign=p=>{const s=rec().sign;if(s)for(const i of p.querySelectorAll(OLDS))if(i.getAttribute('src')!==s)i.setAttribute('src',s)};
 /* بعد تغيير الصورة: كل ختم وتوقيع ظاهر هلأ بيتبدّل فوراً */
 const fresh=()=>{for(const b of document.querySelectorAll('.stmp'))b.innerHTML=stampSvg();for(const s of document.querySelectorAll('.paper .sg'))s.innerHTML=signHtml();for(const p of document.querySelectorAll('.paper'))oldSign(p)};
-function stampIt(p){oldSign(p);if(p.classList.contains('lhp')||p.closest('#rprint'))return;const on=stampOn(),g=p.querySelector('.sig');let b=p.querySelector(':scope>.stmp');p.classList.toggle('stamped',on);
+/* خانة «التاريخ» جنب التوقيع والطرف الثاني: بتتعبّى بتاريخ الطباعة */
+const dateSlot=p=>{const d=p.querySelector('.sig>div:last-child');if(!d)return;const b=d.querySelector('.sgd');if(b)b.textContent=dmy();else if(/^(التاريخ|Date)$/.test(d.textContent.trim()))d.insertAdjacentHTML('afterbegin',`<b class="sgd" dir="ltr">${dmy()}</b>`)};
+function stampIt(p){oldSign(p);dateSlot(p);if(p.classList.contains('lhp')||p.closest('#rprint'))return;const on=stampOn(),g=p.querySelector('.sig');let b=p.querySelector(':scope>.stmp');p.classList.toggle('stamped',on);
   if(g)g.classList.toggle('sgx',![...g.children].slice(0,-1).some(c=>!/^sg0?$/.test(c.className))&&!!g.querySelector('.sg,.sg0'));
   if(!on)b?.remove();else{if(!b){b=document.createElement('div');b.className='stmp';p.append(b)}b.innerHTML=stampSvg()}
   const box=p.closest('#main,#lgmodal');if(box&&!p.closest('#rep')&&!box.querySelector('.stck'))p.insertAdjacentHTML('beforebegin',`<p class="stck np"><label class="chk"><input type="checkbox" data-change="stampCk" ${on?'checked':''}> 🔏 ${T('ختم آخر الورقة','Stamp at the end')}</label></p>`)}
