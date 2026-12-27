@@ -24,7 +24,7 @@ export const headHtml=shop=>{const h=headInfo(),m=shop?shopInfo():null,sh=m&&(m.
 /* كل ورقة بتنعرض (تقارير، خزنة، إرث، شاشات القديم) بتاخذ نفس الراس مرة وحدة */
 export function dress(root=document){if(!me())return;for(const p of root.querySelectorAll('.paper')){if(!p.querySelector('.lh'))p.insertAdjacentHTML('afterbegin',headHtml(isShop(p)));const s=p.querySelector('.sig>.sg0'),r=rec();if(s&&(r.sign||r.signName)){s.className='sg';s.innerHTML=signHtml()}stampIt(p)}}
 /* ---- الختم: التوقيع والاسم بالعربي والإنجليزي وتاريخ يوم الطباعة. بيطلع بدل التوقيع على أي ورقة لما يكون شغّال ---- */
-export const stampOn=()=>localStorage.getItem('j1.rstamp')==='1';
+export const stampOn=()=>{const v=localStorage.getItem('j1.rstamp');return v===null?!!rec().sign:v==='1'};
 export const setStamp=v=>{localStorage.setItem('j1.rstamp',v?'1':'0');for(const p of document.querySelectorAll('.paper'))stampIt(p);for(const i of document.querySelectorAll('.stck input'))i.checked=!!v};
 const two=s=>{const w=String(s||'').trim().split(/\s+/).filter(Boolean);return w.length>1?w[0]+' '+w.at(-1):w[0]||''};
 export function stampNames(){const r=rec(),n=headInfo().name,p=mine(n);return {a:r.stA||(ar(n)?n:ar(p.name)?two(p.name):''),e:r.stE||two(p.en)||(ar(n)?'':n)}}
