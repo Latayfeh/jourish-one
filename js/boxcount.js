@@ -16,7 +16,7 @@ import {$,esc,actions,changes,toast,ask,pDate} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,B='AED',mt=(n,c)=>moneyText({n,c})+' '+c,G=(k,i)=>{const r=data.get(k,i);return r&&!r._del?r:null};
 const cn=c=>{try{return new Intl.DisplayNames(prefs.lang,{type:'currency'}).of(c)}catch{return c}},cy=c=>{try{return flag(c)+new Intl.DisplayNames(prefs.lang,{type:'region'}).of(c)}catch{return c||''}};
 const cf=c=>[coinFlag(c),cn(c)].filter(Boolean).join(' ');
-KINDS.boxc={g:'main',icon:'🧮',one:['جرد الصندوق','Cash count']};KINDS.boxc.locked=()=>!!held('accounts','box');
+KINDS.boxc={g:'main',icon:'🧮',one:['جرد الصندوق','Cash count']};KINDS.boxc.name=c=>tyN(c)+' · '+bxN(c)+' · '+dateText(c.date);KINDS.boxc.locked=()=>!!held('accounts','box');
 /* ---- الحساب ---- */
 export const prevDay=d=>new Date(Date.parse(d+'T00:00:00Z')-864e5).toISOString().slice(0,10);
 /* يوم الرصيد: الافتتاحية بتاريخ قديم = آخر اليوم اللي قبلها. اليوم أو بعده = يوم العدّ نفسه */

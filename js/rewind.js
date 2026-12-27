@@ -10,7 +10,7 @@ import {pick} from './i18n.js';
 import {prefs} from './prefs.js';
 import {$,esc,actions,changes,toast,ask} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,J=v=>JSON.stringify(v===undefined||v===null||v===false?'':v),SKIP=new Set(['user','dev','fx']);
-const S={t:0,off:new Set(),tok:''},p2=n=>String(n).padStart(2,'0');
+const S={t:0,off:new Set(),tok:'',box:false},p2=n=>String(n).padStart(2,'0');
 const day=t=>{const d=new Date(t);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`},hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())},show=t=>day(t).split('-').reverse().join('/')+' '+hm(t);
 const split=k=>{const i=k.indexOf('/');return [k.slice(0,i),k.slice(i+1)]},E=()=>data.engine();
 const held=k=>!!KINDS[k]&&(heldKind(k)||KINDS[k].locked?.());
@@ -22,6 +22,12 @@ export function plan(t){
     else for(const x of new Set(N.flatMap(o=>Object.keys(o.f))))if(J(old[x])!==J(now[x])){f[x]=old[x]??(x[0]==='_'?false:'');was[x]=now[x]??(x[0]==='_'?false:'')}
     if(Object.keys(f).length)out.push({key,k,id,f,was,old,now,at:Math.max(...N.map(o=>o.t)),w:!old?'new':f._del===false?'del':f._del===true?'back':'edit'})}
   return out.sort((a,b)=>b.at-a.at)}
+/* وضع الصناديق: 2 = تبع الصناديق (بيرجع)، 1 = حركة حقيقية لمست كاش (بتطلع بلا إشارة)، 0 = ما إلها علاقة */
+const cash=id=>{const a=id&&data.get('acct',id);return !!a&&a.type==='cash'&&!a.owner};
+export function boxRel(x){if(x.k==='boxc'||x.k==='cbox')return 2;if(x.k==='acct')return [x.now,x.old].some(a=>a&&a.type==='cash'&&!a.owner)?2:0;if(x.k!=='tx')return 0;
+  const R=[x.now,x.old].filter(Boolean),C=R.flatMap(r=>[r.from,r.to]).filter(Boolean);if(!C.some(cash))return 0;return R.some(r=>r.adj||r.bc)||R.every(r=>r.type==='move')&&C.every(cash)?2:1}
+const seen=P=>S.box?P.filter(x=>boxRel(x)):P,setOff=()=>{S.off=new Set(S.box?plan(S.t).filter(x=>boxRel(x)!==2).map(x=>x.key):[])};
+addEventListener('hashchange',()=>{if(S.box&&!/^#\/settings\/rewind/.test(location.hash))Object.assign(S,{box:false,t:0,off:new Set()})});
 const chosen=P=>P.filter(x=>!S.off.has(x.key)&&!held(x.k));
 /* أرصدة الحسابات هلأ، وكيف بتصير بعد الرجوع */
 export function bals(P){const M=new Map(P.map(x=>[x.key,x])),calc=back=>{const get=k=>{const L=new Map([...data.list(k),...data.deleted(k)].map(r=>[r.id,r]));if(back)for(const x of P)if(x.k===k)L.set(x.id,{...L.get(x.id),...x.f});return [...L.values()].filter(r=>!r._del)},B=new Map();for(const a of get('acct'))B.set(a.id,{a,n:a.open?.n||0});for(const r of get('tx'))for(const [id,n] of effect(r)){const y=B.get(id);if(y)y.n+=n}return B};
@@ -37,18 +43,21 @@ function result(P){const C=chosen(P),B=held('acct')||held('tx')?[]:bals(C);
 function sessions(){const O=[...E().log.ops.values()].filter(o=>!SKIP.has(split(o.k)[0])).sort((a,b)=>b.t-a.t).slice(0,3000),G=[];for(const o of O){const g=G.at(-1);if(g&&g.from-o.t<12e4){g.from=o.t;g.K.add(o.k)}else{if(G.length===12)break;G.push({from:o.t,to:o.t,K:new Set([o.k])})}}return G}
 export function rewindBody(tok){
   if(tok&&tok!==S.tok){S.tok=tok;const x=Date.parse(tok);if(x){S.t=x;S.off.clear()}}
-  const P=S.t?plan(S.t):[],LK=P.filter(x=>held(x.k)),lock=[...new Map(LK.map(x=>[heldKind(x.k)||x.k,[heldKind(x.k),pick(KINDS[x.k].one)]])).values()],W=P.filter(x=>!held(x.k));
-  return `<section class="panel" data-op="1"><h2>🕘 ${T('لأي وقت بدك ترجع؟','Go back to when?')}</h2><div class="row start"><label class="fld"><span>${T('التاريخ','Date')}</span><input type="date" id="rwD" value="${S.t?day(S.t):day(Date.now())}"></label><label class="fld"><span>${T('الساعة','Time')}</span><input type="time" id="rwH" value="${S.t?hm(S.t):hm(Date.now())}"></label><button class="btn p" data-act="rwSet">🔍 ${T('شو تغيّر بعدها؟','What changed since?')}</button></div>
+  const P=S.t?seen(plan(S.t)):[],LK=P.filter(x=>held(x.k)),lock=[...new Map(LK.map(x=>[heldKind(x.k)||x.k,[heldKind(x.k),pick(KINDS[x.k].one)]])).values()],W=P.filter(x=>!held(x.k));
+  return `${S.box?`<div class="info" data-op="1"><p>💵 ${T('هون بترجع الصناديق بس: عملاتها وجردها وتصليحاتها، حتى المؤرشف. باقي شغلك ما بينلمس، والموقع بيضل بشكله الجديد.','Only the cash boxes go back: currencies, counts and corrections, archived ones too. Nothing else is touched.')}</p>${P.some(x=>boxRel(x)===1)?`<p>⚠ ${T('الحركات اللي بلا إشارة صرف أو قبض أو سحب حقيقي من الكاش. بتضل مسجّلة إلا إذا علّمت عليها.','Unticked entries are real spending, income or withdrawals. They stay unless you tick them.')}</p>`:''}<p><button class="btn sm" data-act="rwFull">${T('اعرض كل التعديلات','Show all changes')}</button></p></div>`:''}<section class="panel" data-op="1"><h2>🕘 ${T('لأي وقت بدك ترجع؟','Go back to when?')}</h2><div class="row start"><label class="fld"><span>${T('التاريخ','Date')}</span><input type="date" id="rwD" value="${S.t?day(S.t):day(Date.now())}"></label><label class="fld"><span>${T('الساعة','Time')}</span><input type="time" id="rwH" value="${S.t?hm(S.t):hm(Date.now())}"></label><button class="btn p" data-act="rwSet">🔍 ${T('شو تغيّر بعدها؟','What changed since?')}</button></div>
    <div class="row start np">${[[1,'قبل ساعة','1 hour ago'],[2,'قبل ساعتين','2 hours ago'],[3,'قبل 3 ساعات','3 hours ago'],['day','بداية اليوم','Start of today']].map(([v,a,e])=>`<button class="btn sm" data-act="rwAgo" data-v="${v}">${T(a,e)}</button>`).join('')}</div>
    <details open><summary>${T('أو اختار من آخر التعديلات','Or pick from recent changes')}</summary><ul class="plain cl">${sessions().map(g=>`<li><span dir="ltr">${esc(show(g.from))}</span> <span class="mut">${T(`${g.K.size} سجل`,`${g.K.size} records`)}</span> <button class="btn sm" data-act="rwAt" data-v="${g.from-1}">↩ ${T('لقبل هاي التعديلات','Before these')}</button></li>`).join('')}</ul></details></section>
   ${!S.t?'':`<section class="panel" data-op="1" id="rwL"><h2>📋 ${T('اللي تغيّر بعد','Changed after')} <bdi dir="ltr">${esc(show(S.t))}</bdi></h2>${lock.length?`<p class="info">🔒 ${T('في تعديلات بأقسام مقفولة، افتحها أول حتى تطلع: ','Changes in locked sections; open them first: ')}${lock.map(([h,n])=>h?`<a class="btn sm" href="#/${esc(h)}">🔓 ${esc(n)}</a>`:esc(n)).join(' ')}</p>`:''}${W.length?`<div id="rwR">${result(P)}</div><p class="mut">${T('شيل الإشارة عن أي إشي بدك يضل زي ما هو هلأ.','Untick anything you want to keep as it is now.')}</p><div class="row start np"><button class="btn sm" data-act="rwAll" data-v="1">☑ ${T('الكل','All')}</button><button class="btn sm" data-act="rwAll" data-v="">☐ ${T('ولا واحد','None')}</button></div>
    <ul class="tyl">${W.slice(0,400).map(x=>`<li><label class="tyn"><input type="checkbox" class="ck" data-change="rwCk" data-k="${esc(x.key)}" ${S.off.has(x.key)?'':'checked'}><span><b>${icon(x)} ${esc(name(x))}</b>${diff(x)}</span></label><span class="mut">${WT[x.w][0]} ${T(WT[x.w][1],WT[x.w][2])}<br><small dir="ltr">${esc(show(x.at))}</small></span></li>`).join('')}</ul>${W.length>400?`<p class="mut">+${W.length-400}</p>`:''}`:LK.length?'':`<p>✅ ${T('ما في إشي تغيّر بعد هالوقت.','Nothing changed after that time.')}</p>`}</section>`}`}
 /* النتيجة بتطلع قدام المستخدم، مش تحت الشاشة */
-const setT=t=>{S.t=t;S.off.clear();data.redraw();const d=$('#rwD'),h=$('#rwH');if(d)d.value=day(t);if(h)h.value=hm(t);$('#rwL')?.scrollIntoView({block:'start'})};
+const setT=t=>{S.t=t;setOff();data.redraw();const d=$('#rwD'),h=$('#rwH');if(d)d.value=day(t);if(h)h.value=hm(t);$('#rwL')?.scrollIntoView({block:'start'})};
 actions.rwAgo=v=>setT(v==='day'?new Date(new Date().setHours(0,0,0,0)).getTime():Date.now()-v*36e5);
 actions.rwSet=()=>{const t=new Date($('#rwD').value+'T'+($('#rwH').value||'00:00')).getTime();if(!t)return toast(T('اكتب التاريخ والساعة','Enter date and time'));if(t>Date.now()+6e4)return toast(T('هالوقت لسا ما إجا. تأكد من الصبح والمسا (ص/م)','That time is in the future. Check AM/PM'));setT(t)};
 actions.rwAt=v=>setT(+v);
-actions.rwAll=v=>{for(const x of plan(S.t))v?S.off.delete(x.key):S.off.add(x.key);data.redraw()};
+/* من صفحة الصناديق: بداية اليوم، والمعلّم تبع الصناديق بس */
+actions.rwBox=()=>{S.t=new Date(new Date().setHours(0,0,0,0)).getTime();S.box=true;setOff();location.hash='#/settings/rewind'};
+actions.rwFull=()=>{S.box=false;data.redraw()};
+actions.rwAll=v=>{for(const x of seen(plan(S.t)))v?S.off.delete(x.key):S.off.add(x.key);data.redraw()};
 changes.rwCk=i=>{i.checked?S.off.delete(i.dataset.k):S.off.add(i.dataset.k);$('#rwR').innerHTML=result(plan(S.t))};
 actions.rwGo=async()=>{const C=chosen(plan(S.t));if(!C.length)return;if(!await ask(T(`رح يرجع ${C.length} سجل زي ما كان بتاريخ ${show(S.t)}. أكمل؟`,`Restore ${C.length} records to how they were at ${show(S.t)}?`),T('نعم، رجّعهم','Yes, restore'),T('لأ','No')))return;
   try{await data.saveAll(C.map(x=>[x.k,x.id,x.f]))}catch(e){console.error(e);return toast(T('ما انحفظ، جرّب مرة ثانية','Not saved, try again'))}

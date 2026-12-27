@@ -4,7 +4,7 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {prefs} from './prefs.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
-KINDS.cbox={g:'main',icon:'💵',one:['صندوق كاش','Cash box']};
+KINDS.cbox={g:'main',icon:'💵',one:['صندوق كاش','Cash box'],name:r=>r.name||boxInfo(r.id)?.name||'?'};
 const DEF=[['home','🏠','AE','صندوق البيت','Home box'],['office','🏢','AE','صندوق المكتب','Office box'],['ps','🇵🇸','PS','صندوق فلسطين','Palestine box'],['jo','🇯🇴','JO','صندوق الأردن','Jordan box']];
 const rec=id=>{const r=data.get('cbox',id);return r&&!r._del?r:null};
 export function boxInfo(id){const d=DEF.find(x=>x[0]===id),r=rec(id);if(!d&&!r)return null;return {id,icon:d?.[1]||'💰',cc:r?.cc||d?.[2]||'AE',name:r?.name||(d?T(d[3],d[4]):'?'),off:!!r?.off,own:!d}}
