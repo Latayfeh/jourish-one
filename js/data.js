@@ -73,7 +73,7 @@ export const before=(o,f)=>E?.log.before(o,f);
 export const recent=n=>E?[...E.log.ops.values()].sort((a,b)=>b.t-a.t).slice(0,n):[];
 export const get=(c,id)=>E?.log.get(c+'/'+id)||null;
 /* base = التعديلات اللي كانت ظاهرة لما انفتحت شاشة التعديل */
-export async function save(c,id,f,base){if(!E)throw new Error('closed');f=prep([[c,id,f]])[0][2];await keepOf([f]);await E.put([{g:KINDS[c].g,c,id,f,b:base}])}
+export async function save(c,id,f,base){if(!E)throw new Error('closed');const L=prep([[c,id,f]]);await keepOf(L.map(x=>x[2]));await E.put(L.map(([c,id,f],i)=>i?{g:KINDS[c].g,c,id,f}:{g:KINDS[c].g,c,id,f,b:base}))}
 /* عدة سجلات مرة وحدة: يا كلها بتنحفظ يا ولا وحدة */
 export async function saveAll(L){if(!E)throw new Error('closed');L=prep(L);if(L.length){await keepOf(L.map(x=>x[2]));await E.put(L.map(([c,id,f])=>({g:KINDS[c].g,c,id,f})))}}
 /* كم سجل مربوط بكل شخص أو بند أو دولة أو عملة. اللي عليه روابط ما بينحذف */
