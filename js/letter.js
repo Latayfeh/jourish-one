@@ -36,13 +36,13 @@ export function stampSvg(){const r=rec(),{a,e}=stampNames(),s=r.sign,x=s?456:320
 /* شاشات القديم عندها صورة توقيع لحالها من إعدادات القديم: التوقيع المحفوظ هون هو المعتمد بكل مكان */
 const OLDS='.sigft img,.sgon img',oldSign=p=>{const s=rec().sign;if(s)for(const i of p.querySelectorAll(OLDS))if(i.getAttribute('src')!==s)i.setAttribute('src',s)};
 /* بعد تغيير الصورة: كل ختم وتوقيع ظاهر هلأ بيتبدّل فوراً */
-const fresh=()=>{for(const b of document.querySelectorAll('.stmp .sts'))b.innerHTML=stampSvg();for(const s of document.querySelectorAll('.paper .sg'))s.innerHTML=signHtml();for(const p of document.querySelectorAll('.paper'))oldSign(p)};
+const fresh=()=>{for(const b of document.querySelectorAll('.stmp .smps'))b.innerHTML=stampSvg();for(const s of document.querySelectorAll('.paper .sg'))s.innerHTML=signHtml();for(const p of document.querySelectorAll('.paper'))oldSign(p)};
 /* خانة «التاريخ» جنب التوقيع والطرف الثاني: بتتعبّى بتاريخ الطباعة */
 const dateSlot=p=>{const d=p.querySelector('.sig>div:last-child');if(!d)return;const b=d.querySelector('.sgd');if(b)b.textContent=dmy();else if(/^(التاريخ|Date)$/.test(d.textContent.trim()))d.insertAdjacentHTML('afterbegin',`<b class="sgd" dir="ltr">${dmy()}</b>`)};
 function stampIt(p){oldSign(p);dateSlot(p);if(p.classList.contains('lhp')||p.closest('#rprint'))return;const on=stampOn(),g=p.querySelector('.sig');let b=p.querySelector(':scope>.stmp');p.classList.toggle('stamped',on);
   /* آخر الورقة قطعة وحدة: خانة الطرف الثاني (إذا مطلوبة) والختم جنبها، بدل سطر التواقيع كله */
   const two=!!g&&/الطرف الثاني|Second party/.test(g.textContent);
-  if(!on)b?.remove();else{if(!b){b=document.createElement('div');b.className='stmp';p.append(b)}b.innerHTML=`<div class="stw">${two?`<div class="st2">${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div class="sts">${stampSvg()}</div></div>`}
+  if(!on)b?.remove();else{if(!b){b=document.createElement('div');b.className='stmp';p.append(b)}b.innerHTML=`<div class="smpw">${two?`<div class="smp2">${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div class="smps">${stampSvg()}</div></div>`}
   const box=p.closest('#main,#lgmodal');if(box&&!p.closest('#rep')&&!box.querySelector('.stck'))p.insertAdjacentHTML('beforebegin',`<p class="stck np"><label class="chk"><input type="checkbox" data-change="stampCk" ${on?'checked':''}> 🔏 ${T('ختم آخر الورقة','Stamp at the end')}</label></p>`)}
 changes.stampCk=i=>setStamp(i.checked);
 export const signHtml=()=>{const r=rec();return `${r.sign?`<img alt="" src="${esc(r.sign)}">`:''}<span>${esc(r.signName||T('التوقيع','Signature'))}</span>`};
@@ -56,7 +56,7 @@ export const letterBody=()=>{const r=rec();return `<section class="panel"><h2>�
   <h3>🔏 ${T('الختم','Stamp')}</h3><p class="mut">${T('توقيعك واسمك، وتاريخ يوم الطباعة بينكتب لحاله. شغّله أو طفّيه من إشارة «ختم» بكل تقرير.','Your signature and name with the print date. Turn it on or off on each report.')}</p>
   <div class="f"><label for="lta">${T('الاسم بالعربي على الختم','Arabic name on the stamp')}</label><input id="lta" dir="rtl" maxlength="40" value="${esc(r.stA||'')}" placeholder="${esc(stampNames().a)}"></div>
   <div class="f"><label for="lte">${T('الاسم بالإنجليزي على الختم','English name on the stamp')}</label><input id="lte" dir="ltr" maxlength="40" value="${esc(r.stE||'')}" placeholder="${esc(stampNames().e)}"></div>
-  <div class="stmp"><div class="sts">${stampSvg()}</div></div>${r.sign?'':`<p class="info">✍️ ${T('حط صورة توقيعك من الزر تحت حتى يطلع جوّا الختم.','Add your signature image below to show it in the stamp.')}</p>`}
+  <div class="stmp"><div class="smps">${stampSvg()}</div></div>${r.sign?'':`<p class="info">✍️ ${T('حط صورة توقيعك من الزر تحت حتى يطلع جوّا الختم.','Add your signature image below to show it in the stamp.')}</p>`}
   <h3>🏪 ${T('تقارير المحل','Shop reports')}</h3><p class="mut">${T('شعار المحل واسمه بيطلعوا على اليمين بتقارير المحل بس. الفاضي بياخذ من إعدادات المحل، والموبايل والإيميل الفاضيين بياخذوا تبعونك.','Shown on shop reports only. Blanks use the shop settings, and your own contact.')}</p>
   <div class="f"><label for="lsn">${T('اسم المحل','Shop name')}</label><input id="lsn" dir="auto" maxlength="80" value="${esc(r.sname||'')}" placeholder="${esc(shopInfo().name)}"></div>
   <div class="f"><label for="lsp">📱 ${T('موبايل المحل (اختياري)','Shop mobile (optional)')}</label><input id="lsp" type="tel" dir="ltr" maxlength="60" value="${esc(r.sph||'')}"></div>
