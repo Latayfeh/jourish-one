@@ -49,6 +49,8 @@ function stampIt(p){oldSign(p);dateSlot(p);if(p.classList.contains('lhp')||p.clo
   /* آخر الورقة قطعة وحدة: خانة الطرف الثاني (إذا مطلوبة) والختم جنبها، بدل سطر التواقيع كله */
   const two=!!g&&/الطرف الثاني|Second party/.test(g.textContent);
   if(!on)b?.remove();else{if(!b){b=document.createElement('div');b.className='stmp';p.append(b)}b.innerHTML=`<div class="smpw">${two?`<div class="smp2">${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div class="smps">${stampSvg()}</div></div>`}
+  /* نفس الزر تحت الورقة، عند مكان الختم */
+  if(p.nextElementSibling?.classList.contains('stck2'))p.nextElementSibling.remove();p.insertAdjacentHTML('afterend',`<p class="stck2 np">${stBtn()}</p>`);
   const box=p.closest('#main,#lgmodal');if(box&&!p.closest('#rep')&&!box.querySelector('.stck'))p.insertAdjacentHTML('beforebegin',`<p class="stck np">${stBtn()}</p>`)}
 export const signHtml=()=>{const r=rec();return `${r.sign?`<img alt="" src="${esc(r.sign)}">`:''}<span>${esc(r.signName||T('التوقيع','Signature'))}</span>`};
 export const letterBody=()=>{const r=rec();return `<section class="panel"><h2>🖨 ${T('راس التقارير والتوقيع','Report header & signature')}</h2><p class="mut">${T('بيطلعوا على كل تقرير وكل ورقة بتنطبع. بينحفظوا مشفّرين مع بياناتك.','Shown on every printed report. Stored encrypted with your data.')}</p>

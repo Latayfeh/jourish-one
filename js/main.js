@@ -1,3 +1,4 @@
+import {viewOf as foldView} from './ui.js';
 import {GROUPS,ordered} from './map.js';
 import {t,pick} from './i18n.js';
 import {prefs,setPref,applyPrefs,isDark,onSystemTheme} from './prefs.js';
@@ -77,13 +78,15 @@ function render(moved){
   /* نفس الصفحة بتضل مكانها بعد كل كبسة */
   if(!moved&&!fid&&!forming&&Math.abs(scrollY-y0)>1)scrollTo(0,y0);
 }
+/* البنوك والصناديق: مطوية دايماً، والمفتوح بيرجع ينطوي لما تطلع من الصفحة */
+let BF={};const isBk=s=>s.matches('.bkx:not(.bxk)');foldView(()=>BF,v=>{BF=v},{});
 /* طي الأقسام: كل قسم عنوانه بيفتح ويسكّر، وزر افتح/سكّر الكل. الحالة محفوظة لكل صفحة */
 const FK='j1.fold',fs=()=>{try{return JSON.parse(localStorage.getItem(FK))||{}}catch{return {}}};
 function fold(){if(forming)return;const P=[...document.querySelectorAll('#main section.panel')].filter(s=>!s.classList.contains('gate')&&!s.closest('.paper,#rchome')&&s.querySelector(':scope>h2'));if(P.length<2)return;
   const S=fs(),pg=location.hash.split('/').slice(0,3).join('/');
-  P.forEach((s,i)=>{const h=s.querySelector(':scope>h2'),k=pg+'|'+h.textContent.replace(/[\d,.()]+/g,'').trim(),o=k in S?S[k]:(P.length<3||i===0||!!s.dataset.op||s.classList.contains('stmt'));s.dataset.fk=k;s.classList.add('fold');s.classList.toggle('shut',!o);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',o)});
+  P.forEach((s,i)=>{const h=s.querySelector(':scope>h2'),k=pg+'|'+h.textContent.replace(/[\d,.()]+/g,'').trim(),o=isBk(s)?!!BF[k]:k in S?S[k]:(P.length<3||i===0||!!s.dataset.op||s.classList.contains('stmt'));s.dataset.fk=k;s.classList.add('fold');s.classList.toggle('shut',!o);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',o)});
   const b=document.createElement('div');b.className='foldbar np';b.innerHTML=`<button class="btn sm" data-act="foldAll" data-v="1">▾ ${t('openAll')}</button><button class="btn sm" data-act="foldAll" data-v="">▸ ${t('closeAll')}</button>`;P[0].before(b)}
-function setFold(s,o){s.classList.toggle('shut',!o);s.querySelector(':scope>h2').setAttribute('aria-expanded',o);const S=fs();S[s.dataset.fk]=o;localStorage.setItem(FK,JSON.stringify(S))}
+function setFold(s,o){s.classList.toggle('shut',!o);s.querySelector(':scope>h2').setAttribute('aria-expanded',o);if(isBk(s)){BF[s.dataset.fk]=o;return}const S=fs();S[s.dataset.fk]=o;localStorage.setItem(FK,JSON.stringify(S))}
 actions.foldAll=v=>document.querySelectorAll('#main section.fold').forEach(s=>setFold(s,!!v));
 const foldHit=e=>{const h=e.target.closest('#main section.fold>h2');if(!h||e.target.closest('a,button,input,select,label'))return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();const s=h.parentElement;setFold(s,s.classList.contains('shut'))};
 document.addEventListener('click',foldHit);document.addEventListener('keydown',foldHit);

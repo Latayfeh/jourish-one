@@ -1074,3 +1074,4 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 /* صندوق الكاش زي البنك */
 .bxs{margin-bottom:12px}.bxs .bxv{text-align:end;color:var(--mut);white-space:nowrap}.bxs tfoot :is(th,td){border-top:2px solid var(--line)}@media(max-width:700px){.bxs .bkt tfoot{display:none}.bxs .bkt .bxv{text-align:start}}
 .paper:not(.stamped) :is(.sigft,.sgon) img{display:none}
+.stck2{margin:12px 0;text-align:left}#rprint .stck2{display:none!important}
