@@ -3,11 +3,11 @@
    2) البطاقات: الحد، المتاح، المستحق على الكشف الأخير، وتذكير السداد
    3) اختيار الحساب خطوة خطوة: الدولة ← الطريقة ← البنك ← الحساب
    4) رقم القيد: سنة شهر يوم وتسلسل، ورقم شجرة لكل حساب */
-import {boxOf,boxInfo} from './boxes.js';
+import {boxOf,boxInfo,cashName} from './boxes.js';
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {me} from './vault.js';
-import {moneyText,dateText,titleOf,items,item,itemName} from './fields.js';
+import {coinFlag,moneyText,dateText,titleOf,items,item,itemName} from './fields.js';
 import {newId} from './crypto.js';
 import {HOME,flag,effect,balances,isCard,isShut} from './money.js';
 import {convert} from './fx.js';
@@ -79,12 +79,21 @@ function cardBox(a){
 {const o=KINDS.acct.onSet;KINDS.acct.onSet=(f,v,raw)=>{const P=o?.(f,v,raw)||{},c=f==='coin'?v:raw.coin;if(c&&['coin','open','limit','sub'].includes(f))for(const k of ['open','limit'])if(raw[k]&&raw[k].c!==c)P[k]={...raw[k],c};return Object.keys(P).length?P:null}}
 /* رئيسية: بتنمسح التبعية. واختيار الرئيسية بيعبّي الدولة والعملة والبنك الفاضيين */
 {const o=KINDS.acct.onSet;KINDS.acct.onSet=(f,v,raw)=>{const P=o?.(f,v,raw)||{};if(f==='rank'&&v!=='sub'&&raw.main){P.main='';if(raw.by)P.by=''}const m=f==='main'&&A(v);if(m){for(const k of ['country','coin','bank','bankEn'])if(!raw[k]&&m[k])P[k]=m[k];if(P.coin)for(const k of ['open','limit'])if(raw[k]&&raw[k].c!==m.coin)P[k]={...raw[k],c:m.coin}}return Object.keys(P).length?P:null}}
+/* ---- صندوق الكاش زي البنك: كل عملة حساب جوّاه، والمجموع بعملة دولته ---- */
+const curN=c=>{try{return new Intl.DisplayNames(prefs.lang,{type:'currency'}).of(c)}catch{return c}};
+function cashSec(I,L,ui){const B=balances(),Z=HOME[I.cc]||L[0].coin;let miss=false,sum=0;
+  const W=L.map(a=>{const n=B.get(a.id)||0,v=convert(n,a.coin,Z);if(!a.owner){if(v===null)miss=true;else sum+=v}return {a,n,v}}).sort((x,y)=>!!x.a.owner-!!y.a.owner||(y.a.coin===Z)-(x.a.coin===Z)||(y.v||0)-(x.v||0)),b=esc(I.id);
+  return `<section class="panel bkx bxs"><h2><span class="bkn"><span class="ic">${I.icon}</span><span><a href="#/accounts/box/${b}" dir="auto">${esc(I.name)}</a><small>${esc(cN(I.cc))} · 💵 ${T('كاش','Cash')} · ${T('عدد العملات','currencies')} ${L.length}</small></span></span><span class="num ${sum<0?'late':''}" dir="ltr">${esc(mt(sum,Z))}${miss?' ⚠':''}</span></h2>
+   <div class="tw"><table class="stmt bkt"><thead><tr><th class="np"></th><th>${T('العملة','Currency')}</th><th class="num">${T('الرصيد','Balance')}</th><th class="num">${T('بيساوي','Worth')} ${esc(Z)}</th><th class="np"></th></tr></thead><tbody>${W.map(({a,n,v})=>`<tr><td class="np bc">${ui.ck(a)}</td><td class="bm"><a href="${KINDS.acct.home}/${esc(a.id)}"><b>${esc([coinFlag(a.coin),curN(a.coin)].filter(Boolean).join(' '))}</b></a>${a.owner?` <small class="badge">🤝 ${esc(titleOf('person',data.get('person',a.owner)))}</small>`:''}</td><td class="num ${n<0?'neg':''}" dir="ltr"><b>${esc(mt(n,a.coin))}</b></td><td class="bt bxv" dir="ltr">${v===null?'—':esc(mt(v,Z))}</td><td class="np bka">${ui.btns(a)}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="3">${T('المجموع','Total')}</th><td class="num" dir="ltr"><b>${esc(mt(sum,Z))}</b></td><td class="np"></td></tr></tfoot></table></div>${miss?`<p class="mut">⚠ ${T('في عملة ما إلها سعر، ومش داخلة بالمجموع.','A currency has no rate and is not in the total.')}</p>`:''}
+   <p class="row start np"><button class="btn sm" data-act="bxAdd" data-v="${b}">＋ ${T('ضيف عملة','Add a currency')}</button><button class="btn sm" data-act="bxCn" data-v="${b}">🧮 ${T('جرد','Count')}</button><a class="btn sm" href="#/accounts/box/${b}">${T('افتح الصندوق','Open the box')} ›</a></p></section>`}
+/* القائمة والجدول والبطاقات: الكاش بيطلع صناديق، والباقي زي ما هو */
+KINDS.acct.fold=(R,ui)=>{const G=new Map(),rest=[];for(const a of R)if(a.type==='cash'){const k=boxOf(a);(G.get(k)||G.set(k,[]).get(k)).push(a)}else rest.push(a);return {rest,html:[...G].map(([k,L])=>cashSec(boxInfo(k),L,ui)).join('')}};
 /* ---- شاشة البنوك: صندوق لكل بنك ---- */
 const WT=()=>({xfer:['🏦',T('بنك','Bank')],card:['💳',T('بطاقة','Card')],cash:['💵',T('كاش','Cash')],cus:['💼',T('عهدة','Custody')],wallet:['👛',T('محفظة','Wallet')]});
 KINDS.acct.gview={i:'🏦',n:()=>T('حسب البنك','By bank'),html(R,ui){
   const B=balances(),G=new Map(),ord=['xfer','cash','wallet','cus'];
   for(const a of R){const w=wayOf(a),b=w==='xfer'||w==='card',bx=w==='cash'?boxInfo(boxOf(a)):null,k=bx?'x|'+bx.id:(a.country||'')+'|'+(b?'b|'+bKey(a):w);(G.get(k)||G.set(k,{w:b?'xfer':w,bx,cc:bx?.cc||a.country||'',sc:a.country||'',L:[]}).get(k)).L.push(a)}
-  const KO={xfer:0,card:1},box=g=>{const cur=HOME[g.cc]||g.L[0].coin,a0=g.L[0],bank=g.w==='xfer',en=bank?enBank(a0):'';let miss=false;const sum=g.L.reduce((s,a)=>{if(a.owner)return s;const v=convert(B.get(a.id)||0,a.coin,cur);if(v===null){miss=true;return s}return s+v},0),st=bank&&bDef(bk(a0));
+  const KO={xfer:0,card:1},box=g=>{if(g.bx)return cashSec(g.bx,g.L,ui);const cur=HOME[g.cc]||g.L[0].coin,a0=g.L[0],bank=g.w==='xfer',en=bank?enBank(a0):'';let miss=false;const sum=g.L.reduce((s,a)=>{if(a.owner)return s;const v=convert(B.get(a.id)||0,a.coin,cur);if(v===null){miss=true;return s}return s+v},0),st=bank&&bDef(bk(a0));
     g.L.sort((a,b)=>(KO[wayOf(a)]||0)-(KO[wayOf(b)]||0)||(a.sub||'z').localeCompare(b.sub||'z')||!!mainOf(a)-!!mainOf(b)||a.coin.localeCompare(b.coin));g.L=nest(g.L);
     return `<section class="panel bkx"><h2><span class="bkn">${bank?KINDS.acct.pic(a0):`<span class="ic">${g.bx?.icon||WT()[g.w][0]}</span>`}<span>${g.bx?`<a href="#/accounts/box/${esc(g.bx.id)}">${esc(g.bx.name)}</a>`:esc(bank?bankOf(a0):WT()[g.w][1])}${en&&norm(en)!==norm(bankOf(a0))?`<small dir="ltr">${esc(en)}</small>`:''}</span></span><span class="num ${sum<0?'late':''}" dir="ltr">${esc(mt(sum,cur))}${miss?' ⚠':''}</span></h2>
      <div class="tw"><table class="stmt bkt"><thead><tr><th class="np"></th><th>${T('النوع','Type')}</th><th>${T('العملة','Currency')}</th><th>${T('الرقم','No.')}</th><th>${T('اسم الحساب','Account name')}</th><th class="num">${T('الرصيد','Balance')}</th><th class="np"></th></tr></thead><tbody>${g.L.map(a=>{const n=B.get(a.id)||0,id=esc(a.id),cr=credit(a)&&!mainOf(a)?cardSum(a):null,v=credit(a)?avail(a):null;
@@ -151,7 +160,7 @@ export function steps(h){
   if(!L.length)return o+`<p class="mut">${T('ما في حسابات بهالدولة.','No accounts in this country.')}</p>`;
   o+=row(T('الطريقة','Method'),W.map(x=>btn('m',x[0],x[1]+' '+x[2],x[0]===m)).join(''));
   if(needB(m)&&BK.size)o+=row(T('البنك','Bank'),[...BK].sort((x,y)=>bankOf(x[1]).localeCompare(bankOf(y[1]))).map(([k,x])=>btn('b',k,`<span dir="auto">${esc(bankOf(x))}</span>`,k===b)).join(''));
-  if(Z.length)o+=`<div class="apr" role="group" aria-label="${T('الحساب','Account')}"><small>${T('الحساب','Account')}</small><div class="apa">${nest(Z).map(x=>{const n=B.get(x.id)||0;return btn('a',x.id,`<span><b dir="auto">${mainOf(x)?T('↲ ','↳ '):''}${esc(x.name||'?')}</b>${byOf(x)?`<small dir="auto">👤 ${esc(byOf(x))}</small>`:''}<small dir="ltr">${esc([abbr(x),x.coin,dig(x)].filter(Boolean).join(' · '))}</small></span><b class="num ${n<0?'late':''}" dir="ltr">${bDef(bk(x))===x.id?'⭐ ':''}${esc(mt(n,x.coin))}</b>`,x.id===h.sel)}).join('')}</div></div>`;
+  if(Z.length)o+=`<div class="apr" role="group" aria-label="${T('الحساب','Account')}"><small>${T('الحساب','Account')}</small><div class="apa">${nest(Z).map(x=>{const n=B.get(x.id)||0;return btn('a',x.id,`<span><b dir="auto">${mainOf(x)?T('↲ ','↳ '):''}${esc(cashName(x))}</b>${byOf(x)?`<small dir="auto">👤 ${esc(byOf(x))}</small>`:''}<small dir="ltr">${esc([abbr(x),x.coin,dig(x)].filter(Boolean).join(' · '))}</small></span><b class="num ${n<0?'late':''}" dir="ltr">${bDef(bk(x))===x.id?'⭐ ':''}${esc(mt(n,x.coin))}</b>`,x.id===h.sel)}).join('')}</div></div>`;
   return `<div class="apx">${o}</div>`;
 }
 actions.apS=v=>{

@@ -5,7 +5,7 @@ import * as data from './data.js';
 import {moneyText,dateText,showField,isEmpty,titleOf,decimals} from './fields.js';
 import {balances,cleanMemo} from './money.js';
 import {me} from './vault.js';
-import {dress,stampOn,setStamp} from './letter.js';
+import {dress,stampBtn,setStamp} from './letter.js';
 import {prefs} from './prefs.js';
 import {pick} from './i18n.js';
 import {esc,actions,changes,pDate,toast} from './ui.js';
@@ -13,7 +13,7 @@ const T=(a,e)=>prefs.lang==='en'?e:a;
 const O={from:'',to:'',grp:'',sum:false,pics:false,land:false},sig=k=>localStorage.getItem(k)==='1';
 let W=null;
 export const hooks={faces:()=>0,ready:async()=>{}};const pf=()=>localStorage.getItem('j1.rfaces')!=='0';
-const D=()=>{let d=document.getElementById('rep');if(!d){d=document.createElement('dialog');d.id='rep';d.className='repw';document.body.append(d);d.addEventListener('close',()=>{W=null;d.innerHTML=''});d.addEventListener('click',e=>{if(e.target===d)d.close()})}return d};
+const D=()=>{let d=document.getElementById('rep');if(!d){d=document.createElement('dialog');d.id='rep';d.className='repw';document.body.append(d);d.addEventListener('close',()=>{W=null;d.innerHTML='';setStamp(false)});d.addEventListener('click',e=>{if(e.target===d)d.close()})}return d};
 export const closeRep=()=>{const d=document.getElementById('rep');if(d?.open)d.close()};
 addEventListener('hashchange',closeRep);
 /* تعديل سطر من التقرير: بعد الحفظ أو الرجوع بيفتح نفس التقرير */
@@ -26,8 +26,8 @@ const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.g
 /* ---- الورقة: راس + مربعات أرقام + جسم + توقيع ---- */
 export const kbox=L=>L.length?`<div class="k">${L.map(([l,v,c])=>`<div><small>${esc(l)}</small><b class="${c||''}">${esc(v)}</b></div>`).join('')}</div>`:'';
 function paper(){
-  const x=W.build(O),sub=[W.sub,O.from||O.to?`${O.from?dateText(O.from):T('من الأول','Start')} ← ${O.to?dateText(O.to):T('لليوم','Today')}`:'',x.sub].filter(Boolean).join(' · '),s1=sig('j1.rsig'),s2=sig('j1.rsig2');
-  return `<article class="paper ${O.land?'land':''}" data-title="${esc(W.title)}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${esc(W.icon||'')} ${esc(W.title)}</b></div><div>${esc(sub)}</div></div><div>${T('تاريخ الطباعة','Printed')}: <span dir="ltr">${now()}</span></div></div>${x.html}${s1||s2?`<div class="sig">${s1?`<div class="sg0">${T('التوقيع','Signature')}</div>`:''}${s2?`<div>${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div>${T('التاريخ','Date')}</div></div>`:''}</article>`;
+  const x=W.build(O),sub=[W.sub,O.from||O.to?`${O.from?dateText(O.from):T('من الأول','Start')} ← ${O.to?dateText(O.to):T('لليوم','Today')}`:'',x.sub].filter(Boolean).join(' · '),s2=sig('j1.rsig2');
+  return `<article class="paper ${O.land?'land':''}" data-title="${esc(W.title)}"><div class="hd"><div><h1>${esc(me()?.name||'Jourish One')}</h1><div><b>${esc(W.icon||'')} ${esc(W.title)}</b></div><div>${esc(sub)}</div></div><div>${T('تاريخ الطباعة','Printed')}: <span dir="ltr">${now()}</span></div></div>${x.html}${s2?`<div class="sig"><div>${T('توقيع الطرف الثاني','Second party')}</div><div>${T('التاريخ','Date')}</div></div>`:''}</article>`;
 }
 const Q=()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth(),f=(a,b,c)=>new Date(Date.UTC(a,b,c)).toISOString().slice(0,10);return [['',T('الكل','All'),'',''],['m',T('هالشهر','This month'),f(y,m,1),f(y,m+1,0)],['pm',T('الشهر الماضي','Last month'),f(y,m-1,1),f(y,m,0)],['y',T('هالسنة','This year'),f(y,0,1),f(y,11,31)],['py',T('السنة الماضية','Last year'),f(y-1,0,1),f(y-1,11,31)]]};
 function draw(full){
@@ -36,7 +36,7 @@ function draw(full){
   d.innerHTML=`<div class="rwbar"><div class="rwtop"><b>🖨 ${esc(W.title)}</b><button class="btn p" data-act="rwPrint">🖨 ${T('طباعة أو حفظ PDF','Print or save PDF')}</button><button class="btn" data-act="rwCsv">⬇ Excel</button><button class="ib" data-act="rwClose" aria-label="${T('إغلاق','Close')}">✕</button></div>
    <div class="rwopt">${W.dates?`<span class="seg">${Q().map(([v,l,a,b])=>`<button data-act="rwQ" data-v="${v}" aria-pressed="${a===O.from&&b===O.to}">${l}</button>`).join('')}</span><label>${T('من','From')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${O.from?dateText(O.from):''}" data-change="rwFrom"></label><label>${T('إلى','To')} <input type="text" class="dtx" inputmode="numeric" dir="ltr" maxlength="10" placeholder="dd/mm/yyyy" value="${O.to?dateText(O.to):''}" data-change="rwTo"></label>`:''}
    ${W.groups?.length?`<label>${T('تجميع حسب','Group by')} <select data-change="rwGrp"><option value="">${T('بدون','None')}</option>${W.groups.map(([v,l])=>`<option value="${esc(v)}" ${v===O.grp?'selected':''}>${esc(l)}</option>`).join('')}</select></label>${O.grp?chk('sum',T('المجاميع بس','Totals only'),O.sum):''}`:''}
-   ${W.pics?chk('pics','📷 '+T('مع الصور','With photos'),O.pics):''}${chk('faces','👤 '+T('صور الأشخاص','Faces'),pf())}${chk('land',T('ورقة بالعرض','Landscape'),O.land)}${chk('sig','✍️ '+T('توقيع','Signature'),sig('j1.rsig'))}${chk('stamp','🔏 '+T('ختم','Stamp'),stampOn())}${chk('sig2','✍️ '+T('طرف ثاني','Second party'),sig('j1.rsig2'))}</div><p class="mut rwn" role="status"></p></div><div class="rwpg">${paper()}</div>`;
+   ${W.pics?chk('pics','📷 '+T('مع الصور','With photos'),O.pics):''}${chk('faces','👤 '+T('صور الأشخاص','Faces'),pf())}${chk('land',T('ورقة بالعرض','Landscape'),O.land)}${chk('sig2','✍️ '+T('طرف ثاني','Second party'),sig('j1.rsig2'))}${stampBtn()}</div><p class="mut rwn" role="status"></p></div><div class="rwpg">${paper()}</div>`;
   dress(d);hooks.faces(d.querySelector('.paper'),pf());const p=d.querySelector('.paper'),n=p.querySelectorAll('tbody tr').length,pages=Math.max(1,Math.ceil(p.scrollHeight*Math.min(1,p.clientWidth/(O.land?1040:720))/(O.land?660:980)));
   d.querySelector('.rwn').textContent=[W.note&&!O.touched?W.note:'',n?T(`${n} سطر`,`${n} rows`):'',T(`تقريباً ${pages} صفحة`,`about ${pages} page(s)`)].filter(Boolean).join(' · ');
   if(O.pics)W.after?.(p);if(!d.open){d.showModal();d.scrollTop=0}
@@ -47,7 +47,7 @@ actions.rwClose=closeRep;
 actions.rwQ=v=>{const [,,from,to]=Q().find(x=>x[0]===v);set({from,to})};
 for(const [a,k] of [['rwFrom','from'],['rwTo','to']])changes[a]=i=>{const v=pDate(i.value);if(v===null)return i.classList.add('bad');set({[k]:v})};
 changes.rwGrp=i=>set({grp:i.value,sum:i.value?O.sum:false});
-changes.rwChk=i=>{const k=i.dataset.k;if(k==='stamp'){setStamp(i.checked);return draw()}if(k==='faces'){localStorage.setItem('j1.rfaces',i.checked?'1':'0');return draw()}if(k==='sig'||k==='sig2'){localStorage.setItem(k==='sig'?'j1.rsig':'j1.rsig2',i.checked?'1':'0');return draw()}set({[k]:i.checked})};
+changes.rwChk=i=>{const k=i.dataset.k;if(k==='faces'){localStorage.setItem('j1.rfaces',i.checked?'1':'0');return draw()}if(k==='sig2'){localStorage.setItem('j1.rsig2',i.checked?'1':'0');return draw()}set({[k]:i.checked})};
 actions.rwCsv=()=>{const p=document.querySelector('#rep .paper');if(p)csv(p,W.title)};
 const cellText=c=>{const b=c.querySelector('.ddb')?.innerText;return b?c.innerText.replace(b,'').trim():c.innerText};
 export function csv(p,name){const L=[...p.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>'"'+cellText(c).replace(/"/g,'""').replace(/\n/g,' ')+'"').join(','));if(!L.length)return toast(T('ما في جدول بهالتقرير','No table in this report'));

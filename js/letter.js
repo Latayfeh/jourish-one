@@ -24,8 +24,14 @@ export const headHtml=shop=>{const h=headInfo(),m=shop?shopInfo():null,sh=m&&(m.
 /* كل ورقة بتنعرض (تقارير، خزنة، إرث، شاشات القديم) بتاخذ نفس الراس مرة وحدة */
 export function dress(root=document){if(!me())return;for(const p of root.querySelectorAll('.paper')){if(!p.querySelector('.lh'))p.insertAdjacentHTML('afterbegin',headHtml(isShop(p)));const s=p.querySelector('.sig>.sg0'),r=rec();if(s&&(r.sign||r.signName)){s.className='sg';s.innerHTML=signHtml()}stampIt(p)}}
 /* ---- الختم: التوقيع والاسم بالعربي والإنجليزي وتاريخ يوم الطباعة. بيطلع بدل التوقيع على أي ورقة لما يكون شغّال ---- */
-export const stampOn=()=>{const v=localStorage.getItem('j1.rstamp');return v===null?!!rec().sign:v==='1'};
-export const setStamp=v=>{localStorage.setItem('j1.rstamp',v?'1':'0');for(const p of document.querySelectorAll('.paper'))stampIt(p);for(const i of document.querySelectorAll('.stck input'))i.checked=!!v};
+/* الختم والتوقيع مطفيين من الأول بكل تقرير، وبيرجعوا مطفيين لما تطلع منه */
+let ON=false;
+export const stampOn=()=>ON;
+const stBtn=()=>`<button type="button" class="btn sm stbt" data-act="stampTg" aria-pressed="${ON}">🔏 ${ON?T('شيل الختم والتوقيع','Remove stamp and signature'):T('ضيف الختم والتوقيع','Add stamp and signature')}</button>`;
+export const stampBtn=stBtn;
+export const setStamp=v=>{ON=!!v;for(const p of document.querySelectorAll('.paper'))stampIt(p);for(const b of document.querySelectorAll('.stbt'))b.outerHTML=stBtn()};
+actions.stampTg=()=>{setStamp(!ON);document.querySelector('#rep[open] .stbt,#lgmodal .stbt,#main .stbt')?.focus({preventScroll:true})};
+addEventListener('hashchange',()=>{if(ON)setStamp(false)});
 const two=s=>{const w=String(s||'').trim().split(/\s+/).filter(Boolean);return w.length>1?w[0]+' '+w.at(-1):w[0]||''};
 export function stampNames(){const r=rec(),n=headInfo().name,p=mine(n);return {a:r.stA||(ar(n)?n:ar(p.name)?two(p.name):''),e:r.stE||two(p.en)||(ar(n)?'':n)}}
 const dmy=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`};
@@ -43,8 +49,7 @@ function stampIt(p){oldSign(p);dateSlot(p);if(p.classList.contains('lhp')||p.clo
   /* آخر الورقة قطعة وحدة: خانة الطرف الثاني (إذا مطلوبة) والختم جنبها، بدل سطر التواقيع كله */
   const two=!!g&&/الطرف الثاني|Second party/.test(g.textContent);
   if(!on)b?.remove();else{if(!b){b=document.createElement('div');b.className='stmp';p.append(b)}b.innerHTML=`<div class="smpw">${two?`<div class="smp2">${T('توقيع الطرف الثاني','Second party')}</div>`:''}<div class="smps">${stampSvg()}</div></div>`}
-  const box=p.closest('#main,#lgmodal');if(box&&!p.closest('#rep')&&!box.querySelector('.stck'))p.insertAdjacentHTML('beforebegin',`<p class="stck np"><label class="chk"><input type="checkbox" data-change="stampCk" ${on?'checked':''}> 🔏 ${T('ختم آخر الورقة','Stamp at the end')}</label></p>`)}
-changes.stampCk=i=>setStamp(i.checked);
+  const box=p.closest('#main,#lgmodal');if(box&&!p.closest('#rep')&&!box.querySelector('.stck'))p.insertAdjacentHTML('beforebegin',`<p class="stck np">${stBtn()}</p>`)}
 export const signHtml=()=>{const r=rec();return `${r.sign?`<img alt="" src="${esc(r.sign)}">`:''}<span>${esc(r.signName||T('التوقيع','Signature'))}</span>`};
 export const letterBody=()=>{const r=rec();return `<section class="panel"><h2>🖨 ${T('راس التقارير والتوقيع','Report header & signature')}</h2><p class="mut">${T('بيطلعوا على كل تقرير وكل ورقة بتنطبع. بينحفظوا مشفّرين مع بياناتك.','Shown on every printed report. Stored encrypted with your data.')}</p>
   <form data-form="letter" novalidate><div class="f"><label for="lhh">${T('عنوان الراس','Header title')}</label><input id="lhh" dir="auto" maxlength="80" value="${esc(r.rhead||'')}" placeholder="${esc(headInfo().title)}"></div>
@@ -53,7 +58,7 @@ export const letterBody=()=>{const r=rec();return `<section class="panel"><h2>�
   <div class="f"><label for="lhe">✉️ ${T('الإيميل','E-mail')}</label><input id="lhe" type="email" dir="ltr" maxlength="100" value="${esc(r.rem||'')}" placeholder="${esc(headInfo().em)}"></div>
   <div class="f"><label for="lhl">${T('سطر إضافي (العنوان مثلاً)','Extra line (address)')}</label><input id="lhl" dir="auto" maxlength="200" value="${esc(r.rline||'')}" placeholder="${esc(T('الدولة – المدينة','Country – city'))}"></div>
   <div class="f"><label for="lhs">${T('الاسم تحت التوقيع','Name under the signature')}</label><input id="lhs" dir="auto" maxlength="80" value="${esc(r.signName||'')}"></div>
-  <h3>🔏 ${T('الختم','Stamp')}</h3><p class="mut">${T('توقيعك واسمك، وتاريخ يوم الطباعة بينكتب لحاله. شغّله أو طفّيه من إشارة «ختم» بكل تقرير.','Your signature and name with the print date. Turn it on or off on each report.')}</p>
+  <h3>🔏 ${T('الختم','Stamp')}</h3><p class="mut">${T('توقيعك واسمك، وتاريخ يوم الطباعة بينكتب لحاله. بيطلع بس لما تكبس «🔏 ضيف الختم والتوقيع» بالتقرير.','Your signature and name with the print date. Shown only when you press Add stamp and signature on a report.')}</p>
   <div class="f"><label for="lta">${T('الاسم بالعربي على الختم','Arabic name on the stamp')}</label><input id="lta" dir="rtl" maxlength="40" value="${esc(r.stA||'')}" placeholder="${esc(stampNames().a)}"></div>
   <div class="f"><label for="lte">${T('الاسم بالإنجليزي على الختم','English name on the stamp')}</label><input id="lte" dir="ltr" maxlength="40" value="${esc(r.stE||'')}" placeholder="${esc(stampNames().e)}"></div>
   <div class="stmp"><div class="smps">${stampSvg()}</div></div>${r.sign?'':`<p class="info">✍️ ${T('حط صورة توقيعك من الزر تحت حتى يطلع جوّا الختم.','Add your signature image below to show it in the stamp.')}</p>`}
@@ -64,7 +69,7 @@ export const letterBody=()=>{const r=rec();return `<section class="panel"><h2>�
   <div class="f"><label for="lsl">${T('عنوان المحل (اختياري)','Shop address (optional)')}</label><input id="lsl" dir="auto" maxlength="200" value="${esc(r.sline||'')}"></div>
   <div class="row start"><label class="btn">🏪 ${shopInfo().logo?T('غيّر شعار المحل','Change shop logo'):T('حط شعار المحل','Add shop logo')}<input type="file" class="vh" accept="image/*" data-change="shopPic"></label>${r.slogo?`<button type="button" class="btn" data-act="shopPicOff">🗑 ${T('شيل هالشعار','Remove this logo')}</button>`:''}</div>
   <div class="row start"><button class="btn p">💾 ${T('حفظ','Save')}</button><label class="btn">✍️ ${r.sign?T('غيّر صورة التوقيع','Change signature image'):T('حط صورة التوقيع','Add signature image')}<input type="file" class="vh" accept="image/*" data-change="signPic"></label>${r.sign?`<button type="button" class="btn" data-act="signOff">🗑 ${T('شيل التوقيع','Remove signature')}</button>`:''}</div></form>
-  <p class="mut">${T('الشعار بيتغيّر من «الحساب وكلمة السر». والتوقيع بيطلع لما تشغّل «توقيع» بشاشة التقرير.','The logo is set in Account & password. Tick Signature in the report window to print it.')}</p>
+  <p class="mut">${T('الشعار بيتغيّر من «الحساب وكلمة السر». والتوقيع بيطلع جوّا الختم.','The logo is set in Account & password. The signature prints inside the stamp.')}</p>
   <article class="paper lhp">${headHtml()}<div class="sig"><div class="sg">${signHtml()}</div></div></article>${shopInfo().logo||shopInfo().name?`<h3>🏪 ${T('هيك بيطلع بتقارير المحل','On shop reports')}</h3><article class="paper lhp">${headHtml(true)}</article>`:''}</section>`};
 const keep=f=>data.save('user',me().id,f);
 forms.letterq=async f=>{const v=i=>f[i].value.trim(),o={};for(const [i,k] of [['lqn','rname'],['lqp','rph'],['lqe','rem']])if(v(i))o[k]=v(i);if(!Object.keys(o).length)return toast(T('اكتب الموبايل أو الإيميل أول','Type the mobile or e-mail first'));await keep(o);toast(T('✓ انحفظ على كل التقارير','✓ Saved for all reports'));data.redraw()};
@@ -79,4 +84,4 @@ changes.signPic=async i=>{try{const b=await createImageBitmap(i.files[0],{imageO
   await keep({sign:c.toDataURL('image/png')});fresh();toast(T('✓ انحفظ التوقيع','✓ Signature saved'))}catch(e){console.warn('sign',e?.name);toast(T('الصورة ما انفتحت','Could not open the image'))}};
 
 /* تقارير الشاشات المنقولة بتنفتح بنافذة لحالها: كمان بتاخذ نفس الترويسة */
-const MN=document.getElementById('main');if(MN)new MutationObserver(()=>{const b=document.getElementById('lgmodal');if(!b)return;if([...b.querySelectorAll('.paper')].some(p=>!p.querySelector('.lh')))dress(b);oldSign(b)}).observe(MN,{childList:true,subtree:true});
+let MODAL=false;const MN=document.getElementById('main');if(MN)new MutationObserver(()=>{const b=document.getElementById('lgmodal');if(!b){if(MODAL){MODAL=false;if(ON)setStamp(false)}return}MODAL=true;if([...b.querySelectorAll('.paper')].some(p=>!p.querySelector('.lh')))dress(b);oldSign(b)}).observe(MN,{childList:true,subtree:true});

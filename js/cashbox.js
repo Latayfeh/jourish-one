@@ -8,7 +8,7 @@ import {convert,rate,fetchToday,used} from './fx.js';
 import {options,parseMoney,moneyText,dateText,decimals,coinFlag} from './fields.js';
 import {prefs} from './prefs.js';
 import {counting,countBody,countBar,countList,lastFor,countVal,keepOps,undoOf} from './boxcount.js';
-import {boxInfo,boxOf,boxAll,here,boxHref} from './boxes.js';
+import {boxInfo,boxOf,boxAll,here,boxHref,isAuto} from './boxes.js';
 import {$,esc,actions,forms,changes,toast,ask,pDate} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,B='AED',mt=(n,c)=>moneyText({n,c})+' '+c;
 const cn=c=>{try{return new Intl.DisplayNames(prefs.lang,{type:'currency'}).of(c)}catch{return c}},cy=c=>{try{return flag(c)+new Intl.DisplayNames(prefs.lang,{type:'region'}).of(c)}catch{return c||''}};
@@ -27,7 +27,7 @@ const fresh=()=>({cc:'AE',c:'AED',d:today(),a:'',e:'',hand:false,say:''});
 const opts=(t,v)=>{const L=options({t});return (L.some(o=>o.v===v)||!v?L:[{v,l:v},...L]).map(o=>`<option value="${esc(o.v)}" ${o.v===v?'selected':''}>${esc((o.i?o.i+' ':'')+(t==='coin'?o.v+' – '+(o.d||''):o.l))}</option>`).join('')};
 const inB=b=>boxes().filter(a=>boxOf(a)===b),sumOf=(L,M,Z)=>L.reduce((r,a)=>{const v=convert(M.get(a.id)||0,a.coin,Z);if(v===null)r.miss++;else r.n+=v;return r},{n:0,miss:0}),accN=(b,c)=>boxInfo(b).name+' – '+cn(c);
 /* اسم انكتب لحاله: «صندوق كذا – العملة» */
-const oldN=a=>['صندوق البيت','Home cash'].some(x=>String(a.name||'').startsWith(x+' – ')),autoN=a=>a.name===accN(boxOf(a),a.coin)||oldN(a);
+const autoN=a=>isAuto(a)||a.name===boxInfo(boxOf(a)).name;
 const missP=n=>n?`<p class="info warnbox">⚠ ${T(`في ${n} عملة ما إلها سعر، ومش داخلة بالمجموع.`,`${n} without a rate, not in the total.`)} <a href="#/accounts/rates">${T('أسعار الصرف','Rates')}</a></p>`:'';
 export function boxBody(){if(counting())return countBody();const b=here();return b?one(b):allBody()}
 export const boxTitle=()=>{const b=here();return b?boxInfo(b).name:''};
@@ -63,7 +63,7 @@ const commit=async(W,m)=>{const U=undoOf(W);busy=true;try{await data.saveAll(W);
 const nameDlg=(id,h)=>{D={id};const I=id?boxInfo(id):{name:'',cc:'AE'};dlg(h,'bxName',fl(T('الاسم','Name'),`<input id="bxnm" dir="auto" autocomplete="off" maxlength="40" value="${esc(I.name)}">`)+fl(T('الدولة (المجموع بيطلع بعملتها)','Country (total shows in its currency)'),`<select id="bxnc">${opts('country',I.cc)}</select>`))};
 actions.bxNew=()=>nameDlg('',T('صندوق جديد','New box'));actions.bxName=id=>nameDlg(id,T('اسم الصندوق','Box name'));
 forms.bxName=async()=>{if(busy)return;const name=$('#bxnm').value.trim(),cc=$('#bxnc').value,id=D.id||'c'+newId();if(!name)return er(T('اكتب اسم الصندوق','Enter a name'));if(boxAll().some(b=>b.id!==id&&b.name===name))return er(T('في صندوق بنفس الاسم','A box has this name'));
-  const old=D.id&&boxInfo(id).name,W=[['cbox',id,{name,cc,off:false,_del:false}]];if(old)for(const a of inB(id))if((a.name===old+' – '+cn(a.coin)||oldN(a))&&a.name!==name+' – '+cn(a.coin))W.push(['acct',a.id,{name:name+' – '+cn(a.coin)}]);
+  const old=D.id&&boxInfo(id).name,W=[['cbox',id,{name,cc,off:false,_del:false}]];if(old)for(const a of inB(id))if(isAuto(a)&&a.name!==name+' – '+cn(a.coin))W.push(['acct',a.id,{name:name+' – '+cn(a.coin)}]);
   await commit(W,T('✓ انحفظ الصندوق','✓ Box saved'));if(!D.id)location.hash=boxHref(id)};
 actions.bxOff=async id=>{const I=boxInfo(id);if(!I||inB(id).length||!await ask(T(`أشيل «${I.name}»؟ هو فاضي.`,`Remove “${I.name}”? It is empty.`),T('شيله','Remove'),T('لا','No')))return;location.hash=boxHref('');await commit([['cbox',id,I.own?{_del:true}:{off:true,name:I.name,cc:I.cc}]],T('انشال الصندوق','Box removed'))};
 /* ✏️ عملة: صلّح المبلغ، انقلها لصندوق، احذفها */
