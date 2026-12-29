@@ -1,49 +1,68 @@
 /* سجل الإيداعات القديمة جوّا أي حساب (صكوك، توفير، محفظة…): للعلم بس، ما بيغيّر رصيد ولا مصروف ولا دخل.
-   olog = {acct, date, ty: dep|wd|prof, amount, memo}. والربح = الرصيد الحالي + اللي انسحب − اللي انحط */
+   olog = {acct, date, ty: dep|wd|prof|prize, amount, memo}. والربح = الرصيد الحالي + اللي انسحب − اللي انحط */
 import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {newId} from './crypto.js';
 import {balances,effect} from './money.js';
-import {moneyText,dateText,decimals,west,titleOf} from './fields.js';
+import {moneyText,dateText,decimals,west,titleOf,item,itemName} from './fields.js';
 import {read,serial} from './xlsx.js';
 import {openRep,kbox} from './repwin.js';
+import {ranks} from './rank.js';
 import {prefs} from './prefs.js';
 import {$,esc,norm,actions,forms,changes,toast,ask,pDate} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,mt=(n,c)=>moneyText({n,c})+' '+c,A=id=>data.get('acct',id);
-const TY=()=>({dep:['⬇️',T('إيداع','Deposit')],wd:['⬆️',T('سحب','Withdrawal')],prof:['📈',T('ربح','Profit')]}),tyN=k=>TY()[k].join(' ');
+const TY=()=>({dep:['⬇️',T('إيداع','Deposit')],wd:['⬆️',T('سحب','Withdrawal')],prof:['📈',T('ربح نهاية السنة','Year-end profit')],prize:['🎁',T('جائزة','Prize')]}),tyN=k=>TY()[k].join(' ');
 KINDS.olog={g:'main',icon:'📜',one:['سجل قديم','Old record'],name:r=>[tyN(r.ty||'dep'),r.date&&dateText(r.date),r.amount&&mt(r.amount.n,r.amount.c)].filter(Boolean).join(' · ')};
 export const logOf=id=>data.list('olog').filter(r=>r.acct===id&&!r._del&&r.date&&r.amount).sort((a,b)=>a.date.localeCompare(b.date)||(a.no||0)-(b.no||0));
 /* حركات الموقع على نفس الحساب. اللي مسجّل بالمكانين بنفس اليوم والمبلغ بينحسب مرة وحدة */
-const txOf=id=>data.list('tx').filter(x=>!x._del&&!x.adj).flatMap(x=>effect(x).filter(e=>e[0]===id).map(e=>({date:x.date||'',n:e[1],own:x.type==='in'||x.type==='out'})));
+const txOf=id=>data.list('tx').filter(x=>!x._del&&!x.adj).flatMap(x=>effect(x).filter(e=>e[0]===id).map(e=>({date:x.date||'',n:e[1],own:x.type==='in'||x.type==='out',pz:x.type==='in'&&/جائز|جوائز|prize/i.test(norm(itemName(item(x.item)))+' '+norm(x.memo||''))})));
 export function sumLog(id){
-  const X=txOf(id),free=[...X],L=logOf(id).map(r=>{const s=r.ty==='wd'?-1:1,i=free.findIndex(x=>x.date===r.date&&x.n===s*r.amount.n);if(i>=0)free.splice(i,1);return {...r,dup:i>=0}}),Y=new Map(),o={dep:0,wd:0,prof:0};
-  const add=(d,k,n)=>{o[k]+=n;const y=d.slice(0,4),g=Y.get(y)||Y.set(y,{dep:0,wd:0,prof:0}).get(y);g[k]+=n};
-  for(const r of L)if(!r.dup)add(r.date,r.ty,r.amount.n);for(const x of X)x.own?add(x.date,'prof',x.n):add(x.date,x.n<0?'wd':'dep',Math.abs(x.n));
-  const bal=balances().get(id)||0;return {L,...o,bal,gain:bal+o.wd-o.dep,Y:[...Y].sort((a,b)=>b[0].localeCompare(a[0]))}}
-const yTb=(s,c)=>`<div class="tw"><table class="stmt"><thead><tr><th>${T('السنة','Year')}</th><th class="num">${T('إيداع','Deposits')}</th><th class="num">${T('سحب','Withdrawals')}</th><th class="num">${T('أرباح مسجّلة','Recorded profit')}</th></tr></thead><tbody>${s.Y.map(([y,g])=>`<tr><td>${esc(y)}</td>${['dep','wd','prof'].map(k=>`<td class="num" dir="ltr">${g[k]?esc(mt(g[k],c)):'—'}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><th>${T('المجموع','Total')}</th>${['dep','wd','prof'].map(k=>`<td class="num" dir="ltr">${esc(mt(s[k],c))}</td>`).join('')}</tr></tfoot></table></div>`;
+  const X=txOf(id),free=[...X],L=logOf(id).map(r=>{const s=r.ty==='wd'?-1:1,i=free.findIndex(x=>x.date===r.date&&x.n===s*r.amount.n);if(i>=0)free.splice(i,1);return {...r,dup:i>=0}}),Y=new Map(),o={dep:0,wd:0,prof:0,prize:0};
+  const add=(d,k,n)=>{o[k]+=n;const y=d.slice(0,4),g=Y.get(y)||Y.set(y,{dep:0,wd:0,prof:0,prize:0}).get(y);g[k]+=n};
+  for(const r of L)if(!r.dup)add(r.date,r.ty,r.amount.n);for(const x of X)x.own?add(x.date,x.pz?'prize':'prof',x.n):add(x.date,x.n<0?'wd':'dep',Math.abs(x.n));
+  /* رصيد آخر كل سنة من المسجّل، ونسبة ربحها على متوسط المبلغ اللي كان شغّال فيها */
+  let c=0;const A=[...Y].filter(([y])=>y).sort((a,b)=>a[0].localeCompare(b[0]));for(const [,g] of A){const b=c+(g.dep-g.wd)/2;g.pct=b>0&&g.prof?g.prof/b*100:null;c+=g.dep-g.wd+g.prof+g.prize;g.end=c}
+  const bal=balances().get(id)||0,gain=bal+o.wd-o.dep;return {L,...o,bal,gain,miss:gain-o.prof-o.prize,Y:A.reverse()}}
+const KS=['dep','wd','prof','prize'],pct=x=>x===null?'—':x.toFixed(1)+'%';
+const yTb=(s,c)=>`<div class="tw"><table class="stmt"><thead><tr><th>${T('السنة','Year')}</th><th class="num">${T('إيداع','Deposits')}</th><th class="num">${T('سحب','Withdrawals')}</th><th class="num">${T('ربح السنة','Profit')}</th><th class="num">${T('جوائز','Prizes')}</th><th class="num">${T('نسبة الربح','Profit %')}</th><th class="num">${T('رصيد آخر السنة','Year-end balance')}</th></tr></thead><tbody>${s.Y.map(([y,g])=>`<tr><td>${esc(y)}</td>${KS.map(k=>`<td class="num" dir="ltr">${g[k]?esc(mt(g[k],c)):'—'}</td>`).join('')}<td class="num" dir="ltr">${pct(g.pct)}</td><td class="num" dir="ltr">${esc(mt(g.end,c))}</td></tr>`).join('')}</tbody><tfoot><tr><th>${T('المجموع','Total')}</th>${KS.map(k=>`<td class="num" dir="ltr">${esc(mt(s[k],c))}</td>`).join('')}<td></td><td></td></tr></tfoot></table></div><p class="mut">${T('النسبة تقريبية: ربح السنة على متوسط المبلغ اللي كان فيها، بلا الجوائز. ورصيد آخر السنة محسوب من الأسطر المسجّلة.','Approximate: the year\'s profit over the average amount held, without prizes. Year-end balance comes from the recorded rows.')}</p>`;
+/* ملاحظات من الأرقام المسجّلة بس، مش نصيحة استثمار */
+export function tips(s,c){const O=[],now=new Date().getFullYear(),R=[...s.Y].reverse(),M=new Map(R),y0=+(R[0]?.[0]||now),no=[];
+  for(let y=y0;y<now;y++)if(!M.get(String(y))?.prof)no.push(y);
+  const neg=R.find(([,g])=>g.end<0);if(neg)O.push(['⚠️',T(`رصيد ${neg[0]} طالع بالناقص من المسجّل: في إيداع ناقص قبلها.`,`The recorded balance of ${neg[0]} is negative: a deposit is missing.`)]);
+  if(s.miss>0)O.push(['🔎',T(`${mt(s.miss,c)} من ربحك مش موزّعة على السنوات: أرباح أو جوائز لسا ما انكتبت، أو إيداع ناسيه.`,`${mt(s.miss,c)} of the profit is not assigned to a year: profits, prizes or a deposit not recorded yet.`)]);
+  else if(s.miss<0)O.push(['⚠️',T(`المسجّل أكثر من الرصيد الحالي بـ ${mt(-s.miss,c)}: في سحب ناقص، أو سطر مكتوب مرتين، أو الرصيد بده تحديث.`,`Rows exceed the balance by ${mt(-s.miss,c)}: a missing withdrawal, a repeated row, or an outdated balance.`)]);
+  else if(s.L.length)O.push(['✅',T('كل الأسطر مطابقة للرصيد الحالي.','All rows match the balance.')]);
+  if(no.length)O.push(['📄',T(`سنوات بلا ربح مسجّل: ${no.length>8?no.slice(0,8).join('، ')+` و${no.length-8} غيرها`:no.join('، ')}. اطلب كشفها.`,`Years without a recorded profit: ${no.slice(0,8).join(', ')}${no.length>8?'…':''}. Ask for their statements.`)]);
+  const P=R.filter(([y,g])=>g.pct!==null&&+y<now),b=[...P].sort((a,b)=>b[1].pct-a[1].pct)[0],l=P.at(-1);
+  if(P.length>1){const av=P.reduce((a,x)=>a+x[1].pct,0)/P.length;O.push(['📊',T(`متوسط نسبة الربح ${pct(av)} بالسنة. أحسن سنة ${b[0]} (${pct(b[1].pct)})، وآخر سنة مسجّلة ${l[0]} (${pct(l[1].pct)}).`,`Average profit ${pct(av)} a year. Best ${b[0]} (${pct(b[1].pct)}), latest ${l[0]} (${pct(l[1].pct)}).`)]);
+    if(l[1].pct<av-.05)O.push(['📉',T(`${l[0]} أقل من متوسطك. قارنها بفايدة الودائع بنفس السنة قبل ما تقرر.`,`${l[0]} is below your average. Compare it with deposit rates of that year.`)])}
+  if(!M.get(String(now))?.prof)O.push(['🗓️',T(`ربح ${now} لسا مش مسجّل. لما ينزل سجّله «💰 قبضت» على هالحساب.`,`The ${now} profit is not recorded yet. When paid, record it as received on this account.`)]);
+  return O}
+const tipB=(s,c)=>`<h3>💡 ${T('ملاحظات وتوصيات','Notes')}</h3><ul class="oltp">${tips(s,c).map(([i,x])=>`<li>${i} ${esc(x)}</li>`).join('')}</ul>`;
+const best=(s,c)=>{const L=s.Y.filter(([,g])=>g.prof+g.prize>0).sort((a,b)=>b[1].prof+b[1].prize-a[1].prof-a[1].prize).slice(0,10);return L.length<2?'':`<h3>🏆 ${T('أعلى السنوات ربحاً','Best years')}</h3>`+ranks(L.map(([y,g])=>({l:y,x:g.prize?T('منها جوائز ','incl. prizes ')+mt(g.prize,c):pct(g.pct),n:g.prof+g.prize,v:mt(g.prof+g.prize,c)})))};
 const rTb=(L,c)=>`<div class="tw"><table class="stmt"><thead><tr><th>${T('التاريخ','Date')}</th><th>${T('النوع','Type')}</th><th class="num">${T('المبلغ','Amount')}</th><th>${T('ملاحظة','Note')}</th></tr></thead><tbody>${L.map(r=>`<tr><td>${esc(dateText(r.date))}</td><td>${tyN(r.ty)}</td><td class="num" dir="ltr">${esc(mt(r.amount.n,c))}</td><td>${esc(r.memo||'')}${r.dup?` <small class="mut">${T('مسجّلة كحركة كمان، فانحسبت مرة وحدة','also an entry, counted once')}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`;
-const figs=(s,c)=>[[T('كل اللي أودعته','Deposited'),mt(s.dep,c)],[T('كل اللي سحبته','Withdrawn'),mt(s.wd,c)],[T('الرصيد الحالي','Balance now'),mt(s.bal,c)],[T('ربحك لليوم','Profit to date'),mt(s.gain,c),s.gain<0?'neg':'pos']];
+const figs=(s,c)=>[[T('كل اللي أودعته','Deposited'),mt(s.dep,c)],[T('كل اللي سحبته','Withdrawn'),mt(s.wd,c)],[T('الرصيد الحالي','Balance now'),mt(s.bal,c)],[T('ربحك لليوم','Profit to date'),mt(s.gain,c),s.gain<0?'neg':'pos'],...(s.prize?[[T('منها جوائز','Of which prizes'),mt(s.prize,c)]]:[])];
 const can=a=>a.type!=='cash'&&a.type!=='card'&&a.type!=='cus'&&a.coin;
 function panel(a){if(!can(a))return '';const s=sumLog(a.id),c=a.coin,id=esc(a.id);
   if(!s.L.length)return a._arc?'':`<p class="row start np"><button class="btn" data-act="olEd" data-v="${id}">📜 ${T('سجّل إيداعات قديمة (بلا تأثير على الرصيد)','Record old deposits (no balance effect)')}</button></p>`;
-  return `<section class="panel olg"><h2>📜 ${T('سجل الإيداعات القديمة','Old deposits record')} <span class="badge">${s.L.length}</span></h2>${kbox(figs(s,c)).replace('class="k"','class="k kpis"')}
+  return `<section class="panel olg" data-op="1"><h2>📊 ${T('الإيداعات والأرباح سنة بسنة','Deposits and profit by year')} <span class="badge">${s.L.length}</span></h2>${kbox(figs(s,c)).replace('class="k"','class="k kpis"')}
    <p class="mut">${T('للعلم بس، ما بيغيّر الرصيد. الربح = الرصيد الحالي + اللي سحبته − اللي أودعته، وبيطلع صح لما تسجّل كل الإيداعات والسحوبات.','For information only. Profit = balance + withdrawn − deposited; correct once every deposit and withdrawal is recorded.')}</p>
-   <p class="row start np"><button class="btn p" data-act="olEd" data-v="${id}">✏️ ${T('ضيف أو عدّل','Add or edit')}</button><button class="btn" data-act="olRep" data-v="${id}">🖨 ${T('تقرير','Report')}</button></p>${yTb(s,c)}<details class="spl"><summary><b>${T('كل الأسطر','All rows')} (${s.L.length})</b></summary>${rTb(s.L,c)}</details></section>`}
-{const o=KINDS.acct.top;KINDS.acct.top=r=>(o?o(r):'')+panel(r)}
-actions.olRep=id=>{const a=A(id);if(a)openRep({title:T('سجل الإيداعات والأرباح','Deposits and profit')+' – '+titleOf('acct',a),icon:'📜',build:()=>{const s=sumLog(id);return {html:kbox(figs(s,a.coin))+`<h3>${T('حسب السنة','By year')}</h3>`+yTb(s,a.coin)+`<h3>${T('التفاصيل','Details')}</h3>`+rTb(s.L,a.coin)}}})};
+   <p class="row start np"><button class="btn p" data-act="olEd" data-v="${id}">✏️ ${T('ضيف أو عدّل','Add or edit')}</button><button class="btn" data-act="olRep" data-v="${id}">🖨 ${T('تقرير','Report')}</button></p>${tipB(s,c)}${best(s,c)}<h3>🗓️ ${T('حسب السنة','By year')}</h3>${yTb(s,c)}<details class="spl"><summary><b>${T('كل الأسطر','All rows')} (${s.L.length})</b></summary>${rTb(s.L,c)}</details></section>`}
+{const o=KINDS.acct.top;KINDS.acct.top=r=>{const h=panel(r),b=o?o(r):'';return h.startsWith('<section')?h+b:b+h}}
+actions.olRep=id=>{const a=A(id);if(a)openRep({title:T('سجل الإيداعات والأرباح','Deposits and profit')+' – '+titleOf('acct',a),icon:'📜',build:()=>{const s=sumLog(id);return {html:kbox(figs(s,a.coin))+`<h3>${T('حسب السنة','By year')}</h3>`+yTb(s,a.coin)+tipB(s,a.coin)+`<h3>${T('التفاصيل','Details')}</h3>`+rTb(s.L,a.coin)}}})};
 /* ---- قراءة كشف: إكسل أو لصق ---- */
 const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],iso=(y,m,d)=>pDate(`${d}/${m}/${y}`)||'';
-const RX={date:/تاريخ|date/,dep:/ايداع|deposit|credit|دائن|شراء|purchase/,wd:/سحب|withdraw|debit|مدين|redeem|redemption|استرداد/,prof:/ربح|ارباح|profit|فائد|فايد|فوائد|interest/,amt:/مبلغ|amount|قيمه|value/,bal:/رصيد|balance/,memo:/بيان|ملاحظ|وصف|desc|detail|note|particular/};
+const RX={date:/تاريخ|date/,dep:/ايداع|deposit|credit|دائن|شراء|purchase/,wd:/سحب|withdraw|debit|مدين|redeem|redemption|استرداد/,prof:/ربح|ارباح|profit|فائد|فايد|فوائد|interest/,amt:/مبلغ|amount|قيمه|value/,bal:/رصيد|balance/,prize:/جائز|جوائز|prize|reward|سحوبات/,memo:/بيان|ملاحظ|وصف|desc|detail|note|particular/};
 const num=v=>{if(typeof v==='number')return v;const s=west(v).replace(/[,\s]|[A-Za-z\u0600-\u06FF.]*$|^[A-Za-z]+/g,''),m=/^\(?([+-]?\d*\.?\d+)\)?$/.exec(s);return m?(s[0]==='('?-1:1)*+m[1]:null};
 export function parseRows(M,c,p1904){
   const parts=v=>/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(west(v).trim()),all=M.flat().map(v=>typeof v==='string'?parts(v):null).filter(Boolean),us=all.some(m=>+m[2]>12)&&!all.some(m=>+m[1]>12);
   const day=(v,ok)=>{if(typeof v==='number')return ok&&v>25000&&v<70000?serial(v,p1904):'';const s=west(v||'').trim();let m=/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/.exec(s);if(m)return iso(m[1],m[2],m[3]);m=parts(s);if(m)return us?iso(m[3],m[1],m[2]):iso(m[3],m[2],m[1]);m=/^(\d{1,2})[\s\-\/]+([a-z]{3})[a-z]*[\s\-\/,]+(\d{4})/i.exec(s);return m&&MON.includes(m[2].toLowerCase())?iso(m[3],MON.indexOf(m[2].toLowerCase())+1,m[1]):''};
-  let dc=0,H={},hit=-1;for(let i=0;i<Math.min(M.length,40);i++){const R=M[i].map(v=>typeof v==='string'?norm(v):'');const k=R.findIndex(v=>v.length<40&&RX.date.test(v));if(k>=0&&!M[i].some(v=>day(v))&&R.filter(Boolean).length>1){dc=k;hit=i;R.forEach((v,j)=>{if(j===k)return;for(const x of ['bal','prof','dep','wd','amt','memo'])if(RX[x].test(v)){H[x]??=j;break}});break}}
+  let dc=0,H={},hit=-1;for(let i=0;i<Math.min(M.length,40);i++){const R=M[i].map(v=>typeof v==='string'?norm(v):'');const k=R.findIndex(v=>v.length<40&&RX.date.test(v));if(k>=0&&!M[i].some(v=>day(v))&&R.filter(Boolean).length>1){dc=k;hit=i;R.forEach((v,j)=>{if(j===k)return;for(const x of ['bal','prize','prof','dep','wd','amt','memo'])if(RX[x].test(v)){H[x]??=j;break}});break}}
   if(hit<0){const n=[];for(const R of M)R.forEach((v,j)=>{if(typeof v==='string'&&day(v))n[j]=(n[j]||0)+1});const mx=Math.max(0,...n.filter(Boolean));if(mx)dc=n.indexOf(mx)}
   const D=decimals(c),out=[];let skip=0;for(const R of M.slice(hit+1)){const d=day(R[dc],true);if(!d){if(R.some(v=>v!==undefined&&v!==''))skip++;continue}
     const txt=norm(R.filter((v,j)=>j!==dc&&typeof v==='string'&&num(v)===null).join(' ')),memo=String(H.memo!==undefined?R[H.memo]??'':R.filter((v,j)=>j!==dc&&typeof v==='string'&&num(v)===null).join(' ')).trim().slice(0,200),put=(ty,v)=>{const n=Math.round(Math.abs(v)*10**D);if(n&&Number.isSafeInteger(n))out.push({date:d,ty,n,memo})},b=out.length;
-    const S=['dep','wd','prof'].filter(k=>H[k]!==undefined);if(S.length&&H.amt===undefined)for(const k of S){const v=num(R[H[k]]??'');if(v)put(k,v)}
-    else{const v=H.amt!==undefined?num(R[H.amt]??''):R.map((x,j)=>j===dc||j===H.bal?null:num(x??'')).find(x=>x);if(v)put(RX.prof.test(txt)?'prof':v<0||RX.wd.test(txt)?'wd':'dep',v)}
+    const S=['dep','wd','prof','prize'].filter(k=>H[k]!==undefined);if(S.length&&H.amt===undefined)for(const k of S){const v=num(R[H[k]]??'');if(v)put(k,v)}
+    else{const v=H.amt!==undefined?num(R[H.amt]??''):R.map((x,j)=>j===dc||j===H.bal?null:num(x??'')).find(x=>x);if(v)put(RX.prize.test(txt)?'prize':RX.prof.test(txt)?'prof':v<0||RX.wd.test(txt)?'wd':'dep',v)}
     if(out.length===b)skip++}
   return {rows:out,skip}}
 /* ---- نافذة الإدخال: أسطر ورا بعض، والسطر الجديد بيطلع لحاله ---- */
@@ -61,7 +80,7 @@ actions.olX=(v,b)=>{const t=(b?.closest?b:document.activeElement)?.closest('tr')
 function take({rows:N,skip}){if(!E||!$('#dlg .olt'))return;if(!N.length)return say(T('ما لقيت أسطر فيها تاريخ ومبلغ. تأكد إن الكشف فيه عمود تاريخ.','No rows with a date and an amount were found.'));
   const have=new Map();for(const t of rows()){const v=vals(t);if(empty(v))continue;const n=num(v.a),k=(pDate(v.d)||'')+'|'+v.ty+'|'+Math.round((n||0)*10**decimals(E.c));have.set(k,(have.get(k)||0)+1)}
   const add=N.filter(r=>{const k=key(r),h=have.get(k)||0;if(h){have.set(k,h-1);return false}return true}).sort((a,b)=>a.date.localeCompare(b.date));for(const t of rows())if(empty(vals(t)))t.remove();$('#dlg .olt tbody').insertAdjacentHTML('beforeend',add.map(r=>row(r)).join(''));tail();
-  const C=k=>add.filter(r=>r.ty===k).length;say(T(`انقرأ ${add.length} سطر: ${C('dep')} إيداع، ${C('wd')} سحب، ${C('prof')} ربح.`,`${add.length} rows read: ${C('dep')} deposits, ${C('wd')} withdrawals, ${C('prof')} profits.`)+(N.length-add.length?T(` ${N.length-add.length} موجود من قبل.`,` ${N.length-add.length} already here.`):'')+(skip?T(` ${skip} سطر بلا تاريخ أو مبلغ انترك.`,` ${skip} lines without a date or amount skipped.`):'')+' '+T('راجعهم وبعدها احفظ.','Check them, then save.'))}
+  const C=k=>add.filter(r=>r.ty===k).length;say(T(`انقرأ ${add.length} سطر: ${C('dep')} إيداع، ${C('wd')} سحب، ${C('prof')} ربح، ${C('prize')} جائزة.`,`${add.length} rows read: ${C('dep')} deposits, ${C('wd')} withdrawals, ${C('prof')} profits, ${C('prize')} prizes.`)+(N.length-add.length?T(` ${N.length-add.length} موجود من قبل.`,` ${N.length-add.length} already here.`):'')+(skip?T(` ${skip} سطر بلا تاريخ أو مبلغ انترك.`,` ${skip} lines without a date or amount skipped.`):'')+' '+T('راجعهم وبعدها احفظ.','Check them, then save.'))}
 actions.olPaste=()=>{const s=$('#olp').value;if(s.trim())take(parseRows(s.split(/\r?\n/).filter(x=>x.trim()).map(l=>l.split(l.includes('\t')?'\t':/\s{2,}|;/).map(x=>x.trim())),E.c))};
 changes.olFile=async i=>{const f=i.files?.[0],me=E;if(!f||!me)return;try{const S=await read(f);if(E!==me)return;let best={rows:[],skip:0};const cn=s=>[...s].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1;
   for(const s of S){const M=[...s.rows.values()].map(o=>{const R=[];for(const k in o)R[cn(k)]=o[k];return Array.from(R)}),x=parseRows(M,me.c,s.p1904);if(x.rows.length>best.rows.length)best=x}take(best)}catch(e){console.warn('olog file',e?.name);say(T('الملف ما انفتح. لازم يكون إكسل xlsx.','Could not open the file. It must be .xlsx.'))}i.value=''};
