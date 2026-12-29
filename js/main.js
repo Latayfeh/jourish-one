@@ -38,6 +38,7 @@ import './lgsel.js';import './clr.js';import './sugg.js';
 import './cashbox.js';
 import './boxcount.js';
 import './boxes.js';
+import './oldlog.js';
 import {dressSort} from './sort.js';
 import './trips.js';
 import './rates.js';
