@@ -14,6 +14,7 @@ const H={
  'accounts/remits':['الحوالات: من وين لوين، والرسوم، ووصلت ولا لأ.','Remittances.'],
  'accounts/zakat':['حساب الزكاة من أرصدتك بتاريخ الحول.','Zakat.'],
  'accounts/ss':['اشتراكاتك بالضمان وصناديق التقاعد: الرصيد، الاقتطاع الشهري، لإيمتى بيكفي، والمتوقع دفعه. الدفعات بتنقرا من الحركات.','Social security and pension funds.'],
+ 'accounts/rentsec':['تأمين الشقة اللي دفعته أو قبضته. مش مصروف: بيضل دين لحد ما يرجع كامل أو بعد خصم الصيانة.','Rent deposits: a debt until returned, in full or less repairs.'],
  'accounts/cheques':['شيكات الإيجار وغيرها، منك أو إلك. ما بتأثر على الرصيد لحد ما تكبس «انصرف»، والتنبيه بالرئيسية قبل 7 أيام.','Post-dated cheques. No balance effect until cleared; reminded 7 days before.'],
  'accounts/deposits':['الودائع: المبلغ والفايدة وتاريخ الاستحقاق، وبيذكّرك قبل ما تخلص.','Deposits.'],
  'accounts/stocks':['الأسهم والمحافظ.','Stocks.'],

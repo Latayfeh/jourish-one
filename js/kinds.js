@@ -374,6 +374,18 @@ export const KINDS={
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
       doc:{t:'files',n:['نسخة العقد','The contract'],wide:1},
       files:{t:'files',n:['صورة الشيك','Cheque picture'],wide:1}}}]},
+  secd:{g:'main',home:'#/accounts/rentsec',icon:'🛡',one:['تأمين شقة','Rent deposit'],title:'person',sort:'date',filter:'dir',dates:'date',find:['memo','why'],sections:[
+    {icon:'🛡',n:['التأمين','Deposit'],f:{
+      dir:{t:'select',n:['التأمين','The deposit'],def:()=>'out',wide:1,o:[['out',['🔴 أنا دفعته للمالك','🔴 I paid it to the owner']],['in',['🟢 المستأجر دفعه إلي','🟢 The tenant paid me']]]},
+      person:{t:'person',n:['لمين أو من مين؟','With whom?'],req:1},
+      amount:{t:'money',n:['مبلغ التأمين','Amount'],req:1},
+      date:{t:'date',n:['تاريخ دفعه','Paid on'],req:1},
+      acct:{t:'acct',n:['على أي حساب؟','Account']},
+      prop:{t:'rec',of:'prop',n:['عن أي عقار؟ (اختياري)','Property (optional)']},
+      lease:{t:'rec',of:'lease',n:['عقد الإيجار (اختياري)','Lease (optional)'],when:v=>v.dir==='in'},
+      memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      doc:{t:'files',n:['نسخة العقد','The contract'],wide:1},
+      files:{t:'files',n:['وصل التأمين وفواتير الصيانة','Receipt and repair bills'],wide:1}}}]},
   event:{g:'main',home:'#/people/events',icon:'🎉',one:['مناسبة','Occasion'],title:'title',sort:'date',dates:'date',filter:'dir',find:['type','gift','memo'],sections:[
     {icon:'🎉',n:['المناسبة','Occasion'],f:{
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
