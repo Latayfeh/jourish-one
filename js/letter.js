@@ -3,6 +3,7 @@
 import * as data from './data.js';
 import {me} from './vault.js';
 import {prefs} from './prefs.js';
+import {textDir} from './textdir.js';
 import {S as LS,loadS} from './lg_shim.js';
 import {esc,norm,actions,changes,forms,toast} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,rec=()=>(me()&&data.get('user',me().id))||{};
@@ -22,7 +23,7 @@ const SHOPREP=/^(shopp|shopr|sal|shop|scar|scont|spart|semp)$/;
 export const isShop=p=>p.dataset.rk?SHOPREP.test(p.dataset.rk):/^#\/shop(\/|$)/.test(location.hash);
 export const headHtml=shop=>{const h=headInfo(),m=shop?shopInfo():null,sh=m&&(m.logo||m.name)?m:null;if(sh){if(sh.ph||sh.em||sh.line)Object.assign(h,{ph:sh.ph,em:sh.em,line:sh.line});if(sh.name)h.title=sh.name}const C=[h.line&&`<span dir="auto">${esc(h.line)}</span>`,h.ph&&`<span>📱 <bdi dir="ltr">${esc(h.ph)}</bdi></span>`,h.em&&`<span>✉️ <bdi dir="ltr">${esc(h.em)}</bdi></span>`].filter(Boolean);return `<div class="lh${sh?' shop':''}">${sh?`<div class="lhg lhs">${sh.logo?`<img alt="" src="${esc(sh.logo)}">`:'<i>🏪</i>'}${sh.name?`<b>${esc(sh.name)}</b>`:''}</div>`:''}<div class="lht"><b>${esc(h.title)}</b></div><div class="lhg">${h.logo?`<img alt="" src="${esc(h.logo)}">`:'<i>J1</i>'}<b>${esc(h.name)}</b></div>${C.length?`<p>${C.join('')}</p>`:''}</div>`};
 /* كل ورقة بتنعرض (تقارير، خزنة، إرث، شاشات القديم) بتاخذ نفس الراس مرة وحدة */
-export function dress(root=document){if(!me())return;for(const p of root.querySelectorAll('.paper')){if(!p.querySelector('.lh'))p.insertAdjacentHTML('afterbegin',headHtml(isShop(p)));const s=p.querySelector('.sig>.sg0'),r=rec();if(s&&(r.sign||r.signName)){s.className='sg';s.innerHTML=signHtml()}stampIt(p)}}
+export function dress(root=document){if(!me())return;for(const p of root.querySelectorAll('.paper')){if(!p.querySelector('.lh'))p.insertAdjacentHTML('afterbegin',headHtml(isShop(p)));const s=p.querySelector('.sig>.sg0'),r=rec();if(s&&(r.sign||r.signName)){s.className='sg';s.innerHTML=signHtml()}stampIt(p)}textDir(root)}
 /* ---- الختم: التوقيع والاسم بالعربي والإنجليزي وتاريخ يوم الطباعة. بيطلع بدل التوقيع على أي ورقة لما يكون شغّال ---- */
 /* الختم والتوقيع مطفيين من الأول بكل تقرير، وبيرجعوا مطفيين لما تطلع منه */
 let ON=false;
