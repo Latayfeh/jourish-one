@@ -5,6 +5,7 @@ import {prefs} from './prefs.js';
 import {esc,norm} from './ui.js';
 import * as data from './data.js';
 import {filesField} from './viewer.js';
+import {byCc,ccShort} from './accgrp.js';
 import {KINDS,SEEDS,fieldsOf,isOrg,tpOf,TP} from './kinds.js';
 export class Bad extends Error{constructor(k,v){super(k);this.vars=v}}
 export const west=s=>String(s??'').replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0).replace(/\u066B/g,'.').replace(/\u066C/g,'');
@@ -55,6 +56,7 @@ export function options(f,q=''){
   else if(f.t==='acct')L=data.list('acct').filter(r=>!r._arc&&(!f.only||f.only(r))).map(r=>({v:r.id,l:titleOf('acct',r),d:[r.main&&r.by&&titleOf('person',data.get('person',r.by)),r.bank,r.coin].filter(Boolean).join(' · '),s:[r.name,r.bank,r.bankEn,r.no,r.code,r.coin,r.main&&r.by?titleOf('person',data.get('person',r.by)):''].join(' ')})).sort((a,b)=>a.l.localeCompare(b.l));
   else if(f.t==='coin')L=enabled('coin',COINS).map(c=>({v:c,l:c,i:coinFlag(c),d:dn('currency',c),s:c}));
   else L=items(f.list).map(r=>({v:r.id,l:itemName(r),s:(r.ar||'')+' '+(r.en||'')}));
+  if(f.t==='acct'&&!w){L.sort((a,b)=>byCc(a.v,b.v)||a.l.localeCompare(b.l));for(const o of L){o.g=ccShort(data.get('acct',o.v)?.country);o.cc=1}}
   const hit=L.filter(o=>!w||norm(o.l+' '+(o.d||'')+' '+o.s).includes(w));
   if(w)hit.sort((a,b)=>norm(b.l).startsWith(w)-norm(a.l).startsWith(w));
   /* الأشخاص لحالهم والجهات لحالهم. مع بحث: قسم أقرب نتيجة أول */

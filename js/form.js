@@ -220,7 +220,7 @@ function menu(i,q){
   opts=d.t==='acct'&&cc.scoped(S,f)?cc.acctOpts(S,f,q,wide===f):options(d,q).filter(o=>d.t!=='tags'||!S.raw[f].includes(o.v)).slice(0,d.t==='person'?400:60);
   if(d.t==='person'?w:canAdd(d)&&w&&!items(d.list).some(r=>[r.ar,r.en].some(x=>x&&norm(x)===w))){opts.push({add:west(q).trim()});if(d.t==='person'&&!d.g)opts.push({add:west(q).trim(),tp:'org'})}
   cur=Math.min(cur,Math.max(0,opts.length-1));
-  ul.innerHTML=opts.map((o,n)=>`${o.g&&o.g!==opts[n-1]?.g?`<li class="ogrp" role="presentation">${esc(o.g)}</li>`:''}<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add||o.more?'class="addo"':''}>${o.add?`＋ ${esc(t(o.tp?'newOrg':d.t==='person'?'newPerson':'addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
+  ul.innerHTML=opts.map((o,n)=>`${o.g&&o.g!==opts[n-1]?.g?`<li class="ogrp ${o.cc&&o.g.length<4?'ogcc':''}" role="presentation">${esc(o.g)}</li>`:''}<li role="option" id="${i.id}_o${n}" data-o="${n}" aria-selected="${n===cur}" ${o.add||o.more?'class="addo"':''}>${o.add?`＋ ${esc(t(o.tp?'newOrg':d.t==='person'?'newPerson':'addX',{x:o.add}))}`:`${o.i?o.i+' ':''}${esc(o.l)}${o.d?` <small>${esc(o.d)}</small>`:''}`}</li>`).join('')||`<li class="none">${t(canAdd(d)?'typeToAdd':'noMatch')}</li>`;
   ul.hidden=false;i.setAttribute('aria-expanded','true');i.setAttribute('aria-activedescendant',opts.length?`${i.id}_o${cur}`:'');$('[aria-selected=true]',ul)?.scrollIntoView({block:'nearest'});
 }
 function shut(i){const ul=$('#'+i.id+'_l');if(ul&&!ul.hidden){ul.hidden=true;i.setAttribute('aria-expanded','false');i.removeAttribute('aria-activedescendant')}}

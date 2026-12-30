@@ -1,5 +1,6 @@
 /* اليومية المؤقتة، زي الموقع القديم: دول فوق، أقسام، أزرار كبيرة، إدخال عدة مصاريف مرة وحدة، وبعدين ترحيل.
    المسودة (jd) ما بتأثر على أي رصيد لحد ما تترحّل وتصير حركة (tx). */
+import {ccHead} from './accgrp.js';
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {me} from './vault.js';
@@ -102,7 +103,7 @@ export function jdAlert(){const x=new Date(Date.now()-7*864e5).toISOString().sli
 const TYI={bank:'🏦',card:'💳',cash:'💵',cus:'💼',wallet:'👛'},opt=(v,l,s)=>`<option value="${esc(v)}" ${s===v?'selected':''}>${esc(l)}</option>`;
 /* حسابات الدولة أول، وبعدها باقي الدول */
 function accO(sel,c){const L=live('acct').sort((a,b)=>titleOf('acct',a).localeCompare(titleOf('acct',b))),one=a=>opt(a.id,`${TYI[a.type]||'🏦'} ${titleOf('acct',a)}${a.bank&&!(a.name||'').includes(a.bank)?' · '+a.bank:''} · ${a.coin}`,sel);
-  return `<option value="">${T('— اختار الحساب —','— choose account —')}</option>`+[c,...countries().filter(x=>x!==c),''].map(x=>[x,L.filter(a=>(a.country||'')===x)]).filter(x=>x[1].length).map(([x,M])=>`<optgroup label="${esc(x?flag(x)+cN(x):T('بلا دولة','No country'))}">${M.map(one).join('')}</optgroup>`).join('')}
+  return `<option value="">${T('— اختار الحساب —','— choose account —')}</option>`+[c,...countries().filter(x=>x!==c),''].map(x=>[x,L.filter(a=>(a.country||'')===x)]).filter(x=>x[1].length).map(([x,M])=>`<optgroup class="ccg" dir="ltr" label="${esc(ccHead(x))}">${M.map(one).join('')}</optgroup>`).join('')}
 const dlg=(title,html,cls='edit')=>{const d=$('#dlg');d.className=cls;d.setAttribute('aria-label',title);d.innerHTML=`<div class="dh"><b>${esc(title)}</b><button class="ib" type="button" data-act="closeDlg" aria-label="${esc(t('close'))}">✕</button></div>${html}`;if(!d.open)d.showModal();return d};
 actions.jdDef=()=>dlg('📌 '+T('الحساب الافتراضي لكل دولة','Default account per country'),`<form data-form="jdDef" novalidate><p class="mut">${T('هالحساب بيطلع مختار لحاله باليومية وبقيد الصرف.','Picked automatically in the journal and when you record spending.')}</p>${(countries().length?countries():['AE']).map(c=>`<div class="f"><label for="jdf_${c}">${flag(c)}${esc(cN(c))}</label><select id="jdf_${c}" data-c="${c}">${accO(defOf(c),c)}</select></div>`).join('')}<div class="row"><button class="btn p">💾 ${t('save')}</button></div></form>`);
 forms.jdDef=async f=>{const d=J(user().jdef);for(const s of f.querySelectorAll('select'))d[s.dataset.c]=s.value;await data.save('user',me().id,{jdef:JSON.stringify(d)});$('#dlg').close();toast(T('✓ انحفظ','✓ Saved'));data.redraw()};

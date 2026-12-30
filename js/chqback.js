@@ -6,6 +6,7 @@ import * as data from './data.js';
 import {moneyText,dateText,parseMoney,titleOf,items} from './fields.js';
 import {recShut,isShut} from './money.js';
 import {newId} from './crypto.js';
+import {accOpts} from './accgrp.js';
 import {prefs} from './prefs.js';
 import {t} from './i18n.js';
 import {$,esc,norm,actions,toast,ask} from './ui.js';
@@ -67,7 +68,7 @@ actions.cbOpen=id=>{const r=data.get('tx',id);if(!r||!can(r)||r.chb)return;const
     const O=backOps(r,{date,who,fee,due:okD(q('#cbr').value)?q('#cbr').value:'',item:feeItem()});if(!pn(who)){const N=O.find(x=>x[0]==='note');if(N)N[2].title+=' · '+W[0][2].name}
     if(!await run([...W,...O],T('✓ انسجّل الرجوع','✓ Return recorded')))return t('mLocked')})};
 actions.cbPay=id=>{const r=data.get('tx',id);if(J(r)?.st!=='open')return;const m=mine(r),L=live('acct').filter(a=>!a.coin||a.coin===r.amount.c);
-  open(m?'💵 '+T('دفعت بداله','Paid instead'):'💵 '+T('استلمت بداله','Collected instead'),`<p><b dir="ltr">${esc(mt(r.amount))}</b> · ${esc(pn(r.person))}</p><label for="cba">${m?T('من أي حساب؟','From which account?'):T('على أي حساب؟','Into which account?')}</label><select id="cba">${L.map(a=>`<option value="${esc(a.id)}" ${a.id===acOf(r)?'selected':''}>${esc(titleOf('acct',a))}</option>`).join('')}</select>
+  open(m?'💵 '+T('دفعت بداله','Paid instead'):'💵 '+T('استلمت بداله','Collected instead'),`<p><b dir="ltr">${esc(mt(r.amount))}</b> · ${esc(pn(r.person))}</p><label for="cba">${m?T('من أي حساب؟','From which account?'):T('على أي حساب؟','Into which account?')}</label><select id="cba">${accOpts(L.map(a=>[a.id,titleOf('acct',a)]),acOf(r))}</select>
    <label for="cbd">${T('التاريخ','Date')}</label><input type="date" id="cbd" value="${today()}">`,T('سجّل','Record'),async q=>{const date=q('#cbd').value;if(!okD(date)||date<r.date)return T('التاريخ مش صحيح','Check the date');if(!q('#cba').value)return T('اختار الحساب','Choose an account');if(!await run(payOps(r,{date,acct:q('#cba').value}),T('✓ انسجّلت الدفعة الجديدة','✓ New payment recorded')))return t('mLocked')})};
 actions.cbDone=async id=>{const r=data.get('tx',id),s=J(r);if(s?.st!=='open')return;if(!await ask(T('بينشال من قائمة الشيكات الراجعة وبيوقف التذكير، بلا ما تنسجّل أي دفعة. أكمل؟','It leaves the returned list and the reminder stops, with no payment recorded. Continue?'),T('سكّره','Close it'),t('cancel')))return;const W=[['tx',id,{chb:JSON.stringify({...s,st:'closed'})}]];if(s.note&&data.get('note',s.note))W.push(['note',s.note,{done:true}]);return run(W,T('✓ تسكّر','✓ Closed'))};
 actions.cbOff=async id=>{const r=data.get('tx',id);if(!J(r)||J(r).st==='paid')return;if(!await ask(T('بتنحذف حركة الرجوع والرسوم، والشيك بيرجع زي ما كان. أكمل؟','The return and the fee are deleted and the cheque goes back to how it was. Continue?'),T('الغي الرجوع','Cancel the return'),t('cancel')))return;return run(cancelOps(r),T('✓ رجع الشيك زي ما كان','✓ Restored'))};

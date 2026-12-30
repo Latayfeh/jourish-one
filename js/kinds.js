@@ -372,6 +372,7 @@ export const KINDS={
       prop:{t:'rec',of:'prop',n:['عن أي عقار؟ (اختياري)','Property (optional)'],when:v=>v.dir!=='in'},
       lease:{t:'rec',of:'lease',n:['عقد الإيجار (اختياري)','Lease (optional)'],when:v=>v.dir==='in'},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},
+      doc:{t:'files',n:['نسخة العقد','The contract'],wide:1},
       files:{t:'files',n:['صورة الشيك','Cheque picture'],wide:1}}}]},
   event:{g:'main',home:'#/people/events',icon:'🎉',one:['مناسبة','Occasion'],title:'title',sort:'date',dates:'date',filter:'dir',find:['type','gift','memo'],sections:[
     {icon:'🎉',n:['المناسبة','Occasion'],f:{

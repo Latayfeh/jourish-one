@@ -1082,4 +1082,7 @@ circle.d1{stroke:var(--d1)}circle.d2{stroke:var(--d2)}circle.d3{stroke:var(--d3)
 :is(.paper table,table.stmt) :is(td,th).tdl{text-align:left}:is(.paper table,table.stmt) :is(td,th).tdr{text-align:right}.tdc::before{content:","}.tdca::before{content:"،"}
 /* شيكات عقد كامل */
 .pcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}.pcg .f{margin:0}.pcg :is(input,select){width:100%}#dlg.pcw form{max-width:none}
-.pcg .f[hidden]{display:none}
+.pcg .f[hidden],#pcY[hidden]{display:none}
+/* فاصل الدول بقوائم الحسابات */
+select optgroup.ccg{direction:ltr;text-align:left;font-weight:700;color:var(--pri)}select optgroup.ccg option{direction:ltr;text-align:left;font-weight:400;color:var(--ink)}
+[role=listbox] .ogrp.ogcc{direction:ltr;display:flex;align-items:center;gap:10px;color:var(--pri)}[role=listbox] .ogrp.ogcc::after{content:"";flex:1;height:1px;background:var(--line)}

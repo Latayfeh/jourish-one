@@ -2,6 +2,7 @@
    الحسابات نفسها بـ reports.js وwealth.js وdaily.js؛ هون بس الترتيب والعرض */
 import {held,heldKind,heldRep} from './seclock.js';
 import {rentsOf} from './trace.js';
+import {pdcSecs} from './pdc.js';
 import {tenSecs,tenIds} from './tenant.js';
 import {extSecs,extIds,extList,extAll} from './extcus.js';
 import {R,BODY,tbl,K as kb,m,inRange,buildPeople,isDead,memRows} from './reports.js';
@@ -126,6 +127,7 @@ const CAT=()=>{const H=lgHas('her'),her='#/property/hlands';return [
   {k:'acct',i:'🧾',n:T('كشف حساب','Account statement'),d:T('حركات حساب واحد مع الرصيد','One account with running balance'),o:'ad'},
   {k:'banks',i:'🏦',n:T('كل الأرصدة','All balances'),d:T('حسب الدولة والبنك','By country and bank')},
   {k:'worth',i:'💎',n:T('صافي الثروة','Net worth'),d:T('اللي إلك ناقص اللي عليك','Assets minus liabilities'),e:balanceBody},
+  {k:'pdcr',i:'🧾',n:T('الشيكات المؤجلة','Post-dated cheques'),d:T('الباقي لكل شهر، واللي انصرف، والسنوات الماضية','Remaining, cleared and past years'),o:'d',s:()=>pdcSecs(R.from,R.to)},
   lst('dep','📈',T('الودائع','Deposits'),T('المبالغ وتواريخ الانتهاء','Amounts and end dates')),lst('stock','📊',T('الأسهم','Stocks'),T('الكميات والأسعار','Shares and prices')),lst('remit','📨',T('الحوالات','Remittances'),T('لمين ومن وين','To whom and from where')),lst('val','💍',T('المقتنيات','Valuables'),T('الذهب والقطع','Gold and items')),lst('zakat','🌙',T('الزكاة','Zakat'),T('الدفعات حسب الحول','Payments by year')),
   go('ss','🛡️',T('الضمان الاجتماعي','Social security'),T('كشوفه من شاشته','From its own screen'),'#/accounts/ss')]],
  ['👥',T('الأشخاص','People'),[
