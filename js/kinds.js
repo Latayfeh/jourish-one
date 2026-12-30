@@ -366,6 +366,7 @@ export const KINDS={
       person:{t:'person',n:['لمين أو من مين؟','With whom?'],req:1},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
       due:{t:'date',n:['تاريخ الاستحقاق','Due date'],req:1},
+      pm:{t:'select',quiet:1,n:['طريقة الدفع','Method'],o:[['cash',['💵 نقدي','💵 Cash']],['bank',['🏦 تحويل بنكي','🏦 Bank transfer']]]},
       no:{t:'text',n:['رقم الشيك','Cheque number']},
       acct:{t:'acct',n:['على أي حساب بنك؟','Bank account']},
       item:{t:'pick',n:['البند','Item'],list:'item'},
