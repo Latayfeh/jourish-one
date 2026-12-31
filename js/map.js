@@ -24,7 +24,7 @@ export const GROUPS=[
  {id:'settings',icon:'⚙️',name:['الإعدادات','Settings'],items:[
   d('look','🎨','الشكل واللغة','Look & language',0,'look','اللغة، الوضع الليلي، حجم الخط، والنسخة','Language, dark mode, text size, version'),
   d('letter','🖨','راس التقارير والتوقيع','Report header & signature',1,'look','الاسم والتواصل والتوقيع على كل تقرير','Name, contact and signature on reports'),
-  d('lists','🗂️','الدول والعملات والبنود','Countries, currencies & items',1,'look','اللي بيطلع بقوائم الاختيار','What shows in the pick lists'),
+  d('lists','🗂️','خياراتي والقوائم','My choices & lists',1,'look','الصفات والأنواع والبنود والدول والعملات','Roles, types, items, countries, currencies'),
   d('logos','🖼️','الشعارات والأعلام','Logos & flags',1,'look','شعارات البنوك والمحل والجهات','Logos of banks, shop and parties','logo'),
   d('users','🔑','الحساب وكلمة السر','Account & password',1,'sec','اسمك وصورتك، البصمة، كلمة السر، مفتاح الاسترجاع','Name, photo, biometrics, password, recovery key'),
   d('privacy','🙈','إخفاء الأرقام وأقفال الأقسام','Hide numbers & section locks',1,'sec','تغطية المبالغ، ورقم سري لأي قسم','Cover amounts, PIN for any section'),

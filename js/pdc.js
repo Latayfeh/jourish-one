@@ -1,6 +1,6 @@
 /* الشيكات المؤجلة: مني لغيري (أو إلي من غيري). الشيك ما بيأثر على أي رصيد لحد ما ينصرف، وساعتها بتنكتب حركة وحدة (tx.pdc).
    الحالة: on بيستنى، back رجع وما انصرف، off ملغي، done انصرف، old من قبل 2027 للعلم بس (بلا حركة ولا تأثير). إذا انحذفت حركته بيرجع يستنى */
-import {KINDS,today} from './kinds.js';
+import {KINDS,today,fieldsOf} from './kinds.js';
 import * as data from './data.js';
 import {newId} from './crypto.js';
 import {balances,isShut} from './money.js';
@@ -27,8 +27,8 @@ const stN=r=>({on:'🕒 '+T('بيستنى','Waiting'),back:'↩ '+T('رجع وم
 /* الشيكات اللي رصيد حسابها ما بيكفيها، بالترتيب حسب الاستحقاق. الناقص = كم لازم تضيف */
 export function short(){const B=new Map(balances()),M=new Map();for(const r of openL()){if(!mine(r)||!r.acct||data.get('acct',r.acct)?.coin!==r.amount.c)continue;const b=(B.get(r.acct)||0)-r.amount.n;B.set(r.acct,b);if(b<0)M.set(r.id,Math.min(r.amount.n,-b))}return M}
 /* طريقة الدفعة: شيك (الأصل)، cash نقدي، bank تحويل */
-export const PM=()=>[['','🧾 '+T('شيك','Cheque')],['cash','💵 '+T('نقدي','Cash')],['bank','🏦 '+T('تحويل بنكي','Bank transfer')]];
-export const pmN=r=>r.pm==='cash'?T('دفعة نقدي','Cash payment'):r.pm==='bank'?T('تحويل بنكي','Bank transfer'):T('شيك','Cheque');
+export const PM=()=>[['','🧾 '+T('شيك','Cheque')],...fieldsOf('pdc').pm.o.map(([k,n,h])=>[k,esc(T(...n)),h])];
+export const pmN=r=>r.pm&&(!['cash','bank'].includes(r.pm)||data.get('list','oPm-'+r.pm))?(PM().find(p=>p[0]===r.pm)?.[1]||'?'):r.pm==='cash'?T('دفعة نقدي','Cash payment'):r.pm==='bank'?T('تحويل بنكي','Bank transfer'):T('شيك','Cheque');
 /* سنة الدفعة = سنة بداية عقدها (أو أول دفعة فيه إذا ما انكتبت البداية)، حتى لو استحقت بالسنة اللي بعدها */
 export function yKey(){const M=new Map();for(const r of live('pdc'))if(r.gr&&r.due){const d=r.cs||r.due,o=M.get(r.gr);if(!o||d<o)M.set(r.gr,d)}return r=>(r.gr&&M.get(r.gr)||r.cs||r.due).slice(0,4)}
 KINDS.pdc.name=r=>[pmN(r)+(r.no?' '+r.no:''),pn(r.person),mt(r.amount)].filter(Boolean).join(' · ');
@@ -125,7 +125,7 @@ function open(e){ED=e;dup=rmOk=false;PR=[];feeNew();const o=e?.A[0]||{},c=o.amou
   e.v=vals();past();feePaint()}
 const vals=()=>({acct:$('#pcA').value,item:$('#pcI').value,prop:$('#pcR').value==='out'?$('#pcH').value:'',lease:$('#pcR').value==='in'?$('#pcL').value:'',memo:$('#pcM').value.trim()});
 const dirUI=()=>{const o=$('#pcR').value;$('#pcI').innerHTML=itemOpts(o);$('#pcO').hidden=o==='in';$('#pcN').hidden=o!=='in';carOpts()},past=()=>{$('#pcY').hidden=!trs().some(r=>{const v=r.querySelector('[type=date]').value;return v&&v<START&&!r._lock})};
-const rowH=(o,k)=>`<tr><td><input type="date" aria-label="${T('الاستحقاق','Due')}" value="${esc(o.due||'')}" ${k?'disabled':''}></td><td><select class="pcm" aria-label="${T('الطريقة','Method')}" ${k?'disabled':''}>${PM().map(([v,l])=>`<option value="${v}" ${v===(o.pm||'')?'selected':''}>${l}</option>`).join('')}</select></td><td><input class="pcn" dir="ltr" maxlength="30" aria-label="${T('رقم الشيك','Number')}" value="${esc(o.no||'')}"></td><td><input class="pcv" inputmode="decimal" dir="ltr" data-show aria-label="${T('المبلغ','Amount')}" value="${esc(o.v??(o.amount?moneyText(o.amount):''))}" ${k?'disabled':''}></td><td><label class="btn sm pcfl">📷 <span class="pcfn" dir="auto"></span><input type="file" class="vh pcf" multiple accept="application/pdf,image/*"></label></td><td>${k?`<span title="${T('إلها حركة مسجّلة','Has an entry')}">🔒</span>`:`<button type="button" class="ib" data-act="pcX" aria-label="${T('شيل السطر','Remove row')}">✕</button>`}</td></tr>`;
+const rowH=(o,k)=>`<tr><td><input type="date" aria-label="${T('الاستحقاق','Due')}" value="${esc(o.due||'')}" ${k?'disabled':''}></td><td><select class="pcm" aria-label="${T('الطريقة','Method')}" ${k?'disabled':''}>${PM().filter(p=>!p[2]||p[0]===o.pm).map(([v,l])=>`<option value="${v}" ${v===(o.pm||'')?'selected':''}>${l}</option>`).join('')}</select></td><td><input class="pcn" dir="ltr" maxlength="30" aria-label="${T('رقم الشيك','Number')}" value="${esc(o.no||'')}"></td><td><input class="pcv" inputmode="decimal" dir="ltr" data-show aria-label="${T('المبلغ','Amount')}" value="${esc(o.v??(o.amount?moneyText(o.amount):''))}" ${k?'disabled':''}></td><td><label class="btn sm pcfl">📷 <span class="pcfn" dir="auto"></span><input type="file" class="vh pcf" multiple accept="application/pdf,image/*"></label></td><td>${k?`<span title="${T('إلها حركة مسجّلة','Has an entry')}">🔒</span>`:`<button type="button" class="ib" data-act="pcX" aria-label="${T('شيل السطر','Remove row')}">✕</button>`}</td></tr>`;
 function addRow(o){const k=!!(o.id&&txOf(o));$('#dlg .pct tbody').insertAdjacentHTML('beforeend',rowH(o,k));const r=trs().at(-1);if(o.id){r._r=o;r._lock=k}return r}
 actions.pcAdd=()=>{const R=trs(),D=R.map(r=>r.querySelector('[type=date]').value).filter(okD).sort(),a=D.at(-1),b=D.at(-2),mo=s=>+s.slice(0,4)*12+ +s.slice(5,7),L=R.at(-1);addRow({due:a?addM(a,b?Math.max(1,mo(a)-mo(b)):+$('#pcE')?.value||3):$('#pcB').value,v:L?.querySelector('.pcv').value||'',pm:L?.querySelector('.pcm').value||'',no:L&&!L.querySelector('.pcm').value?nextNo(L.querySelector('.pcn').value,1):''});dup=false;pics();past();feePaint()};
 actions.pcJoin=()=>{for(const x of ED?.J||[])addRow(x);if(ED)ED.J=[];$('#pcJb').textContent='';pics();past();feePaint()};

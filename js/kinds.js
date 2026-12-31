@@ -13,7 +13,7 @@ export const SEEDS=[
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export {today};
 /* نوع السجل: شخص، جهة، خدمة، أمانة. نفس السجل بكل الموقع، والنوع بيحدد وين بيطلع. org علامة قديمة لـ«مش شخص» */
-export const tpOf=r=>!r?'p':(r.roles||[]).includes('am')?'am':r.tp||(r.org?'org':'p');
+export const tpOf=r=>!r?'p':(r.roles||[]).includes('am')?'am':TP[r.tp]?r.tp:r.tp||r.org?'org':'p';
 export const isOrg=r=>tpOf(r)!=='p';
 const isP=v=>!isOrg(v);
 export const TP={p:['👤',['شخص','Person'],['الأشخاص','People']],org:['🏢',['جهة','Organisation'],['الجهات','Organisations']],svc:['🧾',['خدمة أو اشتراك','Service'],['الخدمات والاشتراكات','Services']],am:['🔐',['أمانة','Trust'],['الأمانات','Trusts']]};
@@ -39,7 +39,7 @@ export const KINDS={
     {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   person:{g:'main',home:'#/people/all',icon:'👤',one:['شخص','Person'],title:'name',titleEn:'en',sort:'name',asc:1,filter:'roles',find:['name','nick','aka','en','phone','subno'],sections:[
     {icon:'👤',n:['الأساسيات','Basics'],f:{
-      tp:{t:'select',wide:1,n:['شخص ولا جهة؟','Person or organisation?'],def:()=>'p',from:r=>{const x=tpOf(r);return x==='am'?'org':x},when:v=>!v.roles?.includes('am'),o:['p','org','svc'].map(k=>[k,TP[k][1].map(n=>TP[k][0]+' '+n)])},
+      tp:{t:'select',wide:1,n:['شخص ولا جهة؟','Person or organisation?'],def:()=>'p',from:r=>{const x=tpOf(r);return x==='am'?'org':r?.tp||x},when:v=>!v.roles?.includes('am'),o:['p','org','svc'].map(k=>[k,TP[k][1].map(n=>TP[k][0]+' '+n)])},
       name:{t:'text',n:['الاسم الكامل','Full name'],req:1,ar:1,dup:1},
       nick:{t:'text',n:['الاسم الشائع أو الكنية','Known as'],ar:1},
       aka:{t:'text',n:['معروف كمان بـ','Also known as'],h:['أي لقب ثاني بينكتب فيه. أكثر من واحد: بينهم فاصلة','Other names used for them, separated by commas'],ar:1},
@@ -650,6 +650,9 @@ export const KINDS={
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}},
     {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]}
 };
+/* أزرار الاختيار اللي بتتعدّل من الإعدادات (opts.js): القائمة ← [النوع، الخانة]. «أمانة» مش معها لأنها بتتعبّى لحالها */
+export const OPT={oRole:['person','roles'],oType:['person','tp'],oProp:['prop','kind'],oDoc:['doc','type'],oPm:['pdc','pm']};
+for(const [list,[k,f]] of Object.entries(OPT))for(const s of KINDS[k].sections)if(s.f[f])s.f[f].o.forEach(([key,[ar,en]],o)=>{if(list==='oRole'&&key==='am')return;const i=ar.indexOf(' ');SEEDS.push({id:list+'-'+key,list,k:key,o,ic:ar.slice(0,i),ar:ar.slice(i+1),en:en.slice(en.indexOf(' ')+1),seed:true,...(list==='oType'&&key==='p'?{lock:true}:{})})});
 export const fieldsOf=k=>Object.assign({},...(KINDS[k].sections||[]).map(s=>s.f));
 /* الموعد الجاي بعد «تم» لتذكير متكرر */
 export function nextDue(d,rep,now=today()){

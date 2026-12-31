@@ -24,7 +24,7 @@ export const isDead=r=>(r?.roles||[]).includes('dead');
 export const deadBox=r=>{if(!isDead(r))return '';const m=String(r.memo||''),i=m.indexOf(WORDS.dodAbout),y=r.dod?dateText(r.dod):i<0?'':t('deadAb',{y:m.slice(i+WORDS.dodAbout.length).slice(0,4)});return `<span class="stx blk ddb">${t(r.g==='f'?'dead2':'dead1')}${y?` · <bdi dir="${r.dod?'ltr':'auto'}">${esc(y)}</bdi>`:''}</span>`};
 export const face=(r,cls='')=>{const p=r?.photo?.[0],n=r?titleOf('person',r):'?',u=p&&data.files()?.urls.get(p.i+'.t')?.now;return `<span class="av pv ${cls}" aria-hidden="true">${p?`<img alt="" class="r${p.r||0}" data-th="${esc(p.i)}" data-g="${esc(p.g)}" ${u?`src="${u}"`:''}>`:esc([...n][0]||'?')}</span>`};
 /* شارة لغير الأشخاص: جهة، خدمة، أمانة */
-export const tyBox=r=>{const x=tpOf(r);return x==='p'?'':`<span class="tyb t-${x}">${TP[x][0]} ${esc(pick(TP[x][1]))}</span>`};
+export const tyBox=r=>{const x=tpOf(r);const c=x==='org'&&r.tp&&!TP[r.tp]&&KINDS.person.sections[0].f.tp.o.find(o=>o[0]===r.tp);return x==='p'?'':`<span class="tyb t-${x}">${c?esc(pick(c[1])):`${TP[x][0]} ${esc(pick(TP[x][1]))}`}</span>`};
 /* فحص قبل الحفظ: {حقل: رسالة} */
 export function check(kind,v,id){
   const e={};

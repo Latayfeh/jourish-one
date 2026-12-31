@@ -37,7 +37,7 @@ function rows(k){
   const K=KINDS[k],s=st(k),F=fieldsOf(k),w=norm(s.q);
   const mk=s.mk&&k==='person'?twinMap():null,/* فلتر محسوب من صفحة ثانية (الإحصائيات) */fl=s.p['~']&&K.flt?.(s.p['~'])||(()=>true);
   const oz=k==='person'&&s.sc==='o';
-  return sorted(k,data.list(k).filter(r=>!!r._arc===s.arc&&(k!=='person'||isOrg(r)===oz)&&(!mk||mk.has(r.id))&&Object.keys(s.p).every(f=>!s.p[f]||(f==='~'?fl(r):String(r[f]??'')===s.p[f]))&&(!K.only||K.only(r))&&(!s.tag||(oz?tpOf(r)===s.tag:has(r)(K.filter).includes(s.tag)))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
+  return sorted(k,data.list(k).filter(r=>!!r._arc===s.arc&&(k!=='person'||isOrg(r)===oz)&&(!mk||mk.has(r.id))&&Object.keys(s.p).every(f=>!s.p[f]||(f==='~'?fl(r):String(r[f]??'')===s.p[f]))&&(!K.only||K.only(r))&&(!s.tag||(oz?(TP[s.tag]?tpOf(r):r.tp)===s.tag:has(r)(K.filter).includes(s.tag)))&&(!K.dates||((!s.from||r[K.dates]>=s.from)&&(!s.to||r[K.dates]<=s.to)))&&(!w||norm(Object.keys(F).filter(f=>!isEmpty(r[f])).map(f=>showField(F[f],r[f])).join(' ')).includes(w)))
     .sort((a,b)=>K.asc?titleOf(k,a).localeCompare(titleOf(k,b)):K.sort?String(b[K.sort]||'').localeCompare(String(a[K.sort]||''))||b._t-a._t:b._t-a._t));
 }
 /* صورة السطر: صورة الشخص، شعار الجهة أو البنك، وإلا رمز النوع */
@@ -100,7 +100,7 @@ function body(k,sub0,cx){
 }
 export function listPage(k,sc='p'){
   const K=KINDS[k],s=st(k),pp=k==='person',oz=pp&&sc==='o';if(pp&&(s.sc||'p')!==sc)Object.assign(s,{sc,q:'',tag:'',p:{},mk:false,n:60});
-  const ff=K.filter&&fieldsOf(k)[K.filter],tags=!ff?[]:oz?['org','svc','am'].map(id=>({id,n:TP[id][0]+' '+pick(TP[id][2])})):pp?ff.o.filter(o=>o[0]!=='am').map(([id,n])=>({id,n:pick(n)})):ff.o?ff.o.map(([id,n])=>({id,n:pick(n)})):items(ff.list).map(x=>({id:x.id,n:itemName(x)})),D=data.drafts4(k),hd=K.head?K.head():'';
+  const ff=K.filter&&fieldsOf(k)[K.filter],tags=!ff?[]:oz?['org','svc','am'].map(id=>({id,n:TP[id][0]+' '+pick(TP[id][2])})).concat(fieldsOf(k).tp.o.filter(o=>!TP[o[0]]&&!o[2]).map(([id,n])=>({id,n:pick(n)}))):pp?ff.o.filter(o=>o[0]!=='am'&&!o[2]).map(([id,n])=>({id,n:pick(n)})):ff.o?ff.o.filter(o=>!o[2]).map(([id,n])=>({id,n:pick(n)})):items(ff.list).map(x=>({id:x.id,n:itemName(x)})),D=data.drafts4(k),hd=K.head?K.head():'';
   return `${sumBox(k,rows(k),!!count(s),s.arc,/class="k kpis|class="kpis|tbk/.test(hd)||k==='car'&&(localStorage.getItem('j1.view.car')||'who')==='who')}<section class="lcard"><div class="tools"><a class="btn p" href="${K.home}/new${oz?'/tp:org':''}">＋ ${t('newX',{x:pick(oz?TP.org[1]:K.one)})}</a>${pp?`<a class="btn" href="#/people/types">🗂 ${t('tySort')}</a>`:''}<input type="search" id="rq" data-k="${k}" value="${esc(s.q)}" placeholder="${esc(t('filterHint'))}" aria-label="${esc(t('filterHint'))}"><button class="btn" data-act="rArc" data-v="${k}" aria-pressed="${s.arc}">🗄️ ${t('archived')}</button></div>
    ${k==='person'&&!s.arc&&(s.mk||twinMap().size)?`<p class="info np">👥 ${t('dupN',{n:twinMap().size})} <button class="btn sm" data-act="rMk" aria-pressed="${s.mk}">${t(s.mk?'dupEnd':'dupOnly')}</button></p>`:''}
    ${D.map(d=>`<p class="info np">📝 ${t('draftHere',{x:ago(d.t)})} <a href="${K.home}/new${d.tok?'/'+esc(d.tok):''}">${t('draftGo')}</a></p>`).join('')}
