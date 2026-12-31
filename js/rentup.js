@@ -1,0 +1,58 @@
+/* الزيادة أو الخصم عن العقد اللي قبله، والمؤجر كجهة تعامل، ورسم العقود.
+   محفوظ على كل دفعات العقد: ud up/dn، up النسبة، um المبلغ الثابت، ub إيجار العقد اللي قبله، lp صفحة المؤجر */
+import {KINDS} from './kinds.js';
+import * as data from './data.js';
+import {newId} from './crypto.js';
+import {moneyText,parseMoney,titleOf} from './fields.js';
+import {prefs} from './prefs.js';
+import {$,esc,norm,actions} from './ui.js';
+import {ranks} from './rank.js';
+import {F,years,put,PM} from './pdc.js';
+import {contracts,per,feePaint} from './rentfee.js';
+const T=(a,e)=>prefs.lang==='en'?e:a,mt=(n,c)=>moneyText({n,c})+' '+c,live=()=>data.list('pdc').filter(r=>!r._del&&!r._arc&&r.due&&r.amount),nm=id=>id&&data.get('person',id)?titleOf('person',data.get('person',id)):'';
+/* ---- العقد اللي قبله: لنفس العقار، وإذا العقار مش مكتوب فلنفس الشخص أو المؤجر ---- */
+const same=(a,b)=>(a.dir||'out')===(b.dir||'out')&&(a.prop&&b.prop?a.prop===b.prop:!!a.person&&a.person===b.person||!!a.ll&&norm(a.ll)===norm(b.ll||''));
+const before=(o,c,from,gr,C)=>C.filter(y=>y.gr!==gr&&(!c||y.c===c)&&per(y)[0]<from&&same(o,y.r)).sort((a,b)=>per(b)[0].localeCompare(per(a)[0]))[0];
+/* فرق الإيجار {d، pct، from} أو null */
+export function chg(x,C=contracts(live())){const p=before(x.r,x.c,per(x)[0],x.gr,C),b=p?.rent||x.r.ub?.n;return b?{b,d:x.rent-b,pct:Math.round((x.rent-b)/b*1000)/10}:null}
+export const chgH=(x,C)=>{const g=chg(x,C);return !g?'—':!g.d?T('بلا تغيير','Same'):`<bdi dir="ltr">${g.d>0?'▲':'▼'} ${Math.abs(g.pct)}%</bdi><br><small><bdi dir="ltr">${esc(mt(Math.abs(g.d),x.c))}</bdi></small>`};
+/* ---- الخانات ---- */
+const val=m=>m?.n?esc(moneyText(m)):'',cur=()=>$('#pcC')?.value||'AED',money=(s,c=cur())=>{const v=$(s)?.value.trim();if(!v)return 0;try{const a=parseMoney(v,c);return a&&a.n>=0?a.n:NaN}catch{return NaN}};
+export const upF=(r={})=>`${F('pfU',T('الإيجار عن السنة اللي قبلها','Compared with last year'),`<select id="pfU"><option value="">${T('بلا حساب، بكتبه بإيدي','Not calculated')}</option><option value="up" ${r.ud==='up'?'selected':''}>▲ ${T('زيادة','Increase')}</option><option value="dn" ${r.ud==='dn'?'selected':''}>▼ ${T('خصم','Discount')}</option></select>`)}
+  <div class="f" id="pfBb" ${r.ud?'':'hidden'}><label for="pfB">${T('إيجار السنة اللي قبلها','Last year rent')}</label><input id="pfB" inputmode="decimal" dir="ltr" autocomplete="off" data-show value="${val(r.ub)}"></div>
+  <div class="f" id="pfKb" ${r.ud?'':'hidden'}><label for="pfK">${T('كيف؟','How?')}</label><select id="pfK"><option value="pct">${T('نسبة %','Percent %')}</option><option value="fix" ${r.um?.n?'selected':''}>${T('مبلغ ثابت','Fixed amount')}</option></select></div>
+  <div class="f" id="pfNb" ${r.ud?'':'hidden'}><label for="pfN">${T('كم؟','How much?')}</label><input id="pfN" inputmode="decimal" dir="ltr" autocomplete="off" data-show value="${r.um?.n?val(r.um):esc(r.up||'')}"></div>`;
+/* بلا حساب مختار بعد: عملة العقد اللي قبله هي الأقرب */
+const formPrev=()=>{const free=$('#pcD')&&!$('#pcA').value&&!$('#pcC')._own;const n=norm($('#pcP').value.trim()||$('#pcK').value.trim()),P=data.list('person').find(p=>!p._del&&n&&(norm(titleOf('person',p))===n||norm(p.name||'')===n)),dir=$('#pcR').value,from=$('#pcB').value||$('#dlg .pct [type=date]')?.value;return from&&before({dir,person:P?.id,prop:dir==='out'?$('#pcH').value:'',ll:$('#pcK').value.trim()},free?'':cur(),from,$('#dlg')._gr,contracts(live()))};
+const reckon=()=>{const u=$('#pfU').value,b=money('#pfB'),p=$('#pfK').value==='pct',k=p?money('#pfN','AED')/100:money('#pfN');if(!u||!b||!k||isNaN(b+k))return;const d=p?Math.round(b*k/100):k,n=u==='up'?b+d:b-d;if(n>0)$('#pfR').value=moneyText({n,c:cur()})};
+document.addEventListener('input',e=>{const i=e.target.id;if(!$('#pfU')||!e.target.closest?.('#dlg'))return;
+  if(i==='pcC')e.target._own=1;
+  if(i==='pfR'){if($('#pfU').value){$('#pfU').value='';for(const q of ['#pfBb','#pfKb','#pfNb'])$(q).hidden=true}return}
+  const nw=!!$('#pcD')&&['pcB','pcP','pcK','pcH','pcR','pcC'].includes(i);if(!['pfU','pfB','pfK','pfN'].includes(i)&&!nw)return;
+  const u=$('#pfU').value;for(const q of ['#pfBb','#pfKb','#pfNb'])$(q).hidden=!u;if(!u)return;if(i==='pfB')$('#pfB')._own=1;
+  if((i==='pfU'&&!$('#pfB').value)||nw&&!$('#pfB')._own){const p=formPrev();if(p&&p.c!==cur()){if(![...$('#pcC').options].some(o=>o.value===p.c))$('#pcC').add(new Option(p.c));$('#pcC').value=p.c}$('#pfB').value=p?moneyText({n:p.rent,c:p.c}):''}
+  reckon();feePaint()});
+/* للحفظ: {e} خطأ، وإلا الخانات */
+export function upV(){if(!$('#pfU'))return {};const O={ud:'',up:'',um:'',ub:''},u=$('#pfU').value,c=cur();if(!u)return O;const b=money('#pfB'),p=$('#pfK').value==='pct',k=p?money('#pfN','AED')/100:money('#pfN');
+  if(!b||!k||isNaN(b+k))return {e:T('اكتب إيجار السنة اللي قبلها وقيمة الزيادة أو الخصم، أو اختار «بلا حساب»','Enter last year rent and the change, or choose not calculated')};if(u==='dn'&&(p?k>=100:k>=b))return {e:T('الخصم أكبر من الإيجار','The discount exceeds the rent')};
+  O.ud=u;O.ub={n:b,c};if(p)O.up=k;else O.um={n:k,c};return O}
+/* وزّع الإيجار على الدفعات بالتساوي، والخدمات اللي معها على أول دفعة. اللي إلها حركة 🔒 بتضل */
+actions.pfSpl=()=>{const R=[...document.querySelectorAll('#dlg .pct tbody tr')],L=R.filter(r=>!r._lock),c=cur(),u=c==='JOD'?1000:100,rent=money('#pfR'),fee=$('#pfM').value==='sep'?0:['#pf1','#pf2','#pf3'].reduce((a,s)=>a+money(s),0),lk=R.filter(r=>r._lock).reduce((a,r)=>a+(r._r.amount?.n||0),0),t=rent+(lk?fee:0)-lk;if(!L.length||!(t>0)||isNaN(fee))return;
+  const q=Math.floor(t/L.length/u)*u;if(!q)return;L.forEach((r,i)=>r.querySelector('.pcv').value=moneyText({n:q+(i===L.length-1?t-q*L.length:0)+(!i&&!lk?fee:0),c}));if($('#pcV'))$('#pcV').value=moneyText({n:q,c});feePaint()};
+/* ---- المؤجر جهة تعامل ---- */
+const find=n=>data.list('person').filter(p=>!p._del&&!p._arc&&(norm(titleOf('person',p))===norm(n)||norm(p.name||'')===norm(n)));
+/* {id، W كتابة، U تراجع}. اسمين زي بعض: ما بنربط عالتخمين */
+export function lord(n){const M=find(n);if(M.length>1)return {id:'',W:[],U:[]};if(!M.length){const id=newId();return {id,W:[['person',id,{name:n,roles:['party']}]],U:[['person',id,{_del:true}]]}}const p=M[0],r=p.roles||[];return r.length?{id:p.id,W:[],U:[]}:{id:p.id,W:[['person',p.id,{roles:['party']}]],U:[['person',p.id,{roles:r}]]}}
+const loose=()=>{const M=new Map();for(const r of live())if(r.ll&&(r.dir||'out')==='out'&&!nm(r.lp)&&find(r.ll).length<2){const k=norm(r.ll);(M.get(k)||M.set(k,[]).get(k)).push(r)}return M};
+export const lordNote=()=>{const n=loose().size;return n?`<p class="info np">📇 ${n===1?T('في مؤجر مكتوب بالعقود ومش مربوط بجهات التعامل.','One landlord is not linked to your contacts.'):T(`في ${n} مؤجرين مكتوبين بالعقود ومش مربوطين بجهات التعامل.`,`${n} landlords are not linked to your contacts.`)} <button type="button" class="btn sm" data-act="pcLord">${T('ضيفهم','Add them')}</button></p>`:''};
+actions.pcLord=()=>{const W=[],U=[],M=loose();for(const G of M.values()){const l=lord(G[0].ll);W.push(...l.W);U.push(...l.U);for(const r of G){W.push(['pdc',r.id,{lp:l.id}]);U.push(['pdc',r.id,{lp:r.lp||''}])}}if(W.length)return put(W,U,T('✓ المؤجرين صاروا بجهات التعامل','✓ Landlords are in your contacts'))};
+export const lordH=x=>{const id=nm(x.r.lp)?x.r.lp:x.r.ll?'':x.r.person,n=x.r.ll||nm(x.r.person);return id?`<a href="${KINDS.person.home}/${esc(id)}">${esc(n)}</a>`:esc(n)};
+/* ---- الرسم: كل عملة لحالها ---- */
+const HH=130;
+export function rentChart(L,on='',live2=1){const C=[...new Set(L.map(r=>r.amount.c))];return C.map(c=>{const Y=years(L.filter(r=>r.amount.c===c)).map(x=>({y:x.y,n:x.n,s:x.Q.reduce((a,q)=>a+q.amount.n,0),d:x.d,pct:x.pct}));if(Y.length<2)return '';
+  const mx=Math.max(1,...Y.map(x=>x.n+x.s))*1.04,hi=Y.reduce((a,b)=>b.n>a.n?b:a),lo=Y.reduce((a,b)=>b.n<a.n?b:a),a=Y[0],z=Y.at(-1),k=n=>moneyText({n:Math.round(n/(c==='JOD'?1000:100))*(c==='JOD'?1000:100),c}).replace(/\.0+$/,''),all=a.n?Math.round((z.n-a.n)/a.n*1000)/10:0,ups=Y.filter(x=>x.d>0).length,dns=Y.filter(x=>x.d<0).length,B=(l,v,s)=>`<div><small>${l}</small><b>${v}</b><small>${s}</small></div>`,m=n=>`<bdi dir="ltr">${esc(mt(n,c))}</bdi>`;
+  return `<div class="rcx"><h3>📈 ${T('الإيجار سنة بسنة','Rent by year')} <small>(${esc(c)})</small></h3><p class="smsel"><span><i class="k1"></i>${T('الإيجار','Rent')}</span>${Y.some(x=>x.s)?`<span><i class="k2"></i>${T('الخدمات','Services')}</span>`:''}</p>
+  <div class="rcols">${Y.map(x=>{const h=Math.max(2,x.n/mx*HH),s=x.s/mx*HH,tg=live2?'button':'div',l=`${x.y}: ${T('الإيجار','Rent')} ${mt(x.n,c)}${x.s?` · ${T('الخدمات','Services')} ${mt(x.s,c)}`:''}`;return `<${tg} ${live2?`type="button" data-act="pcYr" data-v="${x.y}" aria-pressed="${on===x.y}"`:''} title="${esc(l)}" aria-label="${esc(l)}"><span class="rcv" dir="ltr">${esc(k(x.n))}</span><svg width="100%" height="${HH}" aria-hidden="true">${x.s?`<rect class="r2" x="18%" width="64%" y="${(HH-h-Math.max(5,s)).toFixed(1)}" height="${Math.max(3,s-2).toFixed(1)}"/>`:''}<rect class="r1" x="18%" width="64%" y="${(HH-h).toFixed(1)}" height="${h.toFixed(1)}"/></svg><b>${x.y}</b><small dir="ltr">${x.pct===null||x.d===null?'&nbsp;':!x.d?'=':(x.d>0?'▲ ':'▼ ')+Math.abs(x.pct)+'%'}</small></${tg}>`}).join('')}</div>
+  <div class="rcs">${B(T('أعلى إيجار','Highest rent'),m(hi.n),hi.y)}${B(T('أقل إيجار','Lowest rent'),m(lo.n),lo.y)}${B(T('من أول سنة لآخر سنة','First to last year'),`<bdi dir="ltr">${all>0?'▲ ':all<0?'▼ ':''}${Math.abs(all)}%</bdi>`,`<bdi dir="ltr">${a.y} – ${z.y}</bdi>`)}${B(T('سنين زاد / سنين نزل','Years up / down'),`▲ ${ups} &nbsp; ▼ ${dns}`,'')}</div></div>`}).join('')}
+/* حسب المؤجر وحسب طريقة الدفع */
+export function rentSplit(L){const C=[...new Set(L.map(r=>r.amount.c))];return C.map(c=>{const G=L.filter(r=>r.amount.c===c),sum=G.reduce((a,r)=>a+r.amount.n,0),by=f=>{const M=new Map();for(const r of G){const k=f(r);M.set(k,(M.get(k)||0)+r.amount.n)}return [...M].sort((a,b)=>b[1]-a[1])},row=(l,n)=>({l,n,v:mt(n,c),x:Math.round(n/sum*100)+'%'}),A=by(r=>r.ll||nm(r.person)||'—').slice(0,10),P=by(r=>r.pm||''),N=new Map(PM());return A.length<2&&P.length<2?'':`<div class="rc2">${A.length>1?`<div><h3>👤 ${T('كم اندفع لكل مؤجر','By landlord')} <small>(${esc(c)})</small></h3>${ranks(A.map(([l,n])=>row(l,n)))}</div>`:''}${P.length>1?`<div><h3>💳 ${T('حسب طريقة الدفع','By method')} <small>(${esc(c)})</small></h3>${ranks(P.map(([k,n])=>row(N.get(k)||k,n)))}</div>`:''}</div>`}).join('')}
