@@ -3,7 +3,7 @@
    2) البطاقات: الحد، المتاح، المستحق على الكشف الأخير، وتذكير السداد
    3) اختيار الحساب خطوة خطوة: الدولة ← الطريقة ← البنك ← الحساب
    4) رقم القيد: سنة شهر يوم وتسلسل، ورقم شجرة لكل حساب */
-import {boxOf,boxInfo,cashName} from './boxes.js';
+import {boxOf,boxInfo,cashName,boxPic} from './boxes.js';
 import {KINDS,today} from './kinds.js';
 import * as data from './data.js';
 import {me} from './vault.js';
@@ -83,7 +83,7 @@ function cardBox(a){
 const curN=c=>{try{return new Intl.DisplayNames(prefs.lang,{type:'currency'}).of(c)}catch{return c}};
 function cashSec(I,L,ui){const B=balances(),Z=HOME[I.cc]||L[0].coin;let miss=false,sum=0;
   const W=L.map(a=>{const n=B.get(a.id)||0,v=convert(n,a.coin,Z);if(!a.owner){if(v===null)miss=true;else sum+=v}return {a,n,v}}).sort((x,y)=>!!x.a.owner-!!y.a.owner||(y.a.coin===Z)-(x.a.coin===Z)||(y.v||0)-(x.v||0)),b=esc(I.id);
-  return `<section class="panel bkx bxs"><h2><span class="bkn"><span class="ic">${I.icon}</span><span><a href="#/accounts/box/${b}" dir="auto">${esc(I.name)}</a><small>${esc(cN(I.cc))} · 💵 ${T('كاش','Cash')} · ${T('عدد العملات','currencies')} ${L.length}</small></span></span><span class="num ${sum<0?'late':''}" dir="ltr">${esc(mt(sum,Z))}${miss?' ⚠':''}</span></h2>
+  return `<section class="panel bkx bxs"><h2><span class="bkn">${boxPic(I)}<span><a href="#/accounts/box/${b}" dir="auto">${esc(I.name)}</a><small>${esc(cN(I.cc))} · 💵 ${T('كاش','Cash')} · ${T('عدد العملات','currencies')} ${L.length}</small></span></span><span class="num ${sum<0?'late':''}" dir="ltr">${esc(mt(sum,Z))}${miss?' ⚠':''}</span></h2>
    <div class="tw"><table class="stmt bkt"><thead><tr><th class="np"></th><th>${T('العملة','Currency')}</th><th class="num">${T('الرصيد','Balance')}</th><th class="num">${T('بيساوي','Worth')} ${esc(Z)}</th><th class="np"></th></tr></thead><tbody>${W.map(({a,n,v})=>`<tr><td class="np bc">${ui.ck(a)}</td><td class="bm"><a href="${KINDS.acct.home}/${esc(a.id)}"><b>${esc([coinFlag(a.coin),curN(a.coin)].filter(Boolean).join(' '))}</b></a>${a.owner?` <small class="badge">🤝 ${esc(titleOf('person',data.get('person',a.owner)))}</small>`:''}</td><td class="num ${n<0?'neg':''}" dir="ltr"><b>${esc(mt(n,a.coin))}</b></td><td class="bt bxv" dir="ltr">${v===null?'—':esc(mt(v,Z))}</td><td class="np bka">${ui.btns(a)}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="3">${T('المجموع','Total')}</th><td class="num" dir="ltr"><b>${esc(mt(sum,Z))}</b></td><td class="np"></td></tr></tfoot></table></div>${miss?`<p class="mut">⚠ ${T('في عملة ما إلها سعر، ومش داخلة بالمجموع.','A currency has no rate and is not in the total.')}</p>`:''}
    <p class="row start np"><button class="btn sm" data-act="bxAdd" data-v="${b}">＋ ${T('ضيف عملة','Add a currency')}</button><button class="btn sm" data-act="bxCn" data-v="${b}">🧮 ${T('جرد','Count')}</button><a class="btn sm" href="#/accounts/box/${b}">${T('افتح الصندوق','Open the box')} ›</a></p></section>`}
 /* القائمة والجدول والبطاقات: الكاش بيطلع صناديق، والباقي زي ما هو */

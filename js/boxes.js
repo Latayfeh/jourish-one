@@ -4,6 +4,8 @@ import {KINDS} from './kinds.js';
 import * as data from './data.js';
 import {prefs} from './prefs.js';
 import {HOME} from './money.js';
+import {pic,boxLogo} from './records.js';
+import {esc} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
 KINDS.cbox={g:'main',icon:'💵',one:['صندوق كاش','Cash box'],name:r=>r.name||boxInfo(r.id)?.name||'?'};
 const DEF=[['home','🏠','AE','صندوق البيت','Home box'],['office','🏢','AE','صندوق المكتب','Office box'],['ps','🇵🇸','PS','صندوق فلسطين','Palestine box'],['jo','🇯🇴','JO','صندوق الأردن','Jordan box']];
@@ -17,6 +19,10 @@ export const isAuto=a=>a.type==='cash'&&['ar','en',prefs.lang].some(l=>String(a.
 function nat(id,cc){const L=data.list('acct').filter(a=>a.type==='cash'&&!a.owner&&!a._arc&&!a._del&&a.coin===HOME[cc]&&a.name&&!isAuto(a)&&boxOf(a)===id);return L.length===1?L[0].name:''}
 /* اسم الحساب للعرض: العملة تحت اسم صندوقها الحالي */
 export const cashName=a=>isAuto(a)&&!a.owner?boxInfo(boxOf(a)).name+' – '+cnOf(a.coin,prefs.lang):a.name||'?';
+/* صورة الصندوق: شعاره من «الشعارات والأعلام» باسم الصندوق، وإلا الرمز */
+const boxImg=I=>I&&boxLogo([I.name,...(DEF.find(d=>d[0]===I.id)?.slice(3)||[])]);
+export const boxPic=I=>{const L=boxImg(I);return L?pic('logo',{logo:[L]}):`<span class="ic">${esc(I.icon)}</span>`};
+KINDS.cbox.logo=a=>a.owner?null:boxImg(boxInfo(boxOf(a)));
 /* كل الصناديق. المشيول بيرجع يطلع إذا صار فيه عملات */
 export const boxAll=()=>{const U=new Set(data.list('acct').filter(a=>a.type==='cash'&&!a._arc&&!a._del).map(boxOf));return [...DEF.map(d=>d[0]),...data.list('cbox').filter(r=>!r._del&&!DEF.some(d=>d[0]===r.id)).map(r=>r.id)].map(boxInfo).filter(b=>!b.off||U.has(b.id))};
 /* الصندوق المفتوح هلأ، أو فاضي على صفحة كل الصناديق */

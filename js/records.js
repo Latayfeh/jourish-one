@@ -47,7 +47,10 @@ const img=(p,cls='')=>`<span class="av pv ${cls}" aria-hidden="true"><img alt=""
 const core=v=>norm(v||'').replace(/\b(bank|co|company)\b/gi,' ').split(/[\s\-–_.,()]+/).filter(w=>w&&!OLD.orgW.test(w)).map(w=>w.replace(OLD.alW,'')).join(' ').trim();
 const same=(a,b)=>{const x=core(a),y=core(b);return !!x&&!!y&&(x===y||(' '+y+' ').includes(' '+x+' ')||(' '+x+' ').includes(' '+y+' '))};
 export const logoOf=(what,v)=>{if(!v)return null;return data.list('logo').find(x=>!x._del&&x.logo?.[0]&&(what==='country'?x.what==='country'&&x.country===v:x.what===what&&same(x.name,v)))?.logo[0]||null};
-const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];const L=logoOf('bank',r.bank)||(r.type!=='bank'&&r.type!=='card'?null:logoOf('bank',r.name));if(L)return L;const b=norm(r.bank||'');return b?data.list('acct').find(x=>!x._del&&x.logo?.[0]&&(norm(x.bank||'')===b||same(x.bank,r.bank)))?.logo[0]:null};
+/* شعار صندوق الكاش: نفس الاسم أول، وإلا اسم جوّا الثاني بكلمتين أو أكثر. KINDS.cbox.logo من boxes.js */
+export const boxLogo=N=>{const L=data.list('logo').filter(x=>!x._del&&x.logo?.[0]&&x.what!=='country'&&x.name).map(x=>[core(x.name),x]),K=N.map(core).filter(Boolean),in2=(a,b)=>a.includes(' ')&&(' '+b+' ').includes(' '+a+' ');
+  return (L.find(([a])=>a&&K.includes(a))||L.find(([a])=>a&&K.some(k=>in2(a,k)||in2(k,a))))?.[1].logo[0]||null};
+const bankLogo=r=>{if(r.logo?.[0])return r.logo[0];if(r.type==='cash')return KINDS.cbox?.logo?.(r)||null;const L=logoOf('bank',r.bank)||(r.type!=='bank'&&r.type!=='card'?null:logoOf('bank',r.name));if(L)return L;const b=norm(r.bank||'');return b?data.list('acct').find(x=>!x._del&&x.logo?.[0]&&(norm(x.bank||'')===b||same(x.bank,r.bank)))?.logo[0]:null};
 /* البنك إله شعار محفوظ (على حساب ثاني أو بقسم الشعارات): ما في داعي ينطلب كمان مرة */
 KINDS.acct.known=v=>!!bankLogo({...v,logo:null});KINDS.acct.pic=r=>pic('acct',r);
 export function pic(k,r){if(k==='marriage')return `<span class="duo">${[r.h,r.w].map(id=>face(data.get('person',id)||{})).join('')}</span>`;if(k==='semp')return empFace(r);if(k==='person'){if(r.photo?.[0])return face(r);const L=logoOf('org',r.name||r.full);return L?img(L,'lgo'):isOrg(r)?`<span class="ic">${TP[tpOf(r)][0]}</span>`:face(r)}

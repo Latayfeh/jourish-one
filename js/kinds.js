@@ -626,7 +626,7 @@ export const KINDS={
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1}}}]},
   logo:{g:'main',home:'#/settings/logos',icon:'🖼️',one:['شعار','Logo'],title:'name',sort:'name',asc:1,filter:'what',sections:[
     {icon:'🖼️',n:['الشعار','Logo'],f:{
-      what:{t:'select',n:['شعار لـ','Logo for'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['org',['🏢 شركة أو جهة','🏢 Company']],['country',['🏳️ دولة','🏳️ Country']]]},
+      what:{t:'select',n:['شعار لـ','Logo for'],def:()=>'bank',o:[['bank',['🏦 بنك','🏦 Bank']],['org',['🏢 شركة أو جهة','🏢 Company']],['box',['💵 صندوق كاش','💵 Cash box']],['country',['🏳️ دولة','🏳️ Country']]]},
       country:{t:'country',n:['الدولة','Country'],when:r=>r.what==='country'},
       name:{t:'text',n:['الاسم متل ما هو مكتوب بالحسابات أو الأشخاص','Name as written in accounts or people'],ar:1,dup:1,when:r=>r.what!=='country'},
       logo:{t:'files',one:1,n:['الصورة','Image']}}}]},
