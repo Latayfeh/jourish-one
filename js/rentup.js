@@ -15,8 +15,10 @@ const T=(a,e)=>prefs.lang==='en'?e:a,mt=(n,c)=>moneyText({n,c})+' '+c,live=()=>d
 const same=(a,b)=>(a.dir||'out')===(b.dir||'out')&&(a.prop&&b.prop?a.prop===b.prop:!!a.person&&a.person===b.person||!!a.ll&&norm(a.ll)===norm(b.ll||''));
 const before=(o,c,from,gr,C)=>C.filter(y=>y.gr!==gr&&(!c||y.c===c)&&per(y)[0]<from&&same(o,y.r)).sort((a,b)=>per(b)[0].localeCompare(per(a)[0]))[0];
 /* فرق الإيجار {d، pct، from} أو null */
-export function chg(x,C=contracts(live())){const p=before(x.r,x.c,per(x)[0],x.gr,C),b=p?.rent||x.r.ub?.n;return b?{b,d:x.rent-b,pct:Math.round((x.rent-b)/b*1000)/10}:null}
-export const chgH=(x,C)=>{const g=chg(x,C);return !g?'—':!g.d?T('بلا تغيير','Same'):`<bdi dir="ltr">${g.d>0?'▲':'▼'} ${Math.abs(g.pct)}%</bdi><br><small><bdi dir="ltr">${esc(mt(Math.abs(g.d),x.c))}</bdi></small>`};
+export function chg(x,C=contracts(live())){const p=before(x.r,x.c,per(x)[0],x.gr,C),b=p?.rent||x.r.ub?.n;if(!b)return null;const A=days(x),B=p&&days(p),yr=!!(A&&B&&Math.abs(A-B)>20),y=(n,d)=>yr?Math.round(n*365/d):n,v=y(x.rent,A),w=y(b,B);return {b,d:v-w,yr,pct:Math.round((v-w)/w*1000)/10}}
+/* أيام العقد. عقدين مدتهم مختلفة (تسوية 6 شهور مثلاً) بينتقارنوا بإيجار السنة */
+export const days=x=>x.r.cs&&x.r.ce>x.r.cs?Math.round((Date.parse(x.r.ce)-Date.parse(x.r.cs))/864e5)+1:0;
+export const chgH=(x,C)=>{const g=chg(x,C);return !g?'—':!g.d?T('بلا تغيير','Same'):`<bdi dir="ltr">${g.d>0?'▲':'▼'} ${Math.abs(g.pct)}%</bdi><br><small><bdi dir="ltr">${esc(mt(Math.abs(g.d),x.c))}</bdi></small>${g.yr?`<br><small dir="auto">${T('على أساس سنوي','Yearly basis')}</small>`:''}`};
 /* ---- الخانات ---- */
 const val=m=>m?.n?esc(moneyText(m)):'',cur=()=>$('#pcC')?.value||'AED',money=(s,c=cur())=>{const v=$(s)?.value.trim();if(!v)return 0;try{const a=parseMoney(v,c);return a&&a.n>=0?a.n:NaN}catch{return NaN}};
 export const upF=(r={})=>`${F('pfU',T('الإيجار عن السنة اللي قبلها','Compared with last year'),`<select id="pfU"><option value="">${T('بلا حساب، بكتبه بإيدي','Not calculated')}</option><option value="up" ${r.ud==='up'?'selected':''}>▲ ${T('زيادة','Increase')}</option><option value="dn" ${r.ud==='dn'?'selected':''}>▼ ${T('خصم','Discount')}</option></select>`)}
