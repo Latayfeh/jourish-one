@@ -7,7 +7,8 @@ import {balances,isShut} from './money.js';
 import {moneyText,dateText,parseMoney,titleOf,items,itemName} from './fields.js';
 import {accOpts} from './accgrp.js';
 import {openRep,kbox} from './repwin.js';
-import {secF,secW,secRows,secTable} from './rentsec.js';
+import {secF,secW,secRows,secTable,hasG} from './rentsec.js';
+import {carW,carOpts} from './seccarry.js';
 import {carriers,splitOf,feeItem,conTab,feeF,feeW,feeNew,feePaint,feeLine,groupOf,feeSame,feeTx} from './rentfee.js';
 import {wipeBtn,upV,lord,lordNote,rentChart,rentSplit} from './rentup.js';
 import {prefs} from './prefs.js';
@@ -93,7 +94,7 @@ const sel=(id,v)=>{const e=$(id);if(e)e.value=v||''},memoOf=r=>r.memo||'';
 /* ED = تعديل عقد مسجّل: G كل سجلاته، A دفعاته الظاهرة، o الخانات زي ما كانت */
 let ED=null,rmOk=false;
 actions.pcNew=()=>open(null);
-actions.pcEd=id=>{const r=data.get('pdc',id);if(!r)return;const G=groupOf(r),A=G.filter(x=>!['off','ret'].includes(stOf(x)));open({id,G,A:A.length?A:[r],D:r.gr?live('secd').filter(x=>x.gr===r.gr):[]})};
+actions.pcEd=id=>{const r=data.get('pdc',id);if(!r)return;const G=groupOf(r),A=G.filter(x=>!['off','ret'].includes(stOf(x)));open({id,G,A:A.length?A:[r],D:r.gr?live('secd').filter(x=>hasG(x,r.gr)):[]})};
 function open(e){ED=e;dup=rmOk=false;PR=[];feeNew();const o=e?.A[0]||{},c=o.amount?.c||data.lastCoin()||'AED',fz=e?.G.some(x=>x.tx2&&data.get('tx',x.tx2)&&!data.get('tx',x.tx2)._del);
   const ins=(id,v,x='')=>`<input id="${id}" dir="auto" autocomplete="off" maxlength="120" value="${esc(v||'')}" ${x}>`;show('olw pcw',e?T('تعديل العقد','Edit the contract'):T('عقد جديد بكل دفعاته','New contract with its payments'),`<form data-form="pcNew" novalidate><h3>📄 ${T('بيانات العقد','Contract details')}</h3><div class="pcg">
   ${F('pcR',T('مين بيدفع؟','Who pays?'),`<select id="pcR"><option value="out">🔴 ${T('أنا مستأجر وبدفع','I rent and pay')}</option><option value="in">🟢 ${T('أنا المؤجر وبقبض','I am the landlord')}</option></select>`)}
@@ -122,7 +123,7 @@ function open(e){ED=e;dup=rmOk=false;PR=[];feeNew();const o=e?.A[0]||{},c=o.amou
   const J=live('pdc').filter(x=>!x.gr&&!e.G.includes(x)&&x.person===o.person&&(x.dir||'out')===d&&x.due&&x.amount?.c===c&&!['off','ret'].includes(stOf(x)));e.J=J;if(J.length)$('#pcJb').innerHTML=`<button type="button" class="btn sm" data-act="pcJoin">🔗 ${T(`ضمّ ${J.length} دفعة مسجّلة لحالها لنفس الشخص`,`Bring in ${J.length} single payments of the same person`)}</button>`;
   e.v=vals();past();feePaint()}
 const vals=()=>({acct:$('#pcA').value,item:$('#pcI').value,prop:$('#pcR').value==='out'?$('#pcH').value:'',lease:$('#pcR').value==='in'?$('#pcL').value:'',memo:$('#pcM').value.trim()});
-const dirUI=()=>{const o=$('#pcR').value;$('#pcI').innerHTML=itemOpts(o);$('#pcO').hidden=o==='in';$('#pcN').hidden=o!=='in'},past=()=>{$('#pcY').hidden=!trs().some(r=>{const v=r.querySelector('[type=date]').value;return v&&v<START&&!r._lock})};
+const dirUI=()=>{const o=$('#pcR').value;$('#pcI').innerHTML=itemOpts(o);$('#pcO').hidden=o==='in';$('#pcN').hidden=o!=='in';carOpts()},past=()=>{$('#pcY').hidden=!trs().some(r=>{const v=r.querySelector('[type=date]').value;return v&&v<START&&!r._lock})};
 const rowH=(o,k)=>`<tr><td><input type="date" aria-label="${T('الاستحقاق','Due')}" value="${esc(o.due||'')}" ${k?'disabled':''}></td><td><select class="pcm" aria-label="${T('الطريقة','Method')}" ${k?'disabled':''}>${PM().map(([v,l])=>`<option value="${v}" ${v===(o.pm||'')?'selected':''}>${l}</option>`).join('')}</select></td><td><input class="pcn" dir="ltr" maxlength="30" aria-label="${T('رقم الشيك','Number')}" value="${esc(o.no||'')}"></td><td><input class="pcv" inputmode="decimal" dir="ltr" data-show aria-label="${T('المبلغ','Amount')}" value="${esc(o.v??(o.amount?moneyText(o.amount):''))}" ${k?'disabled':''}></td><td><label class="btn sm pcfl">📷 <span class="pcfn" dir="auto"></span><input type="file" class="vh pcf" multiple accept="application/pdf,image/*"></label></td><td>${k?`<span title="${T('إلها حركة مسجّلة','Has an entry')}">🔒</span>`:`<button type="button" class="ib" data-act="pcX" aria-label="${T('شيل السطر','Remove row')}">✕</button>`}</td></tr>`;
 function addRow(o){const k=!!(o.id&&txOf(o));$('#dlg .pct tbody').insertAdjacentHTML('beforeend',rowH(o,k));const r=trs().at(-1);if(o.id){r._r=o;r._lock=k}return r}
 actions.pcAdd=()=>{const R=trs(),D=R.map(r=>r.querySelector('[type=date]').value).filter(okD).sort(),a=D.at(-1),b=D.at(-2),mo=s=>+s.slice(0,4)*12+ +s.slice(5,7),L=R.at(-1);addRow({due:a?addM(a,b?Math.max(1,mo(a)-mo(b)):+$('#pcE')?.value||3):$('#pcB').value,v:L?.querySelector('.pcv').value||'',pm:L?.querySelector('.pcm').value||'',no:L&&!L.querySelector('.pcm').value?nextNo(L.querySelector('.pcn').value,1):''});dup=false;pics();past();feePaint()};
@@ -147,7 +148,7 @@ forms.pcNew=async()=>{if(busy)return;const g=q=>$(q)?.value.trim()||'',e=ED,dir=
     for(const k of Object.keys(V))if((!x||!e.v||V[k]!==e.v[k])&&!(k==='acct'&&(r._lock||pm==='cash')))f[k]=V[k];if(pm==='cash'&&x&&!r._lock&&(x.pm||'')!=='cash')f.acct='';
     if(!x)for(const k of Object.keys(f))if(f[k]==='')delete f[k];W.push({id:x?.id||newId(),x,f,p:r._f||[]})}
   const RM=e?e.A.filter(x=>!own.has(x.id)):[];if(RM.length&&!rmOk){rmOk=true;return err(T(`${RM.length} دفعة شلتها رح تنحذف من العقد. إذا متأكد اكبس احفظ مرة ثانية.`,`${RM.length} removed payments will be deleted. Press save again if you are sure.`))}
-  const D=W.map(w=>w.f.due||w.x.due).sort(),fd=D[0],px={dir,acct,prop:V.prop},S=$('#psV')?secW({...px,c,lease:V.lease,gr,def:fd<today()?fd:today()}):null;if(S?.e){$('#pcS').open=true;return err(S.e)}
+  const D=W.map(w=>w.f.due||w.x.due).sort(),fd=D[0],px={dir,acct,prop:V.prop},CR=carW({gr,c,acct,d:cs||fd}),S=$('#psV')&&!CR?secW({...px,c,lease:V.lease,gr,def:fd<today()?fd:today()}):null;if(CR?.e||S?.e){$('#pcS').open=true;return err(CR?.e||S.e)}
   let Q=null,oT=null;if($('#pfR')){Q=feeW({...px,def:fd});if(Q?.e){$('#pcW').open=true;return err(Q.e)}if(e){oT=feeTx(o);if(feeSame(o,Q)){Q=null;oT=null}else{if(oT&&isShut(oT.date))return err(T('شهر حركة الخدمات مقفول','The month of the services entry is closed'));Q=Q||{f:{cr:'',f1:'',f2:'',f3:'',fw:'',fd:'',fa:'',ft:''},W:()=>[]}}}}
   if(same&&!dup){dup=true;return err(T(`${same} من هالدفعات شكلها مسجّلة من قبل. إذا متأكد اكبس احفظ مرة ثانية.`,`${same} of these look already recorded. Press save again if you are sure.`))}
   busy=true;try{let doc=null;if(Z.length){err(T('عم بجهّز نسخة العقد…','Preparing the contract…'));try{doc=await files(Z)}catch(q){console.warn('pdc file',q?.message);return err(T('نسخة العقد ما انرفعت. جرّب ملف ثاني أو احفظ بلاها.','The contract could not be saved. Try another file.'))}}
@@ -161,7 +162,7 @@ forms.pcNew=async()=>{if(busy)return;const g=q=>$(q)?.value.trim()||'',e=ED,dir=
       if(!x){add([['pdc',w.id,f]]);continue}N.push(['pdc',x.id,f]);U.push(['pdc',x.id,Object.fromEntries(Object.keys(f).map(k=>[k,k==='st'?x.st||'on':x[k]??'']))]);
       /* الحركات المكتوبة بتتبع الاسم والعقار والبند الجديد */
       for(const [t,main] of [[txOf(x),1],[x.tx2&&data.get('tx',x.tx2),0]]){if(!t||t._del||isShut(t.date))continue;const h={};if(who!==x.person)h.who=who;if(f.prop!==undefined&&f.prop!==(x.prop||''))h.prop=f.prop;if(main&&f.item!==undefined&&f.item!==(x.item||''))h.item=f.item;if(Object.keys(h).length){N.push(['tx',t.id,h]);U.push(['tx',t.id,Object.fromEntries(Object.keys(h).map(k=>[k,t[k]??'']))])}}}
-    for(const x of RM){N.push(['pdc',x.id,{_del:true}]);U.push(['pdc',x.id,{_del:false}])}if(oT){N.push(['tx',oT.id,{_del:true}]);U.push(['tx',oT.id,{_del:false}])}if(S)add(S.W(who,doc));if(Q)add(Q.W(who));
+    for(const x of RM){N.push(['pdc',x.id,{_del:true}]);U.push(['pdc',x.id,{_del:false}])}if(oT){N.push(['tx',oT.id,{_del:true}]);U.push(['tx',oT.id,{_del:false}])}if(S)add(S.W(who,doc));if(CR){N.push(...CR.N);U.push(...CR.U)}if(Q)add(Q.W(who));
     $('#dlg').close();await put(N,U,e?T('✓ انحفظ تعديل العقد','✓ Contract updated'):T(`✓ انحفظ العقد: ${W.length} دفعة`+(S?' والتأمين':''),`✓ Contract saved: ${W.length} payments`+(S?' with the deposit':'')))}finally{busy=false}};
 /* نفس الأقسام لزر «تقرير» هون ولمركز التقارير */
 export function pdcSecs(from='',to=''){const L=live('pdc').filter(r=>r.due&&r.amount&&(!from||r.due>=from)&&(!to||r.due<=to)).sort((a,b)=>a.due.localeCompare(b.due)),SR=secRows(from,to),SS=SR.length?[['s','🛡 '+T('تأمينات الشقق','Rent deposits'),secTable(SR)]]:[];if(!L.length)return SS;
