@@ -5,10 +5,10 @@ import * as data from './data.js';
 import {newId} from './crypto.js';
 import {moneyText,parseMoney,titleOf} from './fields.js';
 import {prefs} from './prefs.js';
-import {$,esc,norm,actions} from './ui.js';
+import {$,esc,norm,actions,forms} from './ui.js';
 import {ranks} from './rank.js';
-import {F,years,put,PM} from './pdc.js';
-import {contracts,per,feePaint} from './rentfee.js';
+import {F,years,put,PM,addM,show,err} from './pdc.js';
+import {contracts,per,feePaint,groupOf} from './rentfee.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,mt=(n,c)=>moneyText({n,c})+' '+c,live=()=>data.list('pdc').filter(r=>!r._del&&!r._arc&&r.due&&r.amount),nm=id=>id&&data.get('person',id)?titleOf('person',data.get('person',id)):'';
 /* ---- العقد اللي قبله: لنفس العقار، وإذا العقار مش مكتوب فلنفس الشخص أو المؤجر ---- */
 const same=(a,b)=>(a.dir||'out')===(b.dir||'out')&&(a.prop&&b.prop?a.prop===b.prop:!!a.person&&a.person===b.person||!!a.ll&&norm(a.ll)===norm(b.ll||''));
@@ -31,7 +31,7 @@ document.addEventListener('input',e=>{const i=e.target.id;if(!$('#pfU')||!e.targ
   const nw=!!$('#pcD')&&['pcB','pcP','pcK','pcH','pcR','pcC'].includes(i);if(!['pfU','pfB','pfK','pfN'].includes(i)&&!nw)return;
   const u=$('#pfU').value;for(const q of ['#pfBb','#pfKb','#pfNb'])$(q).hidden=!u;if(!u)return;if(i==='pfB')$('#pfB')._own=1;
   if((i==='pfU'&&!$('#pfB').value)||nw&&!$('#pfB')._own){const p=formPrev();if(p&&p.c!==cur()){if(![...$('#pcC').options].some(o=>o.value===p.c))$('#pcC').add(new Option(p.c));$('#pcC').value=p.c}$('#pfB').value=p?moneyText({n:p.rent,c:p.c}):''}
-  reckon();feePaint()});
+  reckon();if($('#dlg')._rn&&$('#pfR').value)actions.pfSpl();feePaint()});
 /* للحفظ: {e} خطأ، وإلا الخانات */
 export function upV(){if(!$('#pfU'))return {};const O={ud:'',up:'',um:'',ub:''},u=$('#pfU').value,c=cur();if(!u)return O;const b=money('#pfB'),p=$('#pfK').value==='pct',k=p?money('#pfN','AED')/100:money('#pfN');
   if(!b||!k||isNaN(b+k))return {e:T('اكتب إيجار السنة اللي قبلها وقيمة الزيادة أو الخصم، أو اختار «بلا حساب»','Enter last year rent and the change, or choose not calculated')};if(u==='dn'&&(p?k>=100:k>=b))return {e:T('الخصم أكبر من الإيجار','The discount exceeds the rent')};
@@ -39,6 +39,15 @@ export function upV(){if(!$('#pfU'))return {};const O={ud:'',up:'',um:'',ub:''},
 /* وزّع الإيجار على الدفعات بالتساوي، والخدمات اللي معها على أول دفعة. اللي إلها حركة 🔒 بتضل */
 actions.pfSpl=()=>{const R=[...document.querySelectorAll('#dlg .pct tbody tr')],L=R.filter(r=>!r._lock),c=cur(),u=c==='JOD'?1000:100,rent=money('#pfR'),fee=$('#pfM').value==='sep'?0:['#pf1','#pf2','#pf3'].reduce((a,s)=>a+money(s),0),lk=R.filter(r=>r._lock).reduce((a,r)=>a+(r._r.amount?.n||0),0),t=rent+(lk?fee:0)-lk;if(!L.length||!(t>0)||isNaN(fee))return;
   const q=Math.floor(t/L.length/u)*u;if(!q)return;L.forEach((r,i)=>r.querySelector('.pcv').value=moneyText({n:q+(i===L.length-1?t-q*L.length:0)+(!i&&!lk?fee:0),c}));if($('#pcV'))$('#pcV').value=moneyText({n:q,c});feePaint()};
+/* ---- جدّد العقد: عقد جديد معبّى من آخر عقد. الشيكات بلا أرقام، والخدمات والتأمين ما بينتقلوا ---- */
+export const isLast=(x,C)=>!C.some(y=>y!==x&&y.c===x.c&&per(y)[0]>per(x)[0]&&same(x.r,y.r));
+actions.pcRn=id=>{const r=data.get('pdc',id),x=r&&contracts(groupOf(r))[0];if(!x)return;const o=x.r,G=x.G,mo=d=>+d.slice(0,4)*12+ +d.slice(5,7),st=o.ce?new Date(Date.parse(o.ce)+864e5).toISOString().slice(0,10):addM(per(x)[0],12),gap=G.length>1?mo(G[1].due)-mo(G[0].due):12;
+  actions.pcNew();const set=(s,v)=>{const e=$(s);if(!e||v===undefined||v==='')return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};
+  set('#pcR',o.dir||'out');set('#pcB',st);set('#pcK',o.ll);set('#pcP',nm(o.person));set('#pcA',G.find(q=>q.acct)?.acct);if(![...$('#pcC').options].some(q=>q.value===x.c))$('#pcC').add(new Option(x.c));set('#pcC',x.c);set('#pcI',o.item);set('#pcH',o.prop);set('#pcL',o.lease);
+  const E=[...$('#pcE').options].map(q=>+q.value);set('#pcE',String(E.includes(gap)?gap:E.reduce((a,b)=>Math.abs(b-gap)<Math.abs(a-gap)?b:a)));set('#pcQ',String(G.length));
+  /* أول دفعة بنفس بعدها عن بداية العقد القديم */
+  const off=o.cs?mo(G[0].due)-mo(o.cs):0,fd=addM(G[0].due,12);set('#pcD',o.cs&&off>=0&&fd>=st?fd:st);
+  [...document.querySelectorAll('#dlg .pcm')].forEach((s,i)=>s.value=G[i]?.pm||'');$('#pfR').value=moneyText({n:x.rent,c:x.c});$('#dlg')._rn=1;actions.pfSpl();$('#pcW').scrollIntoView({block:'center'});$('#pfU').focus()};
 /* ---- المؤجر جهة تعامل ---- */
 const find=n=>data.list('person').filter(p=>!p._del&&!p._arc&&(norm(titleOf('person',p))===norm(n)||norm(p.name||'')===norm(n)));
 /* {id، W كتابة، U تراجع}. اسمين زي بعض: ما بنربط عالتخمين */
@@ -56,3 +65,11 @@ export function rentChart(L,on='',live2=1){const C=[...new Set(L.map(r=>r.amount
   <div class="rcs">${B(T('أعلى إيجار','Highest rent'),m(hi.n),hi.y)}${B(T('أقل إيجار','Lowest rent'),m(lo.n),lo.y)}${B(T('من أول سنة لآخر سنة','First to last year'),`<bdi dir="ltr">${all>0?'▲ ':all<0?'▼ ':''}${Math.abs(all)}%</bdi>`,`<bdi dir="ltr">${a.y} – ${z.y}</bdi>`)}${B(T('سنين زاد / سنين نزل','Years up / down'),`▲ ${ups} &nbsp; ▼ ${dns}`,'')}</div></div>`}).join('')}
 /* حسب المؤجر وحسب طريقة الدفع */
 export function rentSplit(L){const C=[...new Set(L.map(r=>r.amount.c))];return C.map(c=>{const G=L.filter(r=>r.amount.c===c),sum=G.reduce((a,r)=>a+r.amount.n,0),by=f=>{const M=new Map();for(const r of G){const k=f(r);M.set(k,(M.get(k)||0)+r.amount.n)}return [...M].sort((a,b)=>b[1]-a[1])},row=(l,n)=>({l,n,v:mt(n,c),x:Math.round(n/sum*100)+'%'}),A=by(r=>r.ll||nm(r.person)||'—').slice(0,10),P=by(r=>r.pm||''),N=new Map(PM());return A.length<2&&P.length<2?'':`<div class="rc2">${A.length>1?`<div><h3>👤 ${T('كم اندفع لكل مؤجر','By landlord')} <small>(${esc(c)})</small></h3>${ranks(A.map(([l,n])=>row(l,n)))}</div>`:''}${P.length>1?`<div><h3>💳 ${T('حسب طريقة الدفع','By method')} <small>(${esc(c)})</small></h3>${ranks(P.map(([k,n])=>row(N.get(k)||k,n)))}</div>`:''}</div>`}).join('')}
+/* ---- فضّي الصفحة: كل العقود والدفعات، إلا العقد اللي إله حركة على الحسابات (بيضل كامل) ---- */
+function wipeL(){const A=data.list('pdc').filter(r=>!r._del),hot=i=>{const x=i&&data.get('tx',i);return !!x&&!x._del},key=r=>r.gr||r.id,H=new Set(A.filter(r=>[r.tx,r.tx2,r.ft].some(hot)).map(key)),L=A.filter(r=>!H.has(key(r))),g=new Set(L.map(r=>r.gr).filter(Boolean)),D=data.list('secd').filter(r=>!r._del&&r.gr&&g.has(r.gr)&&![r.tx,...String(r.bk||'').split(',')].some(hot));return {L,D,n:new Set(L.map(key)).size,keep:H.size}}
+export const wipeBtn=()=>data.list('pdc').some(r=>!r._del)?`<p class="row start np"><button type="button" class="btn sm" data-act="pcWipe">🗑 ${T('فضّي الصفحة وابدأ من جديد','Clear this page and start over')}</button></p>`:'';
+actions.pcWipe=()=>{const w=wipeL();show('',T('تفريغ صفحة العقود والشيكات','Clear contracts and cheques'),`<form data-form="pcWipe" novalidate>${w.L.length?`<p><b>${T(`رح ينحذف ${w.n} عقد أو شيك، فيهم ${w.L.length} دفعة.`,`${w.n} contracts or cheques with ${w.L.length} payments will be deleted.`)}</b></p><p>${T('بينحذف معهم صورهم ونسخ العقود المحفوظة عليهم. الأرصدة والحركات والأشخاص والعقارات ما بيتغيّروا.','Their pictures and contract copies go too. Balances, entries, people and properties do not change.')}</p>`:`<p>${T('ما في شي بينحذف.','Nothing can be deleted.')}</p>`}
+  ${w.keep?`<p class="info">🔒 ${T(`${w.keep} عقد أو شيك بيضلوا لأن إلهم حركة على الحسابات. لحذفهم افتح الدفعة واكبس «ما انصرف» أول.`,`${w.keep} stay because they have entries on the accounts. Undo those first.`)}</p>`:''}
+  ${w.L.length&&w.D.length?`<p><label><input type="checkbox" id="pwD"> ${T(`احذف كمان ${w.D.length} تأمين انكتب مع هالعقود`,`Also delete ${w.D.length} deposits recorded with them`)}</label></p>`:''}
+  ${w.L.length?`<p><label><input type="checkbox" id="pwY"> ${T('فهمت، احذفهم كلهم','I understand, delete them all')}</label></p>`:''}<p class="err" id="pce" role="alert"></p><div class="row start">${w.L.length?`<button class="btn p">🗑 ${T('احذف','Delete')}</button>`:''}<button type="button" class="btn" data-act="closeDlg">${T('لا، خلّيهم','No, keep them')}</button></div></form>`)};
+forms.pcWipe=async()=>{if(!$('#pwY')?.checked)return err(T('علّم على «فهمت» أول','Tick the box first'));const w=wipeL(),X=[...w.L.map(r=>['pdc',r.id]),...($('#pwD')?.checked?w.D.map(r=>['secd',r.id]):[])];$('#dlg').close();if(X.length)await put(X.map(([k,i])=>[k,i,{_del:true}]),X.map(([k,i])=>[k,i,{_del:false}]),T(`✓ انحذفت ${w.L.length} دفعة، الصفحة جاهزة`,`✓ ${w.L.length} payments deleted`))};
