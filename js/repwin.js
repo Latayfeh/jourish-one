@@ -7,6 +7,7 @@ import {balances,cleanMemo} from './money.js';
 import {me} from './vault.js';
 import {dress,stampBtn,setStamp} from './letter.js';
 import {prefs} from './prefs.js';
+import {fitPaper,fitPrint} from './pfit.js';
 import {pick} from './i18n.js';
 import {esc,actions,changes,pDate,toast} from './ui.js';
 const T=(a,e)=>prefs.lang==='en'?e:a;
@@ -39,7 +40,7 @@ function draw(full){
    ${W.pics?chk('pics','📷 '+T('مع الصور','With photos'),O.pics):''}${chk('faces','👤 '+T('صور الأشخاص','Faces'),pf())}${chk('land',T('ورقة بالعرض','Landscape'),O.land)}${chk('sig2','✍️ '+T('طرف ثاني','Second party'),sig('j1.rsig2'))}${stampBtn()}</div><p class="mut rwn" role="status"></p></div><div class="rwpg">${paper()}</div>`;
   dress(d);hooks.faces(d.querySelector('.paper'),pf());const p=d.querySelector('.paper'),n=p.querySelectorAll('tbody tr').length,pages=Math.max(1,Math.ceil(p.scrollHeight*Math.min(1,p.clientWidth/(O.land?1040:720))/(O.land?660:980)));
   d.querySelector('.rwn').textContent=[W.note&&!O.touched?W.note:'',n?T(`${n} سطر`,`${n} rows`):'',T(`تقريباً ${pages} صفحة`,`about ${pages} page(s)`)].filter(Boolean).join(' · ');
-  if(O.pics)W.after?.(p);if(!d.open){d.showModal();d.scrollTop=0}
+  if(O.pics)W.after?.(p);if(!d.open){d.showModal();d.scrollTop=0}fitPaper(p);
 }
 export function openRep(w){W=w;Object.assign(O,{from:w.from||'',to:w.to||'',grp:'',sum:false,pics:false,land:!!w.land,touched:false});draw()}
 const set=o=>{Object.assign(O,o,{touched:true});draw()};
@@ -55,7 +56,7 @@ export function csv(p,name){const L=[...p.querySelectorAll('tr')].map(r=>[...r.c
 /* الطباعة: نسخة من الورقة لحالها، وكل الباقي مخفي */
 export async function printPaper(el,title){
   dress(el.parentElement||document);hooks.faces(el,pf());await hooks.ready(el);document.getElementById('rprint')?.remove();const c=document.createElement('div');c.id='rprint';c.append(el.cloneNode(true));document.body.append(c);
-  await Promise.all([...c.querySelectorAll('img')].map(i=>i.decode?.().catch(()=>{})));
+  await Promise.all([...c.querySelectorAll('img')].map(i=>i.decode?.().catch(()=>{})));fitPrint(c);
   const b=document.body,ot=document.title;b.classList.add('repprint');document.title=title;
   const off=()=>{b.classList.remove('repprint');c.remove();document.title=ot;removeEventListener('afterprint',off)};addEventListener('afterprint',off);print();
 }

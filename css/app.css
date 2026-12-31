@@ -495,7 +495,7 @@ table.mt{table-layout:fixed;width:100%}table.mt th,table.mt td{text-align:center
 .paper .hd>div:last-child{text-align:left;font-size:11.5px;color:#d8d2d6;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:6px 10px}
 .paper h2{font-family:inherit;font-size:14.5px;font-weight:600;margin:22px 0 8px;color:#7a1f33;display:flex;align-items:center;gap:8px}
 .paper h2::before{content:"";width:5px;height:18px;border-radius:3px;background:#7a1f33}
-.paper table{width:calc(100% - 68px);border-collapse:separate;border-spacing:0;margin-top:6px;margin-bottom:6px;border:1px solid #e7e2e4;border-radius:10px;overflow:hidden}
+.paper table{width:100%;border-collapse:separate;border-spacing:0;margin-top:6px;margin-bottom:6px;border:1px solid #e7e2e4;border-radius:10px;overflow:hidden}.paper>table{width:calc(100% - 68px)}
 .paper th,.paper td{padding:7px 10px;text-align:right;vertical-align:top;background:#fff;color:#1d1c22;position:static;border-bottom:1px solid #f0ecee}
 .paper th{background:#f7eef0;color:#5b1626;font-weight:600;font-size:11.5px;border-bottom:1px solid #e9d6db}
 .paper tbody tr:nth-child(even) td{background:#fbf9fa}.paper tbody tr:last-child td{border-bottom:0}
@@ -646,16 +646,18 @@ dialog.repw{width:min(1120px,98vw);max-width:98vw;height:96dvh;max-height:96dvh;
 .paper td.i{color:#9a9399;font-size:10.5px;width:1%}.paper td.d{white-space:nowrap}.paper td.w{min-width:130px}.paper th{white-space:nowrap}.paper th.w{white-space:normal}
 .paper table.kv th{width:32%;white-space:normal}.paper tfoot td.n{white-space:nowrap}
 .rpics{display:grid;gap:14px;margin-top:18px}.rpics figure{margin:0;text-align:center}.rpics img{max-width:100%;max-height:880px;border:1px solid #e7e2e4;border-radius:8px}.rpics img.r1,.rpics img.r3{max-height:640px}
-.pgc .panel{background:none;border:0;box-shadow:none;padding:0;margin:0 0 14px}.pgc a,.pgc span{color:inherit}.pgc .recs li{display:block}.pgc .kpis.k .main{color:#fff}.pgc table{width:100%}.pgc .tw{overflow:visible}
+.pgc .panel{background:none;border:0;box-shadow:none;padding:0;margin:0 0 14px}.pgc a,.pgc span{color:inherit}.pgc .recs li{display:block}.pgc .kpis.k .main{color:#fff}.pgc .tw{overflow:visible}
 .pgc{--bg:#fff;--card:#fff;--ink:#1d1c22;--mut:#6e6a70;--line:#e7e2e4;--field:#faf7f8;--pri:#7a1f33}
 #rprint{display:none}
-@media print{
- body.repprint>*:not(#rprint){display:none!important}body.repprint #rprint{display:block}
+#rprint.ms{display:block;position:fixed;top:0;left:0;width:716px;visibility:hidden}#rprint.ms:has(.land){width:1044px}#rprint .np{display:none!important}
  #rprint .paper{box-shadow:none;border-radius:0;max-width:none;padding:0;font-size:11px;overflow:visible}
  #rprint .paper>*:not(.hd){margin-left:0;margin-right:0}#rprint .paper table{width:100%;overflow:visible;border-radius:0}
  #rprint .paper .hd{padding:14px 18px 12px;margin-bottom:12px;border-radius:8px}#rprint .paper th,#rprint .paper td{padding:4px 6px}
  #rprint .paper tr{break-inside:avoid}#rprint .paper tfoot{display:table-row-group}#rprint .paper h2{break-after:avoid}#rprint .paper .sig{break-inside:avoid;margin-top:60px}
- #rprint .paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#rprint .land{page:land}#rprint .rpics figure{break-inside:avoid}#rprint .paper::after{display:none}
+ #rprint .paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{
+ body.repprint>*:not(#rprint){display:none!important}body.repprint #rprint{display:block}
+ #rprint .land{page:land}#rprint .rpics figure{break-inside:avoid}#rprint .paper::after{display:none}
 }
 @page{size:A4;margin:11mm 10mm 14mm;@bottom-center{content:counter(page) " / " counter(pages);font:9px "Segoe UI",Tahoma,sans-serif;color:#888}}
 @page land{size:A4 landscape}
@@ -1092,3 +1094,7 @@ select optgroup.ccg{direction:ltr;text-align:left;font-weight:700;color:var(--pr
 .rcx{margin:14px 0;break-inside:avoid}.rcx .smsel .k1{background:var(--rk)}.rcx .smsel .k2{background:var(--rkn)}.rcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}.rcs>div{display:grid;gap:2px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card)}.rcs b{font-weight:600}.rc2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:14px}
 .rcx .smsel{display:flex;gap:16px;margin:4px 0 8px;font-size:.9rem}.rcx .smsel i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px}.pcg{align-items:end}@media(max-width:700px){.pcw .pcg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pcw .pcg label{font-size:.88rem}.pcw .pcg :is(input,select){padding-inline:8px;font-size:.95rem}}
 .ctab :is(td,th){padding-inline:7px}.ctab td{white-space:nowrap}.ctab td:nth-child(2){white-space:normal;min-width:120px}.ctab .btn{display:flex;width:100%;justify-content:center;padding:3px 9px;min-height:32px;margin:2px 0}.cdocs{display:flex;gap:5px;margin-top:4px}.ctab .cdocs .btn{width:auto;padding:1px 8px;min-height:28px;font-size:12px}
+/* جدول التقرير العريض بيصغر لحاله على قد الورقة */
+.paper table.stmt{font-size:12.5px}#rprint .paper table{font-size:11px}.paper table.stmt :is(th,td){font-size:inherit}.paper table.tfit1,#rprint .paper table.tfit1{font-size:11px}.paper table.tfit1 :is(th,td),#rprint .paper table.tfit1 :is(th,td){padding:4px 5px;font-size:inherit;min-width:0}.paper table.tfit1 th,.paper table.tfit1 th.num{white-space:normal}
+.paper table.tfit2,#rprint .paper table.tfit2{font-size:10px}.paper table.tfit2 :is(th,td),#rprint .paper table.tfit2 :is(th,td){padding:3px}.paper table.tfit2 td:not(.d){white-space:normal}#rprint .paper .tw{overflow:visible}
+@media(max-width:700px){#main .paper{overflow-x:auto}}
