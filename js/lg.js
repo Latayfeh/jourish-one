@@ -19,5 +19,7 @@ export const lgHas=k=>data.list('lgcy').some(r=>!r._del&&r.name===k&&!/^(null|\[
 /* سيارات المحل ظاهرة بالقائمة والموقع كله مقفول بباسورد: الشاشة بتفتح بلا رمز أول مرة، وزر «اقفل» بيضل شغّال */
 let shop1=false;
 const FAIL='<p class="info warnbox">⚠️ هالشاشة ما قدرت تنفتح من البيانات القديمة. بياناتك ما راح منها إشي: اكبس «☰ القائمة» فوق وبتلاقيها كلها.</p>';
+/* سطر فوق شاشة قديمة معيّنة (من موديولات ثانية) */
+export const LGTOP={};
 export function lgBody(which){if(bad)return FAIL;if(!LGT){need();return `<p class="none">⏳ …</p>`}install();setTable(LGT);loadS();setPage(which);if(which==='shop'&&!shop1){shop1=true;ST.shOpen='lg'}let h='';try{h=R[which]()}catch(e){console.warn('lg render',e);h=FAIL}
-  return `<div class="lgx" id="lgroot"><div id="lgpage">${h}</div><div id="lgmodal"></div><div id="lgdlg"></div></div>`}
+  return `${LGTOP[which]?.()||''}<div class="lgx" id="lgroot"><div id="lgpage">${h}</div><div id="lgmodal"></div><div id="lgdlg"></div></div>`}

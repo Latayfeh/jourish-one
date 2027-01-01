@@ -15,6 +15,7 @@ import './assets.js';
 import './papers.js';
 import './docview.js';
 import './carview.js';
+import './carimp.js';
 import './build.js';
 import './stmt.js';
 import './lgperson.js';
