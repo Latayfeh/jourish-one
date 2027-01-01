@@ -64,8 +64,10 @@ function chrome(group,isHome){
   b.innerHTML=link('#/','',isHome,'🏠',t('home'))+GROUPS.filter(k=>QUICK.includes(k.id)).map(k=>link('#/'+k.id,'',group===k.id,k.icon,pick(k.short||k.name))).join('')+`<button data-act="more" ${group&&!QUICK.includes(group)?'class="cur"':''}><i>☰</i><span>${t('more')}</span></button>`;
 }
 let shown,live,forming=false,errNow=null;const pos={};
+/* صفحة فيها خطأ ما بتوقّف الدخول ولا باقي الموقع */
+function safePage(P){try{return page(P)}catch(e){console.error('page',P.join('/'),e);return {title:t('failed'),key:'bad',html:`<section class="panel"><p class="info warnbox" role="alert">${t('pageBad')} (${esc(P.slice(0,3).join('/'))}: ${esc(String(e?.message||e).slice(0,120))})</p><p><a class="btn p" href="#/">🏠 ${t('home')}</a></p></section>`}}}
 function render(moved){
-  const y0=scrollY;applyPrefs();const P=path(),p=page(P),a=document.activeElement,key=a?.dataset?.act&&[a.dataset.act,a.dataset.v];
+  const y0=scrollY;applyPrefs();const P=path(),p=safePage(P),a=document.activeElement,key=a?.dataset?.act&&[a.dataset.act,a.dataset.v];
   /* تبديل اللغة أو اللون بنص التعبئة ما بيمسح المكتوب */
   const at=P.join('/')+'|'+p.key,keep=p.key&&at===shown&&!moved?[...document.querySelectorAll('#main input[id]')].filter(i=>i.type!=='file'&&i.value!==i.defaultValue).map(i=>[i.id,i.value]):[],opened=keep.length||!moved?[...document.querySelectorAll('#main details[open][id]')].map(d=>d.id):[];shown=at;live=p.live;if(!p.form)closeForm();document.body.classList.toggle('forming',!!p.form);forming=!!p.form;
   const fid=!moved&&a?.id&&a.matches('#main input')?a.id:'',sel=fid&&a.type!=='file'?[a.selectionStart,a.selectionEnd]:null;

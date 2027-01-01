@@ -69,11 +69,13 @@ const wrong=(p,id,m)=>p.catch(e=>{throw e instanceof V.Wrong?new Say(m,id):e});
 const start=d=>{draft=d;quiz=null;redraw(true)};
 const KIND={offline:'needNet',auth:'dbxAuth',busy:'dbxBusy',full:'dbxFull',missing:'noRemote',other:'otherAcc',changed:'changedElse',badfile:'badFile'};
 export const reasons=e=>e instanceof Say?e.message:KIND[e?.kind]||KIND[e?.message]||(e?.name==='NotAllowedError'||e?.name==='AbortError'?'bioCancelled':e?.message==='tampered'?'tampered':e?.message==='exists'?'already':'failed');
+/* السبب التقني جنب «ما زبطت» حتى ينعرف بدل التخمين */
+export const told=(e,at)=>{const r=reasons(e);return t(r)+(r==='failed'?` (${at}: ${[e?.name,String(e?.message||e||'').slice(0,90)].filter(Boolean).join(' · ')})`:'')};
 async function submit(f){
   const b=$('button.btn',f),er=$('.err',f),was=b.textContent;if(b.disabled)return;
   er.textContent='';b.disabled=true;b.textContent=t('wait');
   try{await run[f.dataset.form](f)}
-  catch(e){if(f.isConnected){er.textContent=t(reasons(e));if(e.id)$('#'+e.id)?.focus()}if(!(e instanceof Say))console.warn('auth:',e?.name,e?.message)}
+  catch(e){if(f.isConnected){er.textContent=told(e,f.dataset.form);if(e.id)$('#'+e.id)?.focus()}if(!(e instanceof Say))console.warn('auth:',e?.name,e?.message)}
   finally{b.disabled=false;b.textContent=was}
 }
 const run={
@@ -92,7 +94,8 @@ const run={
 };
 for(const k in run)forms[k]=submit;
 export const define=(k,f)=>{run[k]=f;forms[k]=submit};
-function opened(){mode='in';note='';last=Date.now();redraw(true);data.start().catch(e=>{console.error(e);toast(t('failed'))})}
+function opened(){mode='in';note='';last=Date.now();redraw(true);data.start().catch(e=>{console.error(e);if(data.ready()||!V.isOpen())return toast(told(e,'open'));const p=document.createElement('p');p.className='info warnbox';p.setAttribute('role','alert');p.textContent=t('openBad')+' '+told(e,'open');const b=document.createElement('button');b.className='btn p';b.dataset.act='openAgain';b.textContent=t('openTry');p.append(document.createElement('br'),b);$('#main').prepend(p)})}
+actions.openAgain=()=>opened();
 /* جهاز جديد: جيب الحساب من Dropbox */
 async function fetchAccount(){try{V.offer((await V.peek()).h);note='';mode='in'}catch(e){mode='link';note=reasons(e)}}
 actions.tryAgain=async(_,b)=>{b.disabled=true;await fetchAccount();redraw(true)};
@@ -125,7 +128,7 @@ actions.bioIn=async(_,b)=>{
   if(b.dataset.s==='wait'||b.dataset.s==='ok')return;
   const say=(s,k)=>{b.dataset.s=s;const x=$('#bioSay');if(x){x.textContent=t(k);x.classList.toggle('bad',s==='bad')}};
   say('wait','bioWait');
-  try{await V.unlockBio(uid)}catch(e){say('bad',reasons(e));console.warn('auth:',e?.name,e?.message);return}
+  try{await V.unlockBio(uid)}catch(e){say('bad',reasons(e));const x=$('#bioSay');if(x)x.textContent=told(e,'bio');console.warn('auth:',e?.name,e?.message);return}
   say('ok','bioOpen');setTimeout(opened,matchMedia('(prefers-reduced-motion: reduce)').matches?0:450);
 };
 /* ترك الصفحة بنص تجديد المفتاح = إلغاء، والمفتاح القديم بيضل شغّال */
