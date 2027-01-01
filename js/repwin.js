@@ -88,7 +88,7 @@ export function columns(k,R){
       if(K.badge&&!['doc','car','trip','note'].includes(k))txt(T('الخلاصة','Summary'),r=>K.badge(r),{n:1});
     }
   }
-  const full=C.filter(c=>R.some(r=>c.m?c.m(r):c.v(r))),A=full.filter(c=>!c.last).slice(0,9);
+  const full=C.filter(c=>R.some(r=>c.m?c.m(r):c.v(r))),A=full.filter(c=>!c.last).slice(0,K.xmax||9);
   return [...A,...full.filter(c=>c.last).slice(0,1)];
 }
 export const sums=(R,c)=>{const M=new Map();for(const r of R){const v=c.m(r);if(v?.c)M.set(v.c,(M.get(v.c)||0)+v.n)}return [...M].sort((a,b)=>a[0].localeCompare(b[0]))};

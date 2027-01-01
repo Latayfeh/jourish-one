@@ -21,5 +21,5 @@ let shop1=false;
 const FAIL='<p class="info warnbox">⚠️ هالشاشة ما قدرت تنفتح من البيانات القديمة. بياناتك ما راح منها إشي: اكبس «☰ القائمة» فوق وبتلاقيها كلها.</p>';
 /* سطر فوق شاشة قديمة معيّنة (من موديولات ثانية) */
 export const LGTOP={};
-export function lgBody(which){if(bad)return FAIL;if(!LGT){need();return `<p class="none">⏳ …</p>`}install();setTable(LGT);loadS();setPage(which);if(which==='shop'&&!shop1){shop1=true;ST.shOpen='lg'}let h='';try{h=R[which]()}catch(e){console.warn('lg render',e);h=FAIL}
-  return `${LGTOP[which]?.()||''}<div class="lgx" id="lgroot"><div id="lgpage">${h}</div><div id="lgmodal"></div><div id="lgdlg"></div></div>`}
+export function lgBody(which){if(bad)return FAIL;if(!LGT){need();return `<p class="none">⏳ …</p>`}install();setTable(LGT);loadS();setPage(which);if(which==='shop'&&!shop1){shop1=true;ST.shOpen='lg'}const top=LGTOP[which]?.()||'';let h='';try{h=R[which]()}catch(e){console.warn('lg render',e);h=FAIL}
+  return `${top}<div class="lgx" id="lgroot"><div id="lgpage">${h}</div><div id="lgmodal"></div><div id="lgdlg"></div></div>`}

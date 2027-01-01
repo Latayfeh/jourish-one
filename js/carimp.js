@@ -6,6 +6,7 @@ import {LGTOP,lgHas} from './lg.js';
 import {S,ST,loadS,save as lgSave} from './lg_shim.js';
 import {prefs} from './prefs.js';
 import {ask,toast,changes} from './ui.js';
+import {refFile} from './carref.js';
 const T=(a,e)=>prefs.lang==='en'?e:a,FMT='j1-shop-cars';
 const nrm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''),low=s=>String(s||'').trim().toLowerCase();
 const live=()=>data.list('scar').filter(r=>!r._del);
@@ -34,6 +35,7 @@ export async function put(cars,say=()=>{}){
   return {add,pics,bad}}
 let busy=false;
 changes.carImp=async inp=>{const f=inp.files[0];inp.value='';if(!f||busy)return;let o;try{o=JSON.parse(await f.text())}catch{}
+  if(o?.fmt==='j1-shop-cars-ref')return refFile(o).catch(e=>{console.warn('car ref',e);toast(T('ما زبط، أعد نفس الملف.','It failed, pick the same file again.'))});
   if(o?.fmt!==FMT||!Array.isArray(o.cars)||!o.cars.every(c=>/^ac\d+$/.test(c?.id)))return toast(T('هالملف مش ملف سيارات من الأكسس.','This is not a cars file from Access.'));
   const n=look(o.cars);if(!n.add&&!n.pics)return toast(T('كل سيارات الملف موجودة مع صورها.','Every car in the file is already here with its photos.'));
   if(!await ask(T(`بالملف ${o.cars.length} سيارة: ${n.add} جديدة، و${n.have} موجودة عندك من قبل وما بتتكرر. بينضاف معهم ${n.pics} صورة. خلّي الصفحة مفتوحة لحد ما يخلص. نبلّش؟`,`The file has ${o.cars.length} cars: ${n.add} new, ${n.have} already here (not repeated), with ${n.pics} photos. Keep the page open until it finishes. Start?`),T('ابدأ','Start'),T('مش هلأ','Not now')))return;
@@ -43,4 +45,4 @@ changes.carImp=async inp=>{const f=inp.files[0];inp.value='';if(!f||busy)return;
   finally{busy=false;removeEventListener('beforeunload',stay);data.redraw()}};
 export const btn=()=>`<label class="btn">📥 ${T('سيارات من ملف الأكسس','Cars from the Access file')}<input type="file" class="vh" accept=".json,application/json" data-change="carImp"></label>`;
 const h0=KINDS.scar.head;KINDS.scar.head=()=>(h0?h0():'')+`<p class="np">${btn()}</p>`;
-LGTOP.shop=()=>ST.shTab==='cars'?`<p class="np">${btn()}</p>`:'';
+const t0=LGTOP.shop;LGTOP.shop=()=>(ST.shTab==='cars'?`<p class="np">${btn()}</p>`:'')+(t0?.()||'');
