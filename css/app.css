@@ -1098,3 +1098,6 @@ select optgroup.ccg{direction:ltr;text-align:left;font-weight:700;color:var(--pr
 .paper table.stmt{font-size:12.5px}#rprint .paper table{font-size:11px}.paper table.stmt :is(th,td){font-size:inherit}.paper table.tfit1,#rprint .paper table.tfit1{font-size:11px}.paper table.tfit1 :is(th,td),#rprint .paper table.tfit1 :is(th,td){padding:4px 5px;font-size:inherit;min-width:0}.paper table.tfit1 th,.paper table.tfit1 th.num{white-space:normal}
 .paper table.tfit2,#rprint .paper table.tfit2{font-size:10px}.paper table.tfit2 :is(th,td),#rprint .paper table.tfit2 :is(th,td){padding:3px}.paper table.tfit2 td:not(.d){white-space:normal}#rprint .paper .tw{overflow:visible}
 @media(max-width:700px){#main .paper{overflow-x:auto}}
+/* حصة جهة العمل قدام كل دفعة */
+#dlg:not(.hasE) .pcec{display:none}#peI{margin:6px 0 0}@media(max-width:700px){.pct td.pcec{grid-row:4;grid-column:1/3}.pct td.pcec::before{content:attr(data-l);display:block;font-size:.85rem;margin-bottom:3px}}
+@media(min-width:701px){#dlg.hasE{width:min(1060px,96vw)}#dlg.hasE .pct{min-width:880px}.pct td:nth-child(4),.pct td.pcec{width:150px;min-width:120px}}
