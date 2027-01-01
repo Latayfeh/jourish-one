@@ -613,7 +613,7 @@ export const KINDS={
       photo:{t:'files',n:['صور السيارة','Car photos'],wide:1},pic:{t:'text',n:['اسم ملف الصورة','Photo file name']},
       cost:{t:'money',n:['الكلفة','Cost']},sold:{t:'money',n:['سعر البيع','Sold for']},sd:{t:'date',n:['تاريخ البيع','Sale date']},buyer:{t:'text',n:['المشتري','Buyer'],ar:1},parts:{t:'long',n:['القطع','Parts'],ar:1,wide:1},
       memo:{t:'long',n:['ملاحظات','Notes'],ar:1,wide:1},photo:{t:'files',n:['صور','Photos'],wide:1}}},
-    {icon:'📚',fold:1,n:['بيع السيارة كمرجع (للعلم فقط، غير محسوب بالمبيعات)','Sale for reference (not counted in sales)'],f:{
+    {icon:'📚',fold:()=>true,n:['بيع السيارة كمرجع (للعلم فقط، غير محسوب بالمبيعات)','Sale for reference (not counted in sales)'],f:{
       rse:{t:'money',n:['بيع الماكينة','Engine sale']},rso:{t:'money',n:['باقي القطع أو السيارة كاملة','Other parts or whole car']},rst:{t:'money',n:['مجموع البيع','Total sale']},rsl:{t:'long',n:['تفصيل البيع','Sale details'],ar:1,wide:1}}}]},
   scont:{g:'main',home:'#/shop/conts',icon:'🚢',one:['حاوية','Container'],title:'code',sort:'d',dates:'d',find:['code','name','no'],sections:[
     {icon:'🚢',n:['الحاوية','Container'],f:{
