@@ -68,5 +68,5 @@ changes.sscWant=(a,b)=>{const el=[a,b].find(x=>x?.dataset)||document.activeEleme
   const r=S.ss.find(r=>r.id===id),x=el.closest('.sscov');if(r&&x)x.outerHTML=SSCOVER(r)};
 /* الرئيسية: بس لما الرصيد خلص أو ما بيكفي آخر الشهر */
 export function ssAlert(){if(!lgHas('ss'))return '';try{loadS();const f=n=>n.toLocaleString('en',{maximumFractionDigits:2});
-  return S.ss.map(r=>{const s=ssState(r);if(!s||!(s.mo>0)||s.end>=-0.005)return '';
+  const pen=new Set([...data.list('tx'),...data.list('srec')].map(t=>t.sp).filter(Boolean));return S.ss.filter(r=>!pen.has(r.id)).map(r=>{const s=ssState(r);if(!s||!(s.mo>0)||s.end>=-0.005)return '';
     return `<p class="info warnbox">🏛 ${s.bal<=0.005?`رصيد «${esc(r.name)}» خلص (${f(s.bal)} ${esc(curOf(r))})`:`رصيد «${esc(r.name)}» ما بيكفي تسوية آخر هالشهر: ناقص ${f(-s.end)} ${esc(curOf(r))}`} <a href="#/accounts/ss">افتح الضمان</a></p>`}).join('')}catch(e){console.warn('ss',e);return ''}}

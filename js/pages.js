@@ -31,7 +31,7 @@ import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';
 import {buildBody} from './buildmain.js';
 import {notebookBody} from './notebook.js';
-import {boxBody,boxTitle,cntAlert} from './cashbox.js';import {rentAlert} from './assets.js';import {pdcAlert} from './pdc.js';import {zakatBody,zkAlert} from './zakat.js';
+import {boxBody,boxTitle,cntAlert} from './cashbox.js';import {rentAlert} from './assets.js';import {pdcAlert} from './pdc.js';import {zakatBody,zkAlert} from './zakat.js';import {penBody} from './sspen.js';
 import {myLandBody,addOwn} from './myland.js';
 import {quickBody,draftsBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
@@ -88,6 +88,7 @@ export function page([gid,sid,extra,act,more]){
   if(gid==='accounts'&&(sid==='safemoves'||sid==='safepages')&&!safeIsOpen()){const S0=sectionOf(gid,'safe');return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   if(gid==='property'&&sid==='guarantees'&&!safeIsOpen()){const S0=sectionOf(gid,sid);return {group:gid,title:pick(S0.name),html:head(g,pick(S0.name),S0.icon)+safeBody()}}
   /* أقسام منقولة حرفياً من القديم: الافتراضي شاشة القديم، و/list القائمة الجديدة (والأشخاص بالعكس: /old للقديم) */
+  if(gid==='accounts'&&sid==='ss'&&extra==='pen'){const nm=pick(s0.name);return {group:gid,title:nm,key:'ssp'+(act||''),live:!act||!ready(),html:ready()?head(g,nm,s0.icon)+penBody(act||''):`<p class="none">${t('wait')}</p>`}}
   {const L=LEG[gid+'/'+sid];if(L?.[5]&&!ready())return {group:gid,title:pick(s0.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(L&&s0&&ready()&&(lgHas(L[1])||L[5])){const [pg,,tab,rev]=L,nm=pick(s0.name),base=`#/${gid}/${sid}`;
     const old=rev?extra==='old':!extra,lst=rev?!extra||extra==='list':extra==='list',n=s0.kind?data.list(s0.kind).filter(r=>!r._arc&&!(s0.kind==='person'&&isOrg(r))&&(!KINDS[s0.kind].only||KINDS[s0.kind].only(r))).length:0;
