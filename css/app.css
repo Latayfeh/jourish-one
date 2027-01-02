@@ -1103,3 +1103,4 @@ select optgroup.ccg{direction:ltr;text-align:left;font-weight:700;color:var(--pr
 @media(min-width:701px){#dlg.hasE{width:min(1060px,96vw)}#dlg.hasE .pct{min-width:880px}.pct td:nth-child(4),.pct td.pcec{width:150px;min-width:120px}}
 
 div.carref{font-size:12px;color:var(--mut);white-space:nowrap}
+#clSel{min-height:40px;margin:0 0 8px}:is([data-change=clAll],[data-change=clOne],[data-change=clBOne],[data-change=clBAll]){width:20px;height:20px;min-height:0;margin:0;vertical-align:middle}#clXlp td :is(input,select){min-height:38px;border:1px solid var(--line);border-radius:9px;padding:4px 8px;font:inherit;background-color:var(--card);color:var(--ink);margin:0;width:auto}
