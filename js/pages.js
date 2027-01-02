@@ -31,7 +31,7 @@ import {letterBody} from './letter.js';
 import {shopMain} from './shop.js';
 import {buildBody} from './buildmain.js';
 import {notebookBody} from './notebook.js';
-import {boxBody,boxTitle,cntAlert} from './cashbox.js';import {rentAlert} from './assets.js';import {pdcAlert} from './pdc.js';
+import {boxBody,boxTitle,cntAlert} from './cashbox.js';import {rentAlert} from './assets.js';import {pdcAlert} from './pdc.js';import {zakatBody,zkAlert} from './zakat.js';
 import {myLandBody,addOwn} from './myland.js';
 import {quickBody,draftsBody,jdAlert} from './journal.js';
 import {rentsBody} from './rents.js';import './propacc.js';import './propxl.js';import {cardAlert} from './banks.js';
@@ -59,7 +59,7 @@ function card(g){
   return `<section class="card c-${g.id} ${open?'open':''}"><h2><button data-act="cardOpen" data-v="${g.id}" aria-expanded="${open}"><i class="ic">${g.icon}</i><span>${esc(pick(g.name))}<small>${secN(g)}</small></span><b class="chev" aria-hidden="true"></b></button></h2>${open?tiles(g):''}</section>`;
 }
 function home(){
-  const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id)),so=ready()&&statHome()&&hasStat()&&!view.arrange,al=!ready()?'':(held('daily','notes')?'':reminders())+(held('accounts','ss')?'':ssAlert())+(held('daily','journal')?'':jdAlert())+(held('daily','recurring')?'':dueBox())+(held('accounts','banks')?'':cardAlert())+(held('property','leases')?'':rentAlert())+(held('accounts','box')?'':cntAlert())+(held('accounts','cheques')?'':pdcAlert());
+  const all=ordered(prefs.order),L=view.arrange?all:all.filter(g=>!prefs.hidden.includes(g.id)),so=ready()&&statHome()&&hasStat()&&!view.arrange,al=!ready()?'':(held('daily','notes')?'':reminders())+(held('accounts','ss')?'':ssAlert())+(held('daily','journal')?'':jdAlert())+(held('daily','recurring')?'':dueBox())+(held('accounts','banks')?'':cardAlert())+(held('property','leases')?'':rentAlert())+(held('accounts','box')?'':cntAlert())+(held('accounts','cheques')?'':pdcAlert())+(held('accounts','zakat')?'':zkAlert());
   return {title:t('home'),live:true,html:`<div class="ph"><div><h1>${t('welcome')}</h1><p class="mut">${esc(dateNow())}</p></div><button class="btn" data-act="arrange" aria-pressed="${view.arrange}">${view.arrange?t('arrangeDone'):t('arrange')}</button></div>
     ${so?'':al}${so||!ready()?'':held('accounts','banks')||held('daily','moves')?`<p class="info">🔒 ${t('hsHeld')}</p>`:homeSum()}${so?homeStat(al)+`<details class="panel spl" data-sp="home:cards" ${localStorage.getItem('j1.split.home:cards')==='1'?'open':''}><summary><b>${t('hmCards')}</b></summary>`:''}<div class="cards">${L.map((g,i)=>view.arrange?arrangeCard(g,i,L.length):card(g)).join('')}</div>${so?'</details>':''}`};
 }
@@ -104,6 +104,7 @@ export function page([gid,sid,extra,act,more]){
     return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,m0.icon)+(held(gid,'journal')?`<p class="np"><a class="btn sm" href="#/daily/journal">🔒 ${pick(sectionOf(gid,'journal').name)}</a></p>`:quickBody()+draftsBody())+listPage('tx')}}
   if(gid==='daily'&&sid==='journal'&&ready()&&extra==='list'&&!act){const nm=pick(s0.name);return {group:gid,title:nm,key:'list',live:true,html:head(g,nm,s0.icon)+(extra?`<p class="lgsw seg np"><a href="#/daily/moves">📥 ${pick(sectionOf(gid,'moves').name)}</a><a href="#/daily/journal/list" aria-current="page">☰ ${t('lgLst')}</a></p>`+listPage('jd'):'')}}
   if(gid==='property'&&sid==='rents'&&!act){const nm=pick(s0.name);return {group:gid,title:nm,live:true,html:ready()?head(g,nm,s0.icon)+rentsBody(extra):`<p class="none">${t('wait')}</p>`}}
+  if(gid==='accounts'&&sid==='zakat'&&(!extra||extra==='new'||extra==='inv')){const nm=pick(s0.name);return {group:gid,title:nm,key:'zk'+(extra||'')+(act||''),live:extra!=='new'||!ready(),html:ready()?head(g,nm,s0.icon)+zakatBody(extra,act):`<p class="none">${t('wait')}</p>`}}
   if(s&&(s.kind||sid==='trash')){
     if(!ready())return {group:gid,title:pick(s.name),live:true,html:`<p class="none">${t('wait')}</p>`};
     if(!extra)return {group:gid,title:pick(s.name),key:'list',live:true,html:head(g,pick(s.name),s.icon)+(s.kind?listPage(s.kind):trashPage())};

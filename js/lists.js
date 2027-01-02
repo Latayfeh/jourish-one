@@ -5,7 +5,7 @@ import {newId} from './crypto.js';
 import {t,pick} from './i18n.js';
 import {$,esc,norm,toast,ask,actions,forms,viewOf} from './ui.js';
 const TABS=[['cat','🗂️','lCats'],['noteTag','🏷️','lTags'],['project','🏗️','lProjects'],['market','🏛️','lMarkets'],['pay','💳','lPays'],['trade','🔧','lTrades'],['rel','👪','lRels'],['country','🌍','lCountries'],['coin','💱','lCoins']],CODE=['country','coin'];
-const OPTS=[['oRole','🙋','lORole'],['oType','🏢','lOType'],['oProp','🏠','lOProp'],['oDoc','🛂','lODoc'],['oPm','💵','lOPm']],isO=l=>OPTS.some(x=>x[0]===l);
+const OPTS=[['oRole','🙋','lORole'],['oType','🏢','lOType'],['oProp','🏠','lOProp'],['oDoc','🛂','lODoc'],['oPm','💵','lOPm'],['oZk','🤲','lOZk']],isO=l=>OPTS.some(x=>x[0]===l);
 let tab='cat',arc=false,D=null;
 viewOf(()=>[tab,arc],v=>{[tab,arc]=v});
 const TYPE={out:'tOut',in:'tIn',both:'tBoth'},ON={xfer:'tBanks',card:'tCards',cash:'tCash',wallet:'tWallet',cus:'tCus'};

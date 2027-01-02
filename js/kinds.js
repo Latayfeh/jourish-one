@@ -144,7 +144,9 @@ export const KINDS={
       mem:{t:'person',n:['على مين من العائلة؟ (اختياري)','For which family member? (optional)'],when:v=>v.type==='out'},
       car:{t:'rec',of:'car',n:['السيارة (اختياري)','Car (optional)'],when:v=>v.type==='out'},
       trip:{t:'rec',of:'trip',n:['السفرة (اختياري)','Trip (optional)'],when:v=>v.type==='out'||v.type==='in'||v.type==='ppl'},
-      recur:{t:'rec',of:'recur',n:['من الدفعات المتكررة','From recurring payment']}}},
+      recur:{t:'rec',of:'recur',n:['من الدفعات المتكررة','From recurring payment']},
+      zk:{t:'select',n:['زكاة أو صدقة؟ (اختياري)','Zakat or charity? (optional)'],when:v=>v.type==='out',o:[['mal',['🌙 زكاة مال','🌙 Zakat']],['fitr',['🌾 زكاة فطر','🌾 Zakat al-Fitr']],['sad',['🤲 صدقة','🤲 Charity']],['jar',['🕌 صدقة جارية','🕌 Ongoing charity']],['kaf',['⚖️ كفارة','⚖️ Expiation']],['nadr',['📿 نذر','📿 Vow']]]},
+      zi:{t:'rec',of:'zinv',n:['عن جرد الزكاة','For zakat count'],when:v=>v.type==='out'&&v.zk==='mal'}}},
     {icon:'📎',n:['الفاتورة والمرفقات','Invoice & attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]},
   dep:{g:'main',home:'#/accounts/deposits',icon:'📈',one:['وديعة','Deposit'],title:'bank',sort:'end',asc:1,filter:'pay',dates:'end',find:['bank','no','memo'],sections:[
     {icon:'📈',n:['الوديعة','Deposit'],f:{
@@ -506,6 +508,8 @@ export const KINDS={
   zakat:{g:'main',home:'#/accounts/zakat',icon:'🌙',one:['دفعة زكاة','Zakat payment'],title:'hawl',sort:'date',dates:'date',filter:'hawl',find:['memo'],sections:[
     {icon:'🌙',n:['الدفعة','Payment'],f:{
       date:{t:'date',n:['التاريخ','Date'],req:1,def:today},
+      zk:{t:'select',n:['النوع','Kind'],def:()=>'mal',o:[['mal',['🌙 زكاة مال','🌙 Zakat']],['fitr',['🌾 زكاة فطر','🌾 Zakat al-Fitr']],['sad',['🤲 صدقة','🤲 Charity']],['jar',['🕌 صدقة جارية','🕌 Ongoing charity']],['kaf',['⚖️ كفارة','⚖️ Expiation']],['nadr',['📿 نذر','📿 Vow']]]},
+      zi:{t:'rec',of:'zinv',n:['عن جرد الزكاة','For zakat count']},
       hawl:{t:'text',n:['عن حول (سنة)','For year (hawl)']},
       amount:{t:'money',n:['المبلغ','Amount'],req:1},
       to:{t:'text',n:['لمين','Paid to'],ar:1},
@@ -653,7 +657,7 @@ export const KINDS={
     {icon:'📎',n:['المرفقات','Attachments'],f:{files:{t:'files',n:['صور وملفات','Photos and files'],wide:1}}}]}
 };
 /* أزرار الاختيار اللي بتتعدّل من الإعدادات (opts.js): القائمة ← [النوع، الخانة]. «أمانة» مش معها لأنها بتتعبّى لحالها */
-export const OPT={oRole:['person','roles'],oType:['person','tp'],oProp:['prop','kind'],oDoc:['doc','type'],oPm:['pdc','pm']};
+export const OPT={oRole:['person','roles'],oType:['person','tp'],oProp:['prop','kind'],oDoc:['doc','type'],oPm:['pdc','pm'],oZk:['tx','zk']};
 for(const [list,[k,f]] of Object.entries(OPT))for(const s of KINDS[k].sections)if(s.f[f])s.f[f].o.forEach(([key,[ar,en]],o)=>{if(list==='oRole'&&key==='am')return;const i=ar.indexOf(' ');SEEDS.push({id:list+'-'+key,list,k:key,o,ic:ar.slice(0,i),ar:ar.slice(i+1),en:en.slice(en.indexOf(' ')+1),seed:true,...(list==='oType'&&key==='p'?{lock:true}:{})})});
 export const fieldsOf=k=>Object.assign({},...(KINDS[k].sections||[]).map(s=>s.f));
 /* الموعد الجاي بعد «تم» لتذكير متكرر */

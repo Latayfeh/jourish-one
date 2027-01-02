@@ -12,7 +12,7 @@ const H={
  'accounts/banks':['حساباتك بالبنوك والصناديق والكاش، ورصيد كل حساب = رصيد أول + حركاته.','Your accounts and balances.'],
  'accounts/rates':['أسعار الصرف اللي بتستعملها لتحويل المجاميع لعملة وحدة.','Exchange rates.'],
  'accounts/remits':['الحوالات: من وين لوين، والرسوم، ووصلت ولا لأ.','Remittances.'],
- 'accounts/zakat':['حساب الزكاة من أرصدتك بتاريخ الحول.','Zakat.'],
+ 'accounts/zakat':['سجّل الزكاة والصدقات من أي حساب، واجرد اللي عليه زكاة بيوم الحول.','Record zakat and charity from any account, and count what zakat is due on.'],
  'accounts/ss':['اشتراكاتك بالضمان وصناديق التقاعد: الرصيد، الاقتطاع الشهري، لإيمتى بيكفي، والمتوقع دفعه. الدفعات بتنقرا من الحركات.','Social security and pension funds.'],
  'accounts/rentsec':['تأمين الشقة اللي دفعته أو قبضته. مش مصروف: بيضل دين لحد ما يرجع كامل أو بعد خصم الصيانة.','Rent deposits: a debt until returned, in full or less repairs.'],
  'accounts/cheques':['شيكات الإيجار وغيرها، منك أو إلك. ما بتأثر على الرصيد لحد ما تكبس «انصرف»، والتنبيه بالرئيسية قبل 7 أيام.','Post-dated cheques. No balance effect until cleared; reminded 7 days before.'],
