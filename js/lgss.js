@@ -1,7 +1,7 @@
 /* الضمان والتقاعد: دفعات الاشتراك من حركات الموقع الجديد (دفتر واحد)، وتنبيه الرصيد بالرئيسية.
    شاشة القديم (lg_core.js) بتنادي SSPAYS/SSPAY/SSPARTY/SSPTAB من هون. */
 import * as data from './data.js';
-import {S,loadS} from './lg_shim.js';
+import {S,loadS,render} from './lg_shim.js';
 import {lgHas} from './lg.js';
 import {decimals,dateText,titleOf} from './fields.js';
 import {convert} from './fx.js';
@@ -66,6 +66,16 @@ export function SSCOVER(r){const c=ssCover(r);if(!c)return '';
 export const SSCOVP=r=>{const c=ssCover(r);return c?`<h3>⏳ كم شهر بيكفي الرصيد</h3><p>${covSay(c,curOf(r))}.</p>${covTb(r,c,1)}`:''};
 changes.sscWant=(a,b)=>{const el=[a,b].find(x=>x?.dataset)||document.activeElement,id=el.dataset.v,n=Math.min(600,Math.floor(+el.value||0));if(n>0)WANT[id]=n;else delete WANT[id];
   const r=S.ss.find(r=>r.id===id),x=el.closest('.sscov');if(r&&x)x.outerHTML=SSCOVER(r)};
+/* نافذة البيانات: حقول الكشف بتضل زي ما كتبها، وجنب كل واحد قيمته محسوبة لليوم */
+export function SSLIVE(r,st){const g=document.querySelector('#lgmodal .fgrid'),s=ssState(r);if(!g)return;const c=curOf(r),t=today(),f=n=>n.toLocaleString('en',{maximumFractionDigits:3}),
+  hint=(k,h)=>{const i=document.getElementById('f_'+k);if(i){const e=document.createElement('small');e.className='sslv';e.innerHTML='🔄 لليوم: <b>'+h+'</b>';i.after(e)}};
+  g.insertAdjacentHTML('beforebegin',`<p class="info sslvb">🔄 <b>محسوب لحاله لليوم ${esc(dateText(t))}:</b> الاشتراكات <b>${f(st.months)}</b> شهر${s?` · الرصيد <b class="hm">${f(s.bal)} ${esc(c)}</b> · الاقتطاع الشهري <b class="hm">${f(s.mo)}</b>`:''}.<br>الحقول تحت هي أرقام آخر كشف من الضمان، وما بدها تعديل كل شهر. غيّرها بس لما يوصلك كشف جديد.</p>`);
+  if(r.monthsAt)hint('months',f(st.months)+' شهر');if(s){hint('bal0',`<span class="hm">${f(s.bal)} ${esc(c)}</span>`);if(s.mo>0)hint('ded',`<span class="hm">${f(s.mo)} ${esc(c)}</span>`)}}
+/* الصفحة مفتوحة وصارت دفعة جديدة (من جهاز ثاني مثلاً) أو تغيّر اليوم: بتتحدّث لحالها، إلا إذا نافذة مفتوحة أو عم تكتب */
+const stamp=()=>today()+'|'+S.ss.map(r=>SSPAYS(r).map(p=>p.id+p.date+p.to.amt).join()).join('|');let mark='';
+function fresh(){if(location.hash!=='#/accounts/ss'||!lgHas('ss')||document.hidden){mark='';return}if(!document.querySelector('#lgpage .ssbl'))return;if(document.querySelector('#lgmodal>*,#lgdlg>*')||document.activeElement?.matches?.('input,select,textarea'))return;
+  try{loadS();const k=stamp();if(mark&&k!==mark)render();mark=k}catch(e){console.warn('ss fresh',e?.message)}}
+export const ssFresh=fresh;setInterval(fresh,15000);
 /* الرئيسية: بس لما الرصيد خلص أو ما بيكفي آخر الشهر */
 export function ssAlert(){if(!lgHas('ss'))return '';try{loadS();const f=n=>n.toLocaleString('en',{maximumFractionDigits:2});
   const pen=new Set([...data.list('tx'),...data.list('srec')].map(t=>t.sp).filter(Boolean));return S.ss.filter(r=>!pen.has(r.id)).map(r=>{const s=ssState(r);if(!s||!(s.mo>0)||s.end>=-0.005)return '';

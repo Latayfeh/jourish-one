@@ -1,6 +1,6 @@
 /* مولَّد تلقائياً من الموقع القديم (Tools/legacy/build.py) — لا تعدّل هون، عدّل بالأداة */
 import {S,ST,A,R,UI,render,save,go,hidSet,pinOK,dbxGetBin,dbxPutBin,dbxDel,kdf,aesEnc,aesDec,b64,lsGet,lsSet,LGPASS,LGCSS,LGRUN,LGD,LGV,LGFN,FILE,MODE,DBX,DBX_APP_KEY,apiArg,dbxKey,dbxToken} from './lg_shim.js';
-import {SSPAYS,SSPAY,SSPARTY,SSPTAB,SSCOVL,SSCOVER,SSCOVP} from './lgss.js';
+import {SSPAYS,SSPAY,SSPARTY,SSPTAB,SSCOVL,SSCOVER,SSCOVP,SSLIVE} from './lgss.js';
 let page='heritage',DEK='lg',dirty=false,saveT=0,idleT=0;
 const $=(s,e=document)=>e.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -741,7 +741,7 @@ const SS_FIELDS=[{k:'name',l:'الاسم',t:'text',req:1},{k:'country',l:'الد
   {k:'no',l:'رقم الاشتراك / التأمين',t:'text'},{k:'start',l:'تاريخ بداية الاشتراك',t:'date'},{k:'rate',l:'نسبة الاشتراك من الأجر %',t:'number',d:17.5},{k:'wage0',l:'الأجر بالبداية',t:'number'},
   {k:'months',l:'عدد الاشتراكات (أشهر) حسب آخر كشف',t:'number'},{k:'monthsAt',l:'تاريخ هالكشف',t:'date'},{k:'retire',l:'تاريخ التقاعد المتوقع',t:'date',more:1},{k:'pension',l:'الراتب التقاعدي المتوقع',t:'number',more:1},{k:'note',l:'ملاحظات',t:'textarea',more:1}];
 A.ssNew=()=>openForm('🏛 اشتراك جديد',SS_FIELDS,{name:'الضمان الاجتماعي – الأردن',country:'Jordan',cur:'JOD',kind:'اختياري',rate:17.5},o=>{const r={id:uid(),wages:{},...o};['rate','wage0','months','pension','bal0','inc','ded'].forEach(k=>r[k]=num(r[k]));SSL().push(r);ssParty(r)});
-A.ssEdit=id=>{const r=ssGet(id);openForm('✏️ '+r.name,SS_FIELDS,r,o=>{Object.assign(r,o);['rate','wage0','months','pension','bal0','inc','ded'].forEach(k=>r[k]=num(r[k]));const p=ssParty(r);p.name='🏛 '+r.name;p.cur=r.cur;p.country=r.country})};
+A.ssEdit=id=>{const r=ssGet(id);openForm('✏️ '+r.name,SS_FIELDS,r,o=>{Object.assign(r,o);['rate','wage0','months','pension','bal0','inc','ded'].forEach(k=>r[k]=num(r[k]));const p=ssParty(r);p.name='🏛 '+r.name;p.cur=r.cur;p.country=r.country});SSLIVE(r,ssStats(r))};
 A.ssWage=async id=>{const r=ssGet(id),y=+today().slice(0,4);const v=await askForm('📈 الأجر الخاضع لسنة',[{k:'y',l:'السنة',t:'number',v:y,req:1},{k:'w',l:'الأجر الشهري الخاضع',t:'number',v:(r.wages||{})[y]||'',req:1}],{ok:'حفظ',note:'من كشف الضمان (جدول «الرواتب المالية»). لحذف سنة اكتب الأجر 0.'});if(!v)return;
   r.wages=r.wages||{};if(num(v.w)>0)r.wages[+v.y]=num(v.w);else delete r.wages[+v.y];save();render();toast('✓ انحفظ أجر '+v.y)};
 A.ssPay=id=>SSPAY(ssGet(id),save);
